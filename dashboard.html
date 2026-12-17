@@ -95,18 +95,19 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .badge.gray{background:#eee;color:#616161}
 
 label{display:block;font-size:13px;color:var(--text2);font-weight:600;margin:10px 0 6px;line-height:1.35}
-input[type=text],input[type=number],input[type=password],input[type=date],input[type=month],select{
+input[type=text],input[type=number],input[type=password],input[type=date],input[type=month],select,textarea{
   width:100%;min-height:44px;
   padding:10px 12px;border:1.5px solid #e3e3e3;border-radius:11px;
   font-size:16px;background:#fff;color:var(--text);outline:none;font-family:inherit;
   -webkit-appearance:none;appearance:none;
 }
+textarea{min-height:120px;resize:vertical;line-height:1.5}
 select{
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23616161' d='M6 8L0 0h12z'/></svg>");
   background-repeat:no-repeat;background-position:right 14px center;background-size:11px;
   padding-right:36px;
 }
-input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(183,28,28,.08)}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(183,28,28,.08)}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical-align:middle;margin-right:8px;flex:0 0 auto}
 
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -161,15 +162,45 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0}
 .modal{
-  background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;
-  max-height:90vh;overflow:auto;padding:18px 16px 20px;
+  background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;
+  max-height:92vh;overflow:auto;padding:18px 16px 20px;
   padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
   box-shadow:0 -6px 30px rgba(0,0,0,.28);
 }
 @media(min-width:520px){.modal-overlay{align-items:center;padding:16px}.modal{border-radius:16px;padding-bottom:20px}}
-.modal h3{margin:0 0 12px;font-size:17px;color:var(--primary)}
+.modal h3{margin:0 0 6px;font-size:17px;color:var(--primary)}
+.modal .modal-sub{font-size:13px;color:var(--text2);margin:0 0 14px;line-height:1.4}
 .modal .modal-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .modal .modal-actions .btn{margin-top:0;flex:1 1 140px}
+
+/* ===== FORM WA MODAL ===== */
+.wa-field{margin-bottom:14px}
+.wa-field label{margin-top:0;margin-bottom:6px;font-size:13.5px;color:var(--text)}
+.wa-field .req{color:var(--red);font-weight:800}
+.wa-field .hint{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4}
+.wa-field .err{font-size:12.5px;color:var(--red);margin-top:4px;font-weight:600;display:none}
+.wa-field.invalid .err{display:block}
+.wa-field.invalid textarea,.wa-field.invalid select{border-color:var(--red);box-shadow:0 0 0 3px rgba(198,40,40,.1)}
+.wa-counter{font-size:11.5px;color:var(--text2);text-align:right;margin-top:4px}
+.wa-counter.ok{color:var(--green);font-weight:700}
+
+.wa-info-box{
+  background:#FFFBF0;border:1px solid #F3DE9B;border-radius:12px;
+  padding:12px;margin-top:6px;font-size:13px;
+}
+.wa-info-box .info-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #EADAA0}
+.wa-info-box .info-row:last-child{border-bottom:none}
+.wa-info-box .info-row .k{color:var(--text2);font-weight:600}
+.wa-info-box .info-row .v{color:var(--text);text-align:right;word-break:break-word;max-width:60%}
+
+.wa-preview{
+  background:#f7f7f7;border:1px solid #e3e3e3;border-radius:12px;
+  padding:12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+  color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;
+  max-height:280px;overflow:auto;
+}
+.wa-preview-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.wa-preview-actions .btn{margin-top:0;flex:1 1 140px}
 
 .fab-wa{
   position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:90;
@@ -203,7 +234,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .table-wrap table{min-width:600px;border-collapse:collapse;font-size:14px}
 .table-wrap th,.table-wrap td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
 
-button,.tabbtn,input,select{touch-action:manipulation}
+button,.tabbtn,input,select,textarea{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -299,6 +330,15 @@ const KARYAWAN_PER_MOTOR = 3000;
 const WIFI_PER_HARI = 1000;
 const MAX_KASBON = 20000;
 
+/* Kategori pengaduan untuk modal WA */
+const WA_KATEGORI = [
+  { value:"Kendala Slip Gaji",  desc:"Hitungan gaji tidak sesuai, gaji kurang, atau ada potongan yang tidak Anda kenali." },
+  { value:"Aplikasi Error",     desc:"Tidak bisa input, data tidak tersimpan, halaman blank, atau aplikasi terasa lambat." },
+  { value:"Data Tidak Sesuai",  desc:"Laporan salah, target cabang salah, atau data user/cabang tidak sesuai." },
+  { value:"Akses / Login",      desc:"Tidak bisa login, lupa password, atau akun terkunci." },
+  { value:"Lainnya",            desc:"Tulis sendiri kendala Anda di kolom detail di bawah." }
+];
+
 /* ═══════════════════════════════════════════════════════════════
    STATE GLOBAL
    ═══════════════════════════════════════════════════════════════ */
@@ -308,7 +348,8 @@ let USER_CACHE = [];
 let LAPORAN_CACHE = [];
 let LOG_CACHE = [];
 let RESET_MAP = {};
-let SIMPAN_LOCK = false;   // cegah double submit
+let SIMPAN_LOCK = false;
+let CURRENT_TAB = "dashboard";   // untuk info "Halaman" di modal WA
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITAS
@@ -327,15 +368,36 @@ function fmtTanggalJam(iso){
   return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}) + " " +
          d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
 }
+function nowFull(){
+  const d = new Date();
+  return d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}) + " " +
+         d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+}
 function todayISO(){
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 function thisMonthISO(){ return todayISO().slice(0,7); }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-// Generate id unik: timestamp + random
-function genId(){
-  return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function genId(){ return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+// Deteksi browser/OS singkat untuk info modal WA
+function deteksiPerangkat(){
+  const ua = navigator.userAgent || "";
+  let os = "Perangkat";
+  if(/Android/i.test(ua)) os = "Android";
+  else if(/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+  else if(/Windows/i.test(ua)) os = "Windows";
+  else if(/Mac OS X/i.test(ua)) os = "macOS";
+  else if(/Linux/i.test(ua)) os = "Linux";
+
+  let br = "Browser";
+  if(/Edg\//i.test(ua)) br = "Edge";
+  else if(/Chrome\//i.test(ua) && !/Edg/i.test(ua)) br = "Chrome";
+  else if(/Firefox\//i.test(ua)) br = "Firefox";
+  else if(/Safari\//i.test(ua) && !/Chrome/i.test(ua)) br = "Safari";
+
+  return os + " - " + br;
 }
 
 let toastTimer = null;
@@ -370,12 +432,6 @@ function bukaModal(judul, htmlBody, onOk, okLabel="Simpan"){
 
 /* ═══════════════════════════════════════════════════════════════
    API CALL — sesuai code.gs
-   Response format:
-     read   : { status:"ok", data:[...] }
-     insert : { status:"ok", data:{...row...} }
-     update : { status:"ok", data:{updated:true,id:...} }
-     delete : { status:"ok", data:{deleted:true,id:...} }
-     error  : { error:"pesan" }
    ═══════════════════════════════════════════════════════════════ */
 async function api(action, data={}){
   try{
@@ -439,7 +495,13 @@ function renderTabs(){
     bar.appendChild(b);
   });
 }
+function tabLabel(tabId){
+  const map = {dashboard:"Dashboard", input:"Input Harian", riwayat:"Riwayat",
+               gaji:"Gaji", manajemen:"Manajemen", log:"Log Aktivitas"};
+  return map[tabId] || tabId;
+}
 function switchTab(tabId){
+  CURRENT_TAB = tabId;
   document.querySelectorAll(".tab-panel").forEach(p=>p.classList.add("hidden"));
   const target = document.getElementById("tab-"+tabId);
   if(target) target.classList.remove("hidden");
@@ -659,7 +721,7 @@ function renderDashKaryawan(area){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INPUT HARIAN (KT) — PERBAIKAN: insert pakai row, cek ulang, validasi
+   INPUT HARIAN (KT)
    ═══════════════════════════════════════════════════════════════ */
 async function initInputTab(){
   await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
@@ -686,7 +748,6 @@ function renderInputForm(){
   const karyawan = getUserCabangKerja(cid);
   if(karyawan.length===0){ area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user di cabang ini</div>`; return; }
 
-  // Info bila sebagian karyawan sudah diinput untuk tanggal ini
   const sudahInput = new Set(
     LAPORAN_CACHE
       .filter(l=>String(l.cabang_id)===String(cid) && String(l.tanggal).slice(0,10)===tgl)
@@ -721,7 +782,6 @@ function renderInputForm(){
 }
 
 async function simpanInput(){
-  // Cegah double submit
   if(SIMPAN_LOCK){ toast("Sedang menyimpan, mohon tunggu...", false); return; }
   SIMPAN_LOCK = true;
   const btn = document.getElementById("btnSimpanInput");
@@ -732,7 +792,6 @@ async function simpanInput(){
     const tgl = document.getElementById("inpTanggal").value || todayISO();
     const totalTips = Number(document.getElementById("inpTotalTips").value)||0;
 
-    // Refresh cache laporan agar pengecekan duplikat akurat
     await loadLaporanCache();
 
     const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
@@ -749,7 +808,6 @@ async function simpanInput(){
       if(motor < 0){ toast("Motor tidak boleh negatif untuk "+namaUser(uid), false); return; }
       if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
 
-      // Cek duplikat
       const duplikat = LAPORAN_CACHE.some(l=>
         String(l.cabang_id)===String(cid) &&
         String(l.user_id)===String(uid) &&
@@ -764,7 +822,6 @@ async function simpanInput(){
         const u = getUserById(uid);
         const isKT = isKTJabatan(u || {});
         hadirList.push({user_id: uid, motor, kasbon, wifiOn, isKT});
-        // Deteksi ada data > 0
         if(motor > 0 || kasbon !== 0 || wifiOn) adaData = true;
       }
     }
@@ -772,13 +829,11 @@ async function simpanInput(){
     if(hadirList.length===0){ toast("Tidak ada karyawan hadir", false); return; }
     if(totalTips > 0) adaData = true;
 
-    // Tolak bila semua field 0
     if(!adaData){
       toast("Tidak ada data yang diisi. Minimal 1 karyawan harus punya motor > 0 atau data lain.", false);
       return;
     }
 
-    // Hitung total motor & tembus target
     const totalMotor = hadirList.reduce((s,h)=>s+h.motor, 0);
     const tembus = cekTembusTarget(totalMotor, targetCabang(cid));
     const tipsPerOrang = bagiTips(totalTips, hadirList);
@@ -788,25 +843,17 @@ async function simpanInput(){
     for(const h of hadirList){
       const u = getUserById(h.user_id) || {};
       const bonus = hitungBonus(u.jabatan||u.role, tembus);
-      // Hanya simpan yang punya data (motor > 0 atau kasbon != 0 atau wifi aktif atau tips > 0)
       const tipsOrang = tipsPerOrang[h.user_id] || 0;
       const adaDataOrang = h.motor > 0 || h.kasbon !== 0 || h.wifiOn || tipsOrang > 0;
       if(!adaDataOrang) continue;
 
       rows.push({
-        id: genId(),
-        tanggal: tgl,
-        cabang_id: cid,
-        user_id: h.user_id,
-        motor_dicuci: Number(h.motor),
-        tips: Number(tipsOrang),
-        bonus: Number(bonus),
-        kasbon: Number(h.kasbon),
+        id: genId(), tanggal: tgl, cabang_id: cid, user_id: h.user_id,
+        motor_dicuci: Number(h.motor), tips: Number(tipsOrang),
+        bonus: Number(bonus), kasbon: Number(h.kasbon),
         wifi: h.wifiOn ? Number(WIFI_PER_HARI) : 0,
-        hadir: true,
-        tembus_target: tembus,
-        created_at: now,
-        updated_at: now
+        hadir: true, tembus_target: tembus,
+        created_at: now, updated_at: now
       });
     }
 
@@ -815,19 +862,13 @@ async function simpanInput(){
       return;
     }
 
-    // Insert per baris dengan format { sheet, row }
     let okCount = 0;
     let lastError = null;
     for(const row of rows){
       const res = await api("insert", { sheet:"laporan_harian", row });
-      if(res && res.status === "ok" && res.data){
-        okCount++;
-      }else if(res && res.success === true){
-        // fallback kalau code.gs pakai success:true
-        okCount++;
-      }else{
-        lastError = (res && res.error) || "Respon tidak valid dari server";
-      }
+      if(res && res.status === "ok" && res.data) okCount++;
+      else if(res && res.success === true) okCount++;
+      else lastError = (res && res.error) || "Respon tidak valid dari server";
     }
 
     if(okCount !== rows.length){
@@ -835,7 +876,6 @@ async function simpanInput(){
       return;
     }
 
-    // Verifikasi: baca ulang sheet untuk pastikan data benar-benar masuk
     const cekRes = await api("read", { sheet:"laporan_harian" });
     if(cekRes && Array.isArray(cekRes.data)){
       LAPORAN_CACHE = cekRes.data;
@@ -850,7 +890,6 @@ async function simpanInput(){
       return;
     }
 
-    // Sukses!
     toast(`Laporan tersimpan. Total motor: ${totalMotor} ${tembus?"— TEMBUS TARGET 🏆":""}`);
     try{
       await catatLog("INPUT_HARIAN",
@@ -866,21 +905,39 @@ async function simpanInput(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   RIWAYAT — filter cabang KT ketat + filter request ke code.gs
+   RIWAYAT
+   ═══════════════════════════════════════════════════════════════
+   Filter berdasarkan role:
+   - KARYAWAN : hanya laporan miliknya sendiri (user_id = USER.user_id)
+   - KEPALA TOKO : semua laporan di cabangnya (cabang_id = USER.cabang_id)
+   - ADMIN/OWNER : semua cabang
    ═══════════════════════════════════════════════════════════════ */
 async function loadRiwayat(){
   await Promise.all([loadCabangCache(), loadUserCache()]);
 
-  // Untuk KT: paksa read dengan filter cabang_id agar hanya data cabangnya
-  if(isKT()){
+  // Ambil data sesuai role
+  if(isKaryawan()){
+    // KARYAWAN: hanya user_id = USER.user_id
+    const res = await api("read", { sheet:"laporan_harian", filter:{ user_id: USER.user_id } });
+    if(res && Array.isArray(res.data)) LAPORAN_CACHE = res.data;
+    else LAPORAN_CACHE = [];
+  }else if(isKT()){
+    // KT: hanya cabang_id = USER.cabang_id
     const res = await api("read", { sheet:"laporan_harian", filter:{ cabang_id: USER.cabang_id } });
     if(res && Array.isArray(res.data)) LAPORAN_CACHE = res.data;
     else LAPORAN_CACHE = [];
   }else{
+    // ADMIN/OWNER: semua
     await loadLaporanCache();
   }
 
   isiFilterCabang("filterCabangRiwayat");
+  // KARYAWAN: sembunyikan filter cabang (tidak relevan)
+  if(isKaryawan()){
+    const selCabang = document.getElementById("filterCabangRiwayat");
+    selCabang.innerHTML = `<option value="">Semua Cabang</option>`;
+    selCabang.disabled = true;
+  }
   // KT: kunci dropdown cabang ke cabang sendiri
   if(isKT()){
     const sel = document.getElementById("filterCabangRiwayat");
@@ -893,19 +950,22 @@ async function loadRiwayat(){
   const fTanggal = document.getElementById("filterTanggalRiwayat").value;
 
   let list = LAPORAN_CACHE.slice();
-  // Filter keamanan di sisi klien
-  if(isKT()) list = list.filter(l=>String(l.cabang_id)===String(USER.cabang_id));
+  // Filter keamanan di klien
   if(isKaryawan()) list = list.filter(l=>String(l.user_id)===String(USER.user_id));
-  if(fCabang && !isKT()) list = list.filter(l=>String(l.cabang_id)===String(fCabang));
+  if(isKT()) list = list.filter(l=>String(l.cabang_id)===String(USER.cabang_id));
+  if(fCabang && !isKT() && !isKaryawan()) list = list.filter(l=>String(l.cabang_id)===String(fCabang));
   if(fTanggal) list = list.filter(l=>String(l.tanggal).slice(0,10)===fTanggal);
   list.sort((a,b)=> String(b.tanggal).localeCompare(String(a.tanggal)));
 
-  if(list.length===0){ area.innerHTML = `<div class="empty"><span class="ico">📭</span>Belum ada laporan</div>`; return; }
+  if(list.length===0){
+    area.innerHTML = `<div class="empty"><span class="ico">📭</span>${isKaryawan()?"Belum ada laporan untuk Anda":"Belum ada laporan"}</div>`;
+    return;
+  }
   area.innerHTML = list.map(l=>`
     <div class="item" style="flex-direction:column;align-items:stretch">
       <div style="display:flex;justify-content:space-between;gap:10px">
         <div class="l">
-          <div class="t">${esc(namaUser(l.user_id))}</div>
+          <div class="t">${esc(isKaryawan() ? fmtTanggal(l.tanggal) : namaUser(l.user_id))}</div>
           <div class="s">${fmtTanggal(l.tanggal)} • ${esc(namaCabang(l.cabang_id))} • ${esc(l.hadir?"Hadir":"Tidak Hadir")}</div>
         </div>
         <div class="r">
@@ -1455,12 +1515,216 @@ async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   WHATSAPP & INIT
+   MODAL WA — FORM PENGADUAN TERSTRUKTUR
    ═══════════════════════════════════════════════════════════════ */
-function bukaWA(){
-  const teks = encodeURIComponent("Halo Owner Steam MP 7000, saya "+ (USER?USER.nama:"") +" mau bertanya.");
-  window.open(`https://wa.me/${WA_OWNER}?text=${teks}`, "_blank");
+async function bukaWA(){
+  // Pastikan nama cabang siap
+  if(CABANG_CACHE.length === 0){ await loadCabangCache(); }
+
+  const info = {
+    nama: USER ? (USER.nama || "-") : "-",
+    user_id: USER ? (USER.user_id || "-") : "-",
+    role: USER ? (USER.jabatan || USER.role || "-") : "-",
+    cabang: USER && USER.cabang_id ? namaCabang(USER.cabang_id) : "-",
+    waktu: nowFull(),
+    halaman: "Tab " + tabLabel(CURRENT_TAB),
+    perangkat: deteksiPerangkat()
+  };
+
+  const kategoriOptions = WA_KATEGORI.map(k=>
+    `<option value="${esc(k.value)}">${esc(k.value)}</option>`).join("");
+
+  const html = `
+    <div class="wa-field">
+      <label>Kategori Kendala <span class="req">*</span></label>
+      <select id="waKategori" onchange="waUpdateKategori()">
+        <option value="">— Pilih kategori —</option>
+        ${kategoriOptions}
+      </select>
+      <div class="hint" id="waKategoriDesc">Pilih kategori kendala Anda agar Owner bisa membantu dengan cepat.</div>
+      <div class="err" id="waErrKategori">Kategori wajib dipilih.</div>
+    </div>
+
+    <div class="wa-field" id="waFieldDetail">
+      <label>Detail Kendala <span class="req">*</span></label>
+      <textarea id="waDetail" placeholder="Jelaskan kendala Anda sedetail mungkin: apa yang terjadi, di halaman/tab mana, sejak kapan, dan dampaknya.&#10;&#10;Contoh: Di tab Gaji, slip gaji saya hari ini tidak muncul padahal sudah input 8 motor. Sejak kemarin sore sudah seperti ini. Dampak: saya belum bisa cek total gaji."></textarea>
+      <div class="wa-counter" id="waCounter">0 / 10 karakter</div>
+      <div class="err" id="waErrDetail">Detail kendala minimal 10 karakter.</div>
+    </div>
+
+    <div class="wa-field">
+      <label>Info Otomatis (dikirim ke Owner)</label>
+      <div class="wa-info-box">
+        <div class="info-row"><span class="k">Nama</span><span class="v">${esc(info.nama)}</span></div>
+        <div class="info-row"><span class="k">ID User</span><span class="v">${esc(info.user_id)}</span></div>
+        <div class="info-row"><span class="k">Role / Jabatan</span><span class="v">${esc(info.role)}</span></div>
+        <div class="info-row"><span class="k">Cabang</span><span class="v">${esc(info.cabang)}</span></div>
+        <div class="info-row"><span class="k">Waktu</span><span class="v">${esc(info.waktu)}</span></div>
+        <div class="info-row"><span class="k">Halaman</span><span class="v">${esc(info.halaman)}</span></div>
+        <div class="info-row"><span class="k">Perangkat</span><span class="v">${esc(info.perangkat)}</span></div>
+      </div>
+    </div>
+
+    <div id="waPreviewWrap" class="hidden" style="margin-top:14px">
+      <label>Preview Pesan yang Akan Dikirim</label>
+      <div class="wa-preview" id="waPreview"></div>
+      <div class="wa-preview-actions">
+        <button class="btn ghost" onclick="waSalinPesan()">📋 Salin Pesan</button>
+        <button class="btn" onclick="waKirim()">💬 Buka WhatsApp</button>
+      </div>
+    </div>
+  `;
+
+  // render modal dengan tombol khusus
+  const c = document.getElementById("modalContainer");
+  c.innerHTML = `
+    <div class="modal-overlay" id="waOverlay">
+      <div class="modal" id="waModal">
+        <h3>Ajukan Pertanyaan / Laporan ke Owner</h3>
+        <p class="modal-sub">Isi form ini agar Owner bisa bantu dengan cepat &amp; tepat.</p>
+        <div id="waModalBody">${html}</div>
+        <div class="modal-actions">
+          <button class="btn ghost" onclick="tutupModalWA()">Tutup</button>
+          <button class="btn" id="waBtnPreview" onclick="waTampilPreview()" disabled>Lanjut ke Preview</button>
+        </div>
+      </div>
+    </div>`;
+
+  // Klik di luar modal → tutup
+  const overlay = document.getElementById("waOverlay");
+  overlay.addEventListener("click", (e)=>{
+    if(e.target === overlay) tutupModalWA();
+  });
+
+  // Event listener untuk validasi real-time
+  const selKat = document.getElementById("waKategori");
+  const txtDet = document.getElementById("waDetail");
+  selKat.addEventListener("change", ()=>{
+    waUpdateKategori();
+    waValidasi();
+  });
+  txtDet.addEventListener("input", ()=>{
+    waUpdateCounter();
+    waValidasi();
+  });
+  waValidasi();
 }
+
+function tutupModalWA(){
+  document.getElementById("modalContainer").innerHTML = "";
+}
+
+function waUpdateKategori(){
+  const sel = document.getElementById("waKategori");
+  const desc = document.getElementById("waKategoriDesc");
+  const found = WA_KATEGORI.find(k=>k.value === sel.value);
+  desc.textContent = found ? found.desc : "Pilih kategori kendala Anda agar Owner bisa membantu dengan cepat.";
+}
+
+function waUpdateCounter(){
+  const txt = document.getElementById("waDetail").value || "";
+  const len = txt.trim().length;
+  const el = document.getElementById("waCounter");
+  el.textContent = `${len} / 10 karakter`;
+  el.classList.toggle("ok", len >= 10);
+}
+
+function waValidasi(){
+  const selKat = document.getElementById("waKategori");
+  const txtDet = document.getElementById("waDetail");
+  const btn = document.getElementById("waBtnPreview");
+
+  const fieldKat = selKat.closest(".wa-field");
+  const fieldDet = txtDet.closest(".wa-field");
+
+  const katOK = !!selKat.value;
+  const detLen = (txtDet.value || "").trim().length;
+  const detOK = detLen >= 10;
+
+  fieldKat.classList.toggle("invalid", !katOK);
+  fieldDet.classList.toggle("invalid", !detOK);
+
+  btn.disabled = !(katOK && detOK);
+  return katOK && detOK;
+}
+
+// Susun pesan WA lengkap
+function waSusunPesan(){
+  const kategori = document.getElementById("waKategori").value;
+  const detail = document.getElementById("waDetail").value.trim();
+  const info = {
+    nama: USER ? (USER.nama || "-") : "-",
+    user_id: USER ? (USER.user_id || "-") : "-",
+    role: USER ? (USER.jabatan || USER.role || "-") : "-",
+    cabang: USER && USER.cabang_id ? namaCabang(USER.cabang_id) : "-",
+    waktu: nowFull(),
+    halaman: "Tab " + tabLabel(CURRENT_TAB),
+    perangkat: deteksiPerangkat()
+  };
+  return (
+`Halo Owner, saya ingin melaporkan kendala:
+Kategori : ${kategori}
+Detail   : ${detail}
+Nama     : ${info.nama}
+ID       : ${info.user_id}
+Role     : ${info.role}
+Cabang   : ${info.cabang}
+Waktu    : ${info.waktu}
+Halaman  : ${info.halaman}
+Perangkat: ${info.perangkat}
+Mohon dibantu. Terima kasih.`
+  );
+}
+
+function waTampilPreview(){
+  if(!waValidasi()){ toast("Lengkapi kategori dan detail dulu.", false); return; }
+  const pesan = waSusunPesan();
+  document.getElementById("waPreview").textContent = pesan;
+  const wrap = document.getElementById("waPreviewWrap");
+  wrap.classList.remove("hidden");
+  // Sembunyikan tombol "Lanjut ke Preview" karena sudah tampil
+  document.getElementById("waBtnPreview").classList.add("hidden");
+  // Scroll ke preview
+  wrap.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+async function waSalinPesan(){
+  const pesan = waSusunPesan();
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(pesan);
+    }else{
+      // Fallback: temporary textarea
+      const ta = document.createElement("textarea");
+      ta.value = pesan;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    toast("Pesan disalin ke clipboard");
+  }catch(e){
+    toast("Gagal menyalin pesan, salin manual dari preview.", false);
+  }
+}
+
+function waKirim(){
+  const pesan = waSusunPesan();
+  const url = `https://wa.me/${WA_OWNER}?text=${encodeURIComponent(pesan)}`;
+  window.open(url, "_blank");
+  // Catat log aktivitas ringan (opsional)
+  try{
+    catatLog("WA_PENGADUAN",
+      `Kategori: ${document.getElementById("waKategori").value}`,
+      "HIJAU", false);
+  }catch(e){}
+  tutupModalWA();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════════════════════ */
 async function initApp(){
   if(!cekSession()) return;
   document.getElementById("hdrNama").textContent = USER.nama || "-";

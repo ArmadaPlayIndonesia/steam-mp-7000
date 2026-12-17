@@ -26,41 +26,22 @@
     }
 
     /* ===== HEADER / LOGO ===== */
-    .brand {
-      text-align: center;
-      margin-bottom: 22px;
-    }
+    .brand { text-align: center; margin-bottom: 22px; }
     .brand .logo-badge {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 12px;
+      width: 64px; height: 64px; margin: 0 auto 12px;
       border-radius: 18px;
       background: linear-gradient(145deg, #B71C1C, #8E1414);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      color: #C9A227;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; color: #C9A227;
       box-shadow: 0 6px 18px rgba(183, 28, 28, 0.28);
     }
-    .brand h1 {
-      font-size: 22px;
-      font-weight: 700;
-      color: #B71C1C;
-      letter-spacing: 0.3px;
-    }
-    .brand p {
-      font-size: 13.5px;
-      color: #616161;
-      margin-top: 4px;
-    }
+    .brand h1 { font-size: 22px; font-weight: 700; color: #B71C1C; letter-spacing: 0.3px; }
+    .brand p { font-size: 13.5px; color: #616161; margin-top: 4px; }
 
     /* ===== CARD LOGIN ===== */
     .card {
-      width: 100%;
-      max-width: 400px;
-      background: #FFFFFF;
-      border-radius: 16px;
+      width: 100%; max-width: 400px;
+      background: #FFFFFF; border-radius: 16px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
       padding: 26px 22px 24px;
       animation: fadeUp 0.45s ease;
@@ -73,50 +54,27 @@
     /* ===== FORM ===== */
     .field { margin-bottom: 16px; }
     .field label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: #616161;
-      margin-bottom: 6px;
+      display: block; font-size: 13px; font-weight: 600;
+      color: #616161; margin-bottom: 6px;
     }
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
     .field input {
-      width: 100%;
-      padding: 13px 14px;
-      font-size: 15px;
-      border: 1.5px solid #E0E0E0;
-      border-radius: 12px;
-      background: #FAFAFA;
-      color: #212121;
-      outline: none;
+      width: 100%; padding: 13px 14px; font-size: 15px;
+      border: 1.5px solid #E0E0E0; border-radius: 12px;
+      background: #FAFAFA; color: #212121; outline: none;
       transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
     }
     .field input:focus {
-      border-color: #B71C1C;
-      background: #FFFFFF;
+      border-color: #B71C1C; background: #FFFFFF;
       box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.10);
     }
     .field input::placeholder { color: #9E9E9E; }
-
-    /* Input password dengan tombol mata di dalam */
     .input-wrap input { padding-right: 48px; }
     .btn-eye {
-      position: absolute;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      padding: 8px 10px;
-      font-size: 18px;
-      line-height: 1;
-      color: #616161;
-      border-radius: 8px;
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; cursor: pointer;
+      padding: 8px 10px; font-size: 18px; line-height: 1;
+      color: #616161; border-radius: 8px;
       transition: background 0.15s, color 0.15s;
     }
     .btn-eye:active { background: #F0F0F0; }
@@ -124,43 +82,24 @@
 
     /* ===== TOMBOL UTAMA ===== */
     .btn-login {
-      width: 100%;
-      padding: 14px;
-      margin-top: 6px;
-      font-size: 16px;
-      font-weight: 700;
-      color: #FFFFFF;
+      width: 100%; padding: 14px; margin-top: 6px;
+      font-size: 16px; font-weight: 700; color: #FFFFFF;
       background: linear-gradient(145deg, #B71C1C, #9A1717);
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
+      border: none; border-radius: 12px; cursor: pointer;
       letter-spacing: 0.4px;
       box-shadow: 0 4px 14px rgba(183, 28, 28, 0.30);
       transition: transform 0.12s, box-shadow 0.2s, opacity 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .btn-login:active {
-      transform: scale(0.98);
-      box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25);
-    }
-    .btn-login:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-    }
+    .btn-login:active { transform: scale(0.98); box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25); }
+    .btn-login:disabled { opacity: 0.7; cursor: not-allowed; }
     .btn-login .gold { color: #C9A227; }
 
-    /* Spinner kecil di tombol */
     .spinner {
-      width: 16px;
-      height: 16px;
+      width: 16px; height: 16px;
       border: 2px solid rgba(255,255,255,0.35);
-      border-top-color: #FFFFFF;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      display: none;
+      border-top-color: #FFFFFF; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: none;
     }
     .btn-login.loading .spinner { display: inline-block; }
     .btn-login.loading .btn-text { opacity: 0.85; }
@@ -168,109 +107,59 @@
 
     /* ===== PESAN ERROR ===== */
     .error-msg {
-      display: none;
-      margin-top: 14px;
-      padding: 11px 13px;
-      font-size: 13.5px;
-      color: #B71C1C;
-      background: #FDECEC;
-      border: 1px solid #F5C6C6;
-      border-radius: 10px;
-      line-height: 1.45;
+      display: none; margin-top: 14px; padding: 11px 13px;
+      font-size: 13.5px; color: #B71C1C;
+      background: #FDECEC; border: 1px solid #F5C6C6;
+      border-radius: 10px; line-height: 1.45;
     }
     .error-msg.show { display: block; }
 
     /* ===== FOOTER KECIL ===== */
-    .footer-note {
-      margin-top: 18px;
-      text-align: center;
-      font-size: 12px;
-      color: #9E9E9E;
-    }
+    .footer-note { margin-top: 18px; text-align: center; font-size: 12px; color: #9E9E9E; }
 
     /* ===== FLOATING WA ===== */
     .fab-wa {
-      position: fixed;
-      right: 16px;
-      bottom: 18px;
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: #25D366;
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: fixed; right: 16px; bottom: 18px;
+      width: 52px; height: 52px; border-radius: 50%;
+      background: #25D366; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
       box-shadow: 0 5px 16px rgba(37, 211, 102, 0.45);
-      transition: transform 0.15s;
-      z-index: 50;
+      transition: transform 0.15s; z-index: 50;
     }
     .fab-wa:active { transform: scale(0.92); }
     .fab-wa svg { width: 28px; height: 28px; fill: #FFFFFF; }
 
     /* ===== MODAL ===== */
     .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
-      animation: fadeIn 0.2s ease;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px; z-index: 100; animation: fadeIn 0.2s ease;
     }
     .modal-overlay.show { display: flex; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
     .modal-box {
-      width: 100%;
-      max-width: 330px;
-      background: #FFFFFF;
-      border-radius: 16px;
-      padding: 22px 20px 18px;
+      width: 100%; max-width: 330px; background: #FFFFFF;
+      border-radius: 16px; padding: 22px 20px 18px;
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.25);
-      text-align: center;
-      animation: popIn 0.25s ease;
+      text-align: center; animation: popIn 0.25s ease;
     }
     @keyframes popIn {
       from { opacity: 0; transform: scale(0.92); }
       to { opacity: 1; transform: scale(1); }
     }
-    .modal-box h3 {
-      font-size: 16.5px;
-      color: #212121;
-      margin-bottom: 8px;
-    }
-    .modal-box p {
-      font-size: 13.5px;
-      color: #616161;
-      line-height: 1.5;
-      margin-bottom: 18px;
-    }
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-    }
+    .modal-box h3 { font-size: 16.5px; color: #212121; margin-bottom: 8px; }
+    .modal-box p { font-size: 13.5px; color: #616161; line-height: 1.5; margin-bottom: 18px; }
+    .modal-actions { display: flex; gap: 10px; }
     .modal-actions button {
-      flex: 1;
-      padding: 11px;
-      font-size: 14px;
-      font-weight: 600;
-      border-radius: 10px;
-      border: none;
-      cursor: pointer;
+      flex: 1; padding: 11px; font-size: 14px; font-weight: 600;
+      border-radius: 10px; border: none; cursor: pointer;
       transition: opacity 0.15s, transform 0.1s;
     }
     .modal-actions button:active { transform: scale(0.97); }
-    .btn-batal {
-      background: #F0F0F0;
-      color: #616161;
-    }
+    .btn-batal { background: #F0F0F0; color: #616161; }
     .btn-ya {
-      background: #25D366;
-      color: #FFFFFF;
+      background: #25D366; color: #FFFFFF;
       box-shadow: 0 3px 10px rgba(37, 211, 102, 0.35);
     }
   </style>
@@ -334,9 +223,9 @@
 
   <script>
     /* =========================================================
-       KONSTANTA GAS_URL — WAJIB SESUAI SPESIFIKASI
+       KONSTANTA GAS_URL — DEPLOYMENT VERSI 3 (17 Des 2026)
        ========================================================= */
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbx4JK2yvYNwh9HzZ4bE8uG_zd8KR8tSxEXum-NyRfpvtHAVJZSo9vkFJTX3dj1D5i8/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzuRNzW5MITrabBNsoNUKxVdznxGJE9smK_6LEFYyutonSiqB9jdBRJPUnMMsvOY76t/exec";
 
     /* Nomor WA Owner (format internasional tanpa +) */
     const WA_OWNER = "6281525742110";
@@ -458,14 +347,8 @@
       const sandiInput = document.getElementById("inputSandi").value;
 
       // Validasi input kosong
-      if (!idInput) {
-        tampilError("ID pengguna wajib diisi.");
-        return;
-      }
-      if (!sandiInput) {
-        tampilError("Sandi wajib diisi.");
-        return;
-      }
+      if (!idInput) { tampilError("ID pengguna wajib diisi."); return; }
+      if (!sandiInput) { tampilError("Sandi wajib diisi."); return; }
 
       setLoading(true);
 
@@ -552,7 +435,6 @@
           }
         }
       } catch (e) {
-        // abaikan jika data rusak
         localStorage.removeItem("user");
       }
     })();

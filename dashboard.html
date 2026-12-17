@@ -6,66 +6,30 @@
 <title>Steam MP 7000 — Dashboard</title>
 <style>
 :root{
-  --primary:#B71C1C;
-  --accent:#C9A227;
-  --bg:#FAFAFA;
-  --surface:#FFFFFF;
-  --text:#212121;
-  --text2:#616161;
-  --green:#2E7D32;
-  --yellow:#F9A825;
-  --red:#C62828;
-  --shadow:0 2px 10px rgba(0,0,0,.08);
-  --radius:14px;
+  --primary:#B71C1C; --accent:#C9A227; --bg:#FAFAFA; --surface:#FFFFFF;
+  --text:#212121; --text2:#616161; --green:#2E7D32; --yellow:#F9A825; --red:#C62828;
+  --shadow:0 2px 10px rgba(0,0,0,.08); --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  font-size:15.5px;line-height:1.45;color:var(--text);
-  background:var(--bg);padding-bottom:84px;
-}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15.5px;line-height:1.45;color:var(--text);background:var(--bg);padding-bottom:84px}
 .hidden{display:none!important}
 
-/* HEADER */
-.app-header{
-  position:sticky;top:0;z-index:50;
-  background:linear-gradient(135deg,#B71C1C,#8E1414);
-  color:#fff;padding:12px 16px;
-  display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 2px 8px rgba(0,0,0,.18);
-}
+.app-header{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,#B71C1C,#8E1414);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .app-header .brand{font-weight:700;font-size:16px;letter-spacing:.3px}
 .app-header .brand small{display:block;font-weight:400;font-size:11px;color:#F2D98A;opacity:.9}
 .app-header .userbox{text-align:right;font-size:12px;line-height:1.25}
 .app-header .userbox b{font-size:13px;color:#F2D98A}
-.btn-logout{
-  margin-left:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
-  color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;
-}
+.btn-logout{margin-left:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer}
 .btn-logout:active{background:rgba(255,255,255,.3)}
 
-/* TAB BAR */
-.tabbar{
-  display:flex;gap:6px;overflow-x:auto;padding:10px 12px;
-  background:var(--surface);border-bottom:1px solid #eee;
-  position:sticky;top:56px;z-index:40;scrollbar-width:none;
-}
+.tabbar{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--surface);border-bottom:1px solid #eee;position:sticky;top:56px;z-index:40;scrollbar-width:none}
 .tabbar::-webkit-scrollbar{display:none}
-.tabbtn{
-  flex:0 0 auto;padding:9px 14px;border-radius:999px;
-  border:1px solid #e5e5e5;background:#fff;color:var(--text2);
-  font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
-}
+.tabbtn{flex:0 0 auto;padding:9px 14px;border-radius:999px;border:1px solid #e5e5e5;background:#fff;color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .tabbtn.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 3px 10px rgba(183,28,28,.3)}
 
-/* CONTENT */
 main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
-.card{
-  background:var(--surface);border-radius:var(--radius);
-  box-shadow:var(--shadow);padding:16px;margin-bottom:14px;
-  border:1px solid #f0f0f0;
-}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px;border:1px solid #f0f0f0}
 .card h2{margin:0 0 10px;font-size:16px;color:var(--primary);display:flex;align-items:center;gap:8px}
 .card h2 .ico{font-size:17px}
 .card h3{margin:14px 0 8px;font-size:14px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
@@ -74,7 +38,6 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .big.gold{color:var(--accent)}
 .big.red{color:var(--primary)}
 
-/* STATS */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat{background:#fbfbfb;border:1px solid #f0f0f0;border-radius:12px;padding:12px;text-align:center}
 .stat .label{font-size:11.5px;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
@@ -83,7 +46,6 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .stat .val.red{color:var(--primary)}
 .stat .val.green{color:var(--green)}
 
-/* PROGRESS */
 .progress-wrap{margin-top:10px}
 .progress{height:14px;background:#eee;border-radius:999px;overflow:hidden}
 .progress > span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#C9A227,#B71C1C);width:0;transition:width .5s ease}
@@ -96,23 +58,13 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .badge.red{background:#FDECEA;color:#C62828}
 .badge.gray{background:#eee;color:#616161}
 
-/* FORM */
 label{display:block;font-size:12.5px;color:var(--text2);font-weight:600;margin:10px 0 5px}
-input[type=text],input[type=number],input[type=password],input[type=date],select{
-  width:100%;padding:11px 12px;border:1.5px solid #e3e3e3;border-radius:11px;
-  font-size:15px;background:#fff;color:var(--text);outline:none;font-family:inherit;
-}
+input[type=text],input[type=number],input[type=password],input[type=date],select{width:100%;padding:11px 12px;border:1.5px solid #e3e3e3;border-radius:11px;font-size:15px;background:#fff;color:var(--text);outline:none;font-family:inherit}
 input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(183,28,28,.08)}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical-align:middle;margin-right:6px}
 .row{display:flex;gap:10px}
 .row > *{flex:1;min-width:0}
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  width:100%;padding:13px 16px;border:none;border-radius:12px;
-  background:var(--primary);color:#fff;font-size:15px;font-weight:700;
-  cursor:pointer;margin-top:12px;
-  box-shadow:0 4px 14px rgba(183,28,28,.28);font-family:inherit;
-}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:13px 16px;border:none;border-radius:12px;background:var(--primary);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px;box-shadow:0 4px 14px rgba(183,28,28,.28);font-family:inherit}
 .btn:active{transform:scale(.985)}
 .btn.gold{background:linear-gradient(135deg,#E0C063,#C9A227);color:#3E2E00;box-shadow:0 4px 14px rgba(201,162,39,.35)}
 .btn.ghost{background:#fff;color:var(--primary);border:1.5px solid var(--primary);box-shadow:none}
@@ -121,78 +73,50 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
 .btn.dark{background:#333;box-shadow:none}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
-/* LIST ITEM */
-.item{
-  display:flex;align-items:center;gap:10px;justify-content:space-between;
-  padding:12px;border:1px solid #f0f0f0;border-radius:12px;margin-bottom:8px;background:#fff;
-}
+.item{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px;border:1px solid #f0f0f0;border-radius:12px;margin-bottom:8px;background:#fff}
 .item .l{flex:1;min-width:0}
 .item .t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .s{font-size:12px;color:var(--text2);margin-top:2px}
 .item .r{text-align:right;font-size:12.5px;white-space:nowrap}
 .actions{display:flex;gap:6px;margin-top:8px}
-.actions button{
-  flex:1;padding:8px;border-radius:9px;border:1px solid #e3e3e3;
-  background:#fff;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--text2);
-}
+.actions button{flex:1;padding:8px;border-radius:9px;border:1px solid #e3e3e3;background:#fff;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--text2)}
 .actions button.edit{color:#8D6E00;border-color:#F3DE9B;background:#FFFBF0}
 .actions button.del{color:#C62828;border-color:#F5C6C3;background:#FFF5F5}
 
-/* LOG COLOR */
 .log-item{border-left:5px solid #2E7D32;padding-left:10px}
 .log-item.kuning{border-left-color:#F9A825;background:#FFFDF2}
 .log-item.merah{border-left-color:#C62828;background:#FFF6F6}
 .log-item.hijau{border-left-color:#2E7D32}
 
-/* EMPLOYEE INPUT CARD */
 .emp-card{background:#fbfbfb;border:1px solid #f0f0f0;border-radius:12px;padding:12px;margin-bottom:10px}
 .emp-card .emp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .emp-card .emp-name{font-weight:700;font-size:14.5px}
 .emp-card .emp-role{font-size:11px;color:var(--accent);font-weight:700;text-transform:uppercase}
 .emp-card .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-/* MODAL */
-.modal-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;
-  display:flex;align-items:center;justify-content:center;padding:16px;
-}
-.modal{
-  background:#fff;border-radius:16px;width:100%;max-width:420px;
-  max-height:86vh;overflow:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3);
-}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:420px;max-height:86vh;overflow:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 .modal h3{margin:0 0 12px;font-size:16px;color:var(--primary)}
 .modal .modal-actions{display:flex;gap:10px;margin-top:14px}
 .modal .modal-actions .btn{margin-top:0}
 
-/* FLOATING WA */
-.fab-wa{
-  position:fixed;right:14px;bottom:16px;z-index:90;
-  width:54px;height:54px;border-radius:50%;
-  background:#25D366;color:#fff;border:none;
-  font-size:26px;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 6px 20px rgba(37,211,102,.45);cursor:pointer;
-}
+.fab-wa{position:fixed;right:14px;bottom:16px;z-index:90;width:54px;height:54px;border-radius:50%;background:#25D366;color:#fff;border:none;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(37,211,102,.45);cursor:pointer}
 .fab-wa:active{transform:scale(.94)}
 
-/* TOAST */
-#toast{
-  position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);
-  background:#212121;color:#fff;padding:11px 18px;border-radius:12px;
-  font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;
-  transition:.28s;max-width:90%;text-align:center;
-}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#212121;color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:.28s;max-width:90%;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* EMPTY */
 .empty{text-align:center;padding:28px 10px;color:var(--text2);font-size:13.5px}
 .empty .ico{font-size:34px;display:block;margin-bottom:8px;opacity:.5}
 
-/* RECAP LINE */
 .recap-line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #eee;font-size:13.5px}
 .recap-line:last-child{border-bottom:none}
 .recap-line b{color:var(--text)}
 
-/* RESPONSIVE */
+/* Reset status badge */
+.reset-badge{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#FFF8E1;color:#8D6E00;border:1px solid #F3DE9B;margin-top:4px}
+.chk-gaji{width:18px;height:18px;accent-color:var(--primary);vertical-align:middle;margin-right:6px}
+
 @media(max-width:380px){
   body{font-size:14.5px}
   .tabbtn{padding:8px 12px;font-size:12.5px}
@@ -202,15 +126,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
 <body>
 
 <header class="app-header">
-  <div class="brand">
-    Steam MP 7000
-    <small id="hdrSub">Dashboard</small>
-  </div>
+  <div class="brand">Steam MP 7000<small id="hdrSub">Dashboard</small></div>
   <div style="display:flex;align-items:center">
-    <div class="userbox">
-      <b id="hdrNama">—</b><br>
-      <span id="hdrRole">—</span>
-    </div>
+    <div class="userbox"><b id="hdrNama">—</b><br><span id="hdrRole">—</span></div>
     <button class="btn-logout" onclick="logout()">Keluar</button>
   </div>
 </header>
@@ -218,10 +136,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
 <nav class="tabbar" id="tabbar"></nav>
 
 <main id="main">
-
-  <section id="tab-dashboard" class="tab-panel hidden">
-    <div id="dashContent"></div>
-  </section>
+  <section id="tab-dashboard" class="tab-panel hidden"><div id="dashContent"></div></section>
 
   <section id="tab-input" class="tab-panel hidden">
     <div class="card">
@@ -238,16 +153,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
     <div class="card">
       <h2><span class="ico">📅</span> Riwayat Laporan</h2>
       <div class="row">
-        <div>
-          <label>Filter Cabang</label>
-          <select id="filterCabangRiwayat" onchange="loadRiwayat()">
-            <option value="">Semua Cabang</option>
-          </select>
-        </div>
-        <div>
-          <label>Filter Tanggal</label>
-          <input type="date" id="filterTanggalRiwayat" onchange="loadRiwayat()">
-        </div>
+        <div><label>Filter Cabang</label><select id="filterCabangRiwayat" onchange="loadRiwayat()"><option value="">Semua Cabang</option></select></div>
+        <div><label>Filter Tanggal</label><input type="date" id="filterTanggalRiwayat" onchange="loadRiwayat()"></div>
       </div>
       <div id="riwayatList" style="margin-top:12px"></div>
     </div>
@@ -257,17 +164,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
     <div class="card">
       <h2><span class="ico">💰</span> Rekap Gaji</h2>
       <div class="row">
-        <div>
-          <label>Pilih Cabang</label>
-          <select id="filterCabangGaji" onchange="loadGaji()">
-            <option value="">Semua Cabang</option>
-          </select>
-        </div>
-        <div>
-          <label>Bulan</label>
-          <input type="month" id="filterBulanGaji" onchange="loadGaji()">
-        </div>
+        <div><label>Pilih Cabang</label><select id="filterCabangGaji" onchange="loadGaji()"><option value="">Semua Cabang</option></select></div>
+        <div><label>Bulan</label><input type="month" id="filterBulanGaji" onchange="loadGaji()"></div>
       </div>
+      <p class="muted" style="margin-top:10px">Centang karyawan yang ingin di-reset gajinya, lalu klik tombol <b>Reset Gaji Terpilih</b>. Reset berlaku per karyawan (tidak mempengaruhi karyawan lain di cabang yang sama).</p>
       <div id="gajiList" style="margin-top:12px"></div>
       <button class="btn gold" onclick="bukaResetGaji()">🔄 Reset Gaji Terpilih</button>
     </div>
@@ -290,28 +190,15 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
     <div class="card">
       <h2><span class="ico">📜</span> Log Aktivitas</h2>
       <div class="row">
-        <div>
-          <label>Filter Warna</label>
-          <select id="filterLogWarna" onchange="loadLog()">
-            <option value="">Semua</option>
-            <option value="HIJAU">HIJAU (Normal)</option>
-            <option value="KUNING">KUNING (Edit)</option>
-            <option value="MERAH">MERAH (Anomali)</option>
-          </select>
-        </div>
-        <div>
-          <label>Cari</label>
-          <input type="text" id="filterLogCari" placeholder="cari aksi/detail..." oninput="loadLog()">
-        </div>
+        <div><label>Filter Warna</label><select id="filterLogWarna" onchange="loadLog()"><option value="">Semua</option><option value="HIJAU">HIJAU (Normal)</option><option value="KUNING">KUNING (Edit)</option><option value="MERAH">MERAH (Anomali)</option></select></div>
+        <div><label>Cari</label><input type="text" id="filterLogCari" placeholder="cari aksi/detail..." oninput="loadLog()"></div>
       </div>
       <div id="logList" style="margin-top:12px"></div>
     </div>
   </section>
-
 </main>
 
 <button class="fab-wa" title="Hubungi Owner via WhatsApp" onclick="bukaWA()">💬</button>
-
 <div id="toast"></div>
 <div id="modalContainer"></div>
 
@@ -337,30 +224,32 @@ let CABANG_CACHE = [];
 let USER_CACHE = [];
 let LAPORAN_CACHE = [];
 let LOG_CACHE = [];
+let RESET_MAP = {};   // { user_id: timestamp_iso_reset_terakhir }
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITAS
    ═══════════════════════════════════════════════════════════════ */
-function rupiah(n){
-  n = Number(n) || 0;
-  return "Rp " + new Intl.NumberFormat("id-ID").format(Math.round(n));
-}
+function rupiah(n){ n = Number(n) || 0; return "Rp " + new Intl.NumberFormat("id-ID").format(Math.round(n)); }
 function fmtTanggal(iso){
   if(!iso) return "-";
   const d = new Date(iso);
   if(isNaN(d)) return String(iso).slice(0,10);
   return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"});
 }
+function fmtTanggalJam(iso){
+  if(!iso) return "-";
+  const d = new Date(iso);
+  if(isNaN(d)) return String(iso);
+  return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}) + " " +
+         d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+}
 function todayISO(){
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 function thisMonthISO(){ return todayISO().slice(0,7); }
-function esc(s){
-  return String(s==null?"":s)
-    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
-    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
 let toastTimer = null;
 function toast(msg, ok=true){
   const el = document.getElementById("toast");
@@ -373,42 +262,26 @@ function toast(msg, ok=true){
 function konfirmasi(pesan){
   return new Promise(resolve=>{
     const c = document.getElementById("modalContainer");
-    c.innerHTML = `
-      <div class="modal-overlay">
-        <div class="modal">
-          <h3>Konfirmasi</h3>
-          <p style="font-size:14px;color:#424242;margin:0">${esc(pesan)}</p>
-          <div class="modal-actions">
-            <button class="btn ghost" id="konfNo">Batal</button>
-            <button class="btn danger" id="konfYes">Ya, Lanjut</button>
-          </div>
-        </div>
-      </div>`;
+    c.innerHTML = `<div class="modal-overlay"><div class="modal"><h3>Konfirmasi</h3>
+      <p style="font-size:14px;color:#424242;margin:0">${esc(pesan)}</p>
+      <div class="modal-actions"><button class="btn ghost" id="konfNo">Batal</button>
+      <button class="btn danger" id="konfYes">Ya, Lanjut</button></div></div></div>`;
     c.querySelector("#konfNo").onclick = ()=>{ c.innerHTML=""; resolve(false); };
     c.querySelector("#konfYes").onclick = ()=>{ c.innerHTML=""; resolve(true); };
   });
 }
 function bukaModal(judul, htmlBody, onOk, okLabel="Simpan"){
   const c = document.getElementById("modalContainer");
-  c.innerHTML = `
-    <div class="modal-overlay">
-      <div class="modal">
-        <h3>${esc(judul)}</h3>
-        <div id="modalBody">${htmlBody}</div>
-        <div class="modal-actions">
-          <button class="btn ghost" id="mCancel">Batal</button>
-          <button class="btn" id="mOk">${esc(okLabel)}</button>
-        </div>
-      </div>
-    </div>`;
+  c.innerHTML = `<div class="modal-overlay"><div class="modal"><h3>${esc(judul)}</h3>
+    <div id="modalBody">${htmlBody}</div>
+    <div class="modal-actions"><button class="btn ghost" id="mCancel">Batal</button>
+    <button class="btn" id="mOk">${esc(okLabel)}</button></div></div></div>`;
   c.querySelector("#mCancel").onclick = ()=> c.innerHTML="";
   c.querySelector("#mOk").onclick = ()=>{ if(onOk() !== false) c.innerHTML=""; };
 }
 
 /* ═══════════════════════════════════════════════════════════════
    API CALL — sesuai code.gs
-   Request : { action, data }
-   Response: { status:"ok", data:... }  atau  { error:"..." }
    ═══════════════════════════════════════════════════════════════ */
 async function api(action, data={}){
   try{
@@ -421,17 +294,10 @@ async function api(action, data={}){
     let json;
     try{ json = JSON.parse(txt); }
     catch(e){ throw new Error("Response bukan JSON: "+txt.slice(0,120)); }
-
-    if(json.error){
-      console.error("API ERROR:", action, json.error);
-      toast("Error server: "+json.error, false);
-      return { status:"error", error: json.error, data: (action==="read"?[]:null) };
-    }
+    if(json.error){ console.error("API ERROR:", action, json.error); toast("Error server: "+json.error, false);
+      return { status:"error", error: json.error, data: (action==="read"?[]:null) }; }
     if(json.status === "ok") return json;
-
-    // fallback kalau code.gs pakai success:true (versi lama)
     if(json.success === true) return json;
-
     return json;
   }catch(err){
     console.error("API ERROR:", action, err);
@@ -441,7 +307,7 @@ async function api(action, data={}){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   SESSION / AUTH GUARD
+   SESSION / AUTH
    ═══════════════════════════════════════════════════════════════ */
 function cekSession(){
   try{
@@ -452,45 +318,28 @@ function cekSession(){
     return true;
   }catch(e){ location.replace("index.html"); return false; }
 }
-function logout(){
-  localStorage.removeItem("user");
-  location.replace("index.html");
-}
+function logout(){ localStorage.removeItem("user"); location.replace("index.html"); }
 function roleUpper(){ return String(USER && USER.role || "").toUpperCase(); }
 function isAdmin(){ return USER && ["ADMIN","OWNER"].includes(roleUpper()); }
 function isOwner(){ return roleUpper()==="OWNER"; }
 function isKT(){ return roleUpper()==="KEPALA_TOKO"; }
 function isKaryawan(){ return roleUpper()==="KARYAWAN"; }
-function isKTJabatan(u){
-  const j = String((u && (u.jabatan||u.role))||"").toUpperCase();
-  return j.includes("KEPALA") || j.includes("KT") || j.includes("PALIS");
-}
+function isKTJabatan(u){ const j = String((u && (u.jabatan||u.role))||"").toUpperCase(); return j.includes("KEPALA") || j.includes("KT") || j.includes("PALIS"); }
 
 /* ═══════════════════════════════════════════════════════════════
    TAB MANAGEMENT
    ═══════════════════════════════════════════════════════════════ */
 function renderTabs(){
   const tabs = [{id:"dashboard", label:"📊 Dashboard"}];
-  if(isKT()){
-    tabs.push({id:"input", label:"📝 Input Harian"});
-    tabs.push({id:"riwayat", label:"📅 Riwayat"});
-  }
-  if(isAdmin()){
-    tabs.push({id:"riwayat", label:"📅 Riwayat"});
-    tabs.push({id:"gaji", label:"💰 Gaji"});
-    tabs.push({id:"manajemen", label:"🏪 Manajemen"});
-    tabs.push({id:"log", label:"📜 Log"});
-  }
-  if(isKaryawan()){
-    tabs.push({id:"riwayat", label:"📅 Riwayat"});
-  }
+  if(isKT()){ tabs.push({id:"input", label:"📝 Input Harian"}); tabs.push({id:"riwayat", label:"📅 Riwayat"}); }
+  if(isAdmin()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); tabs.push({id:"gaji", label:"💰 Gaji"}); tabs.push({id:"manajemen", label:"🏪 Manajemen"}); tabs.push({id:"log", label:"📜 Log"}); }
+  if(isKaryawan()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); }
   const bar = document.getElementById("tabbar");
   bar.innerHTML = "";
   tabs.forEach((t,i)=>{
     const b = document.createElement("button");
     b.className = "tabbtn" + (i===0?" active":"");
-    b.textContent = t.label;
-    b.dataset.tab = t.id;
+    b.textContent = t.label; b.dataset.tab = t.id;
     b.onclick = ()=> switchTab(t.id);
     bar.appendChild(b);
   });
@@ -499,9 +348,7 @@ function switchTab(tabId){
   document.querySelectorAll(".tab-panel").forEach(p=>p.classList.add("hidden"));
   const target = document.getElementById("tab-"+tabId);
   if(target) target.classList.remove("hidden");
-  document.querySelectorAll(".tabbtn").forEach(b=>{
-    b.classList.toggle("active", b.dataset.tab === tabId);
-  });
+  document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("active", b.dataset.tab === tabId));
   if(tabId==="dashboard") loadDashboard();
   if(tabId==="input") initInputTab();
   if(tabId==="riwayat") loadRiwayat();
@@ -511,19 +358,15 @@ function switchTab(tabId){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LOGIKA BISNIS — HITUNGAN
+   LOGIKA BISNIS
    ═══════════════════════════════════════════════════════════════ */
-function cekTembusTarget(totalMotor, targetHarian){
-  return Number(totalMotor) >= Number(targetHarian);
-}
-// Bonus: KT (termasuk yang merangkap / jabatan KT) = 10.000; selain itu 5.000
+function cekTembusTarget(totalMotor, targetHarian){ return Number(totalMotor) >= Number(targetHarian); }
 function hitungBonus(jabatan, tembus){
   if(!tembus) return 0;
   const j = String(jabatan||"").toUpperCase();
   if(j.includes("KEPALA") || j.includes("KT") || j.includes("PALIS")) return BONUS_KT;
   return BONUS_KARYAWAN;
 }
-// Gaji = (motor × 3000) + tips + bonus - kasbon - wifi
 function hitungGaji(lap){
   const motor = Number(lap.motor_dicuci)||0;
   const tips  = Number(lap.tips)||0;
@@ -532,9 +375,6 @@ function hitungGaji(lap){
   const wifi  = Number(lap.wifi)||0;
   return (motor * KARYAWAN_PER_MOTOR) + tips + bonus - kasbon - wifi;
 }
-// Hitung distribusi tips ke karyawan hadir.
-// Sisa pembagian diberikan ke KT (jika ada di list), kalau tidak ke hadir pertama.
-// hadirList = [{ user_id, isKT: boolean }]
 function bagiTips(totalTips, hadirList){
   const n = hadirList.length;
   if(n===0) return {};
@@ -573,21 +413,23 @@ async function loadLogCache(){
   if(r && Array.isArray(r.data)) LOG_CACHE = r.data;
   return LOG_CACHE;
 }
-function namaCabang(id){
-  const c = CABANG_CACHE.find(x=>String(x.id)===String(id));
-  return c ? c.nama : ("Cabang #"+id);
+// Bangun peta reset terakhir per user dari log_aktivitas (aksi=RESET_GAJI)
+function buildResetMap(){
+  const map = {};
+  LOG_CACHE.forEach(l=>{
+    if(String(l.aksi||"").toUpperCase() !== "RESET_GAJI") return;
+    const uid = String(l.reset_user_id || l.target_user_id || "").trim();
+    if(!uid) return;
+    const ts = String(l.timestamp||"");
+    if(!map[uid] || ts > map[uid]) map[uid] = ts;
+  });
+  RESET_MAP = map;
+  return RESET_MAP;
 }
-function targetCabang(id){
-  const c = CABANG_CACHE.find(x=>String(x.id)===String(id));
-  return c ? Number(c.target_harian)||0 : 0;
-}
-function namaUser(userId){
-  const u = USER_CACHE.find(x=>String(x.user_id)===String(userId));
-  return u ? u.nama : userId;
-}
-function getUserById(userId){
-  return USER_CACHE.find(x=>String(x.user_id)===String(userId));
-}
+function namaCabang(id){ const c = CABANG_CACHE.find(x=>String(x.id)===String(id)); return c ? c.nama : ("Cabang #"+id); }
+function targetCabang(id){ const c = CABANG_CACHE.find(x=>String(x.id)===String(id)); return c ? Number(c.target_harian)||0 : 0; }
+function namaUser(userId){ const u = USER_CACHE.find(x=>String(x.user_id)===String(userId)); return u ? u.nama : userId; }
+function getUserById(userId){ return USER_CACHE.find(x=>String(x.user_id)===String(userId)); }
 
 /* ═══════════════════════════════════════════════════════════════
    DASHBOARD
@@ -596,7 +438,6 @@ async function loadDashboard(){
   const area = document.getElementById("dashContent");
   area.innerHTML = `<div class="card"><div class="empty"><span class="ico">⏳</span>Memuat dashboard...</div></div>`;
   await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
-
   if(isKT()) return renderDashKT(area);
   if(isAdmin()) return renderDashAdmin(area);
   return renderDashKaryawan(area);
@@ -604,23 +445,15 @@ async function loadDashboard(){
 
 function renderDashKT(area){
   const cid = USER.cabang_id;
-  const tgl = todayISO();
-  const bln = thisMonthISO();
-
-  const lapHariIni = LAPORAN_CACHE.filter(l=>
-    String(l.cabang_id)===String(cid) && String(l.tanggal).slice(0,10)===tgl
-  );
-  const lapBulanIni = LAPORAN_CACHE.filter(l=>
-    String(l.cabang_id)===String(cid) && String(l.tanggal).slice(0,7)===bln
-  );
-
+  const tgl = todayISO(); const bln = thisMonthISO();
+  const lapHariIni = LAPORAN_CACHE.filter(l=>String(l.cabang_id)===String(cid) && String(l.tanggal).slice(0,10)===tgl);
+  const lapBulanIni = LAPORAN_CACHE.filter(l=>String(l.cabang_id)===String(cid) && String(l.tanggal).slice(0,7)===bln);
   const totalHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const totalBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const target = targetCabang(cid);
   const tembus = cekTembusTarget(totalHariIni, target);
   const pct = target>0 ? Math.min(100, Math.round(totalHariIni/target*100)) : 0;
   const kurang = Math.max(0, target - totalHariIni);
-
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">🏪</span> ${esc(namaCabang(cid))}</h2>
@@ -634,9 +467,7 @@ function renderDashKT(area){
         <div class="progress-label"><span>${pct}% tercapai</span><span>${totalHariIni}/${target}</span></div>
       </div>
       <div style="margin-top:12px;text-align:center">
-        ${tembus
-          ? `<span class="badge gold">🏆 TEMBUS TARGET ✓</span>`
-          : `<span class="badge gray">Belum tembus (${kurang} motor lagi)</span>`}
+        ${tembus ? `<span class="badge gold">🏆 TEMBUS TARGET ✓</span>` : `<span class="badge gray">Belum tembus (${kurang} motor lagi)</span>`}
       </div>
     </div>
     <div class="card">
@@ -647,7 +478,6 @@ function renderDashKT(area){
       </div>
     </div>`;
 }
-
 function hitungHariTembus(cabangId, bulan){
   const map = {};
   LAPORAN_CACHE.forEach(l=>{
@@ -661,20 +491,16 @@ function hitungHariTembus(cabangId, bulan){
 }
 
 function renderDashAdmin(area){
-  const tgl = todayISO();
-  const bln = thisMonthISO();
+  const tgl = todayISO(); const bln = thisMonthISO();
   const lapHariIni = LAPORAN_CACHE.filter(l=>String(l.tanggal).slice(0,10)===tgl);
   const lapBulanIni = LAPORAN_CACHE.filter(l=>String(l.tanggal).slice(0,7)===bln);
-
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const ownerHariIni = motorHariIni * OWNER_PER_MOTOR;
   const ownerBulanIni = motorBulanIni * OWNER_PER_MOTOR;
   const omzetHariIni = motorHariIni * HARGA_PER_MOTOR;
   const omzetBulanIni = motorBulanIni * HARGA_PER_MOTOR;
-
   const peringkat = hitungPeringkatCabang(tgl);
-
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">📊</span> Ringkasan Hari Ini</h2>
@@ -696,27 +522,17 @@ function renderDashAdmin(area){
     </div>
     <div class="card">
       <h2><span class="ico">🏆</span> Peringkat 3 Cabang Terbaik</h2>
-      ${peringkat.length===0
-        ? `<div class="empty"><span class="ico">📭</span>Belum ada data cabang</div>`
-        : peringkat.map((p,i)=>`
+      ${peringkat.length===0 ? `<div class="empty"><span class="ico">📭</span>Belum ada data cabang</div>` :
+        peringkat.map((p,i)=>`
           <div class="item">
-            <div class="l">
-              <div class="t">${i+1}. ${esc(p.nama)}</div>
-              <div class="s">${esc(p.alasan)}</div>
-            </div>
-            <div class="r">
-              <div class="big" style="font-size:18px;color:#C9A227">${p.unit}</div>
-              <div class="muted">motor</div>
-            </div>
+            <div class="l"><div class="t">${i+1}. ${esc(p.nama)}</div><div class="s">${esc(p.alasan)}</div></div>
+            <div class="r"><div class="big" style="font-size:18px;color:#C9A227">${p.unit}</div><div class="muted">motor</div></div>
           </div>`).join("")}
     </div>`;
 }
-
 function hitungPeringkatCabang(tgl){
   const data = CABANG_CACHE.map(c=>{
-    const laps = LAPORAN_CACHE.filter(l=>
-      String(l.cabang_id)===String(c.id) && String(l.tanggal).slice(0,10)===tgl
-    );
+    const laps = LAPORAN_CACHE.filter(l=>String(l.cabang_id)===String(c.id) && String(l.tanggal).slice(0,10)===tgl);
     const unit = laps.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
     const target = Number(c.target_harian)||0;
     const pct = target>0 ? unit/target : 0;
@@ -734,19 +550,13 @@ function hitungPeringkatCabang(tgl){
 }
 
 function renderDashKaryawan(area){
-  const tgl = todayISO();
-  const bln = thisMonthISO();
-  const lapHariIni = LAPORAN_CACHE.filter(l=>
-    String(l.user_id)===String(USER.user_id) && String(l.tanggal).slice(0,10)===tgl
-  );
-  const lapBulanIni = LAPORAN_CACHE.filter(l=>
-    String(l.user_id)===String(USER.user_id) && String(l.tanggal).slice(0,7)===bln
-  );
+  const tgl = todayISO(); const bln = thisMonthISO();
+  const lapHariIni = LAPORAN_CACHE.filter(l=>String(l.user_id)===String(USER.user_id) && String(l.tanggal).slice(0,10)===tgl);
+  const lapBulanIni = LAPORAN_CACHE.filter(l=>String(l.user_id)===String(USER.user_id) && String(l.tanggal).slice(0,7)===bln);
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const gajiHariIni = lapHariIni.reduce((s,l)=>s+hitungGaji(l),0);
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const gajiBulanIni = lapBulanIni.reduce((s,l)=>s+hitungGaji(l),0);
-
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">👤</span> Halo, ${esc(USER.nama)}</h2>
@@ -768,7 +578,7 @@ function renderDashKaryawan(area){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INPUT HARIAN (Kepala Toko) — KT juga bekerja
+   INPUT HARIAN (KT)
    ═══════════════════════════════════════════════════════════════ */
 async function initInputTab(){
   await Promise.all([loadCabangCache(), loadUserCache()]);
@@ -780,8 +590,6 @@ async function initInputTab(){
      Termasuk <b>Kepala Toko</b> — semua yang hadir dihitung.`;
   renderInputForm();
 }
-
-// Daftar user yang bekerja di cabang (Karyawan + KT/PALIS, bukan ADMIN/OWNER)
 function getUserCabangKerja(cid){
   return USER_CACHE.filter(u=>{
     if(String(u.cabang_id)!==String(cid)) return false;
@@ -790,17 +598,11 @@ function getUserCabangKerja(cid){
     return r !== "ADMIN" && r !== "OWNER";
   });
 }
-
 function renderInputForm(){
   const area = document.getElementById("inputFormArea");
   const cid = USER.cabang_id;
   const karyawan = getUserCabangKerja(cid);
-
-  if(karyawan.length===0){
-    area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user di cabang ini</div>`;
-    return;
-  }
-
+  if(karyawan.length===0){ area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user di cabang ini</div>`; return; }
   area.innerHTML = karyawan.map(u=>{
     const isKTUser = isKTJabatan(u);
     const roleLabel = isKTUser ? "KEPALA TOKO" : (u.jabatan || u.role || "Karyawan");
@@ -812,98 +614,61 @@ function renderInputForm(){
       </div>
       <label><input type="checkbox" class="inp-hadir" checked> Hadir hari ini</label>
       <div class="grid2">
-        <div>
-          <label>Motor Dicuci</label>
-          <input type="number" class="inp-motor" min="0" value="0" inputmode="numeric">
-        </div>
-        <div>
-          <label>Kasbon (maks 20.000)</label>
-          <input type="number" class="inp-kasbon" min="-20000" max="20000" value="0" inputmode="numeric">
-        </div>
+        <div><label>Motor Dicuci</label><input type="number" class="inp-motor" min="0" value="0" inputmode="numeric"></div>
+        <div><label>Kasbon (maks 20.000)</label><input type="number" class="inp-kasbon" min="-20000" max="20000" value="0" inputmode="numeric"></div>
       </div>
       <label><input type="checkbox" class="inp-wifi" checked> Potong Wifi Rp1.000</label>
     </div>`;
   }).join("");
-
   area.insertAdjacentHTML("beforeend", `
     <div class="emp-card" style="background:#FFFBF0;border-color:#F3DE9B">
       <div class="emp-head"><div class="emp-name">💵 Total Tips Cabang Hari Ini</div></div>
       <label>Total tips (dibagi rata ke yang HADIR; sisa pembagian → Kepala Toko)</label>
       <input type="number" id="inpTotalTips" min="0" value="0" inputmode="numeric">
-    </div>
-  `);
+    </div>`);
 }
-
 async function simpanInput(){
   const cid = USER.cabang_id;
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const totalTips = Number(document.getElementById("inpTotalTips").value)||0;
-
   const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
   const hadirList = [];
-
   for(const card of cards){
     const uid = card.dataset.uid;
     const hadir = card.querySelector(".inp-hadir").checked;
     const motor = Number(card.querySelector(".inp-motor").value)||0;
     const kasbon = Number(card.querySelector(".inp-kasbon").value)||0;
     const wifiOn = card.querySelector(".inp-wifi").checked;
-
     if(motor < 0){ toast("Motor tidak boleh negatif untuk "+namaUser(uid), false); return; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
-
-    if(hadir){
-      const u = getUserById(uid);
-      hadirList.push({
-        user_id: uid,
-        motor, kasbon, wifiOn,
-        isKT: isKTJabatan(u || {})
-      });
-    }
+    if(hadir){ const u = getUserById(uid); hadirList.push({user_id: uid, motor, kasbon, wifiOn, isKT: isKTJabatan(u || {})}); }
   }
-
   if(hadirList.length===0){ toast("Tidak ada karyawan hadir", false); return; }
-
-  // Total motor cabang = jumlah semua yang hadir
   const totalMotor = hadirList.reduce((s,h)=>s+h.motor, 0);
   const tembus = cekTembusTarget(totalMotor, targetCabang(cid));
-
-  // Distribusi tips (sisa pembagian ke KT / hadir pertama)
   const tipsPerOrang = bagiTips(totalTips, hadirList);
-
   const now = new Date().toISOString();
   const rows = [];
   for(const h of hadirList){
     const u = getUserById(h.user_id) || {};
     const bonus = hitungBonus(u.jabatan||u.role, tembus);
     rows.push({
-      tanggal: tgl,
-      cabang_id: cid,
-      user_id: h.user_id,
-      motor_dicuci: h.motor,
-      tips: tipsPerOrang[h.user_id] || 0,
-      bonus: bonus,
-      kasbon: h.kasbon,
+      tanggal: tgl, cabang_id: cid, user_id: h.user_id,
+      motor_dicuci: h.motor, tips: tipsPerOrang[h.user_id] || 0,
+      bonus: bonus, kasbon: h.kasbon,
       wifi: h.wifiOn ? WIFI_PER_HARI : 0,
-      hadir: true,
-      tembus_target: tembus,
-      created_at: now,
-      updated_at: now
+      hadir: true, tembus_target: tembus,
+      created_at: now, updated_at: now
     });
   }
-
   const btn = document.getElementById("btnSimpanInput");
   btn.disabled = true; btn.textContent = "Menyimpan...";
-
-  // Kirim satu per satu (aman untuk code.gs yang insert 1 baris)
   let okCount = 0;
   for(const row of rows){
     const res = await api("insert", { sheet:"laporan_harian", data: row });
     if(res && (res.status==="ok" || res.success===true)) okCount++;
   }
-
   btn.disabled = false; btn.textContent = "💾 Simpan Laporan Harian";
-
   if(okCount === rows.length){
     toast(`Tersimpan ${okCount} laporan. Total motor: ${totalMotor} ${tembus?"— TEMBUS TARGET 🏆":""}`);
     catatLog("INPUT_HARIAN", `Input laporan ${fmtTanggal(tgl)} cabang ${namaCabang(cid)} (${okCount} orang, ${totalMotor} motor)`, "HIJAU", false);
@@ -915,29 +680,21 @@ async function simpanInput(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   RIWAYAT LAPORAN
+   RIWAYAT
    ═══════════════════════════════════════════════════════════════ */
 async function loadRiwayat(){
   await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
   isiFilterCabang("filterCabangRiwayat");
-
   const area = document.getElementById("riwayatList");
   const fCabang = document.getElementById("filterCabangRiwayat").value;
   const fTanggal = document.getElementById("filterTanggalRiwayat").value;
-
   let list = LAPORAN_CACHE.slice();
   if(isKT()) list = list.filter(l=>String(l.cabang_id)===String(USER.cabang_id));
   if(isKaryawan()) list = list.filter(l=>String(l.user_id)===String(USER.user_id));
   if(fCabang) list = list.filter(l=>String(l.cabang_id)===String(fCabang));
   if(fTanggal) list = list.filter(l=>String(l.tanggal).slice(0,10)===fTanggal);
-
   list.sort((a,b)=> String(b.tanggal).localeCompare(String(a.tanggal)));
-
-  if(list.length===0){
-    area.innerHTML = `<div class="empty"><span class="ico">📭</span>Belum ada laporan</div>`;
-    return;
-  }
-
+  if(list.length===0){ area.innerHTML = `<div class="empty"><span class="ico">📭</span>Belum ada laporan</div>`; return; }
   area.innerHTML = list.map(l=>`
     <div class="item" style="flex-direction:column;align-items:stretch">
       <div style="display:flex;justify-content:space-between;gap:8px">
@@ -960,10 +717,8 @@ async function loadRiwayat(){
           <button class="edit" onclick="editLaporan('${esc(l.id)}')">✏️ Edit</button>
           <button class="del" onclick="hapusLaporan('${esc(l.id)}')">🗑️ Hapus</button>
         </div>` : ""}
-    </div>
-  `).join("");
+    </div>`).join("");
 }
-
 function isiFilterCabang(selectId){
   const sel = document.getElementById(selectId);
   if(!sel) return;
@@ -972,38 +727,26 @@ function isiFilterCabang(selectId){
     CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("");
   sel.value = cur;
 }
-
 async function editLaporan(id){
   await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
   const lap = LAPORAN_CACHE.find(l=>String(l.id)===String(id));
   if(!lap){ toast("Data tidak ditemukan", false); return; }
-
   bukaModal("Edit Laporan", `
-    <label>Tanggal</label>
-    <input type="date" id="edTanggal" value="${esc(String(lap.tanggal).slice(0,10))}">
-    <label>Motor Dicuci</label>
-    <input type="number" id="edMotor" min="0" value="${Number(lap.motor_dicuci)||0}">
-    <label>Tips</label>
-    <input type="number" id="edTips" min="0" value="${Number(lap.tips)||0}">
-    <label>Bonus</label>
-    <input type="number" id="edBonus" min="0" value="${Number(lap.bonus)||0}">
-    <label>Kasbon (maks 20.000)</label>
-    <input type="number" id="edKasbon" min="-20000" max="20000" value="${Number(lap.kasbon)||0}">
-    <label>Wifi</label>
-    <input type="number" id="edWifi" min="0" value="${Number(lap.wifi)||0}">
+    <label>Tanggal</label><input type="date" id="edTanggal" value="${esc(String(lap.tanggal).slice(0,10))}">
+    <label>Motor Dicuci</label><input type="number" id="edMotor" min="0" value="${Number(lap.motor_dicuci)||0}">
+    <label>Tips</label><input type="number" id="edTips" min="0" value="${Number(lap.tips)||0}">
+    <label>Bonus</label><input type="number" id="edBonus" min="0" value="${Number(lap.bonus)||0}">
+    <label>Kasbon (maks 20.000)</label><input type="number" id="edKasbon" min="-20000" max="20000" value="${Number(lap.kasbon)||0}">
+    <label>Wifi</label><input type="number" id="edWifi" min="0" value="${Number(lap.wifi)||0}">
   `, async ()=>{
     const motor = Number(document.getElementById("edMotor").value)||0;
     const kasbon = Number(document.getElementById("edKasbon").value)||0;
     if(motor < 0){ toast("Motor tidak boleh negatif", false); return false; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000", false); return false; }
-
     const upd = {
-      id: lap.id,
-      tanggal: document.getElementById("edTanggal").value,
-      motor_dicuci: motor,
-      tips: Number(document.getElementById("edTips").value)||0,
-      bonus: Number(document.getElementById("edBonus").value)||0,
-      kasbon,
+      id: lap.id, tanggal: document.getElementById("edTanggal").value,
+      motor_dicuci: motor, tips: Number(document.getElementById("edTips").value)||0,
+      bonus: Number(document.getElementById("edBonus").value)||0, kasbon,
       wifi: Number(document.getElementById("edWifi").value)||0,
       updated_at: new Date().toISOString()
     };
@@ -1019,7 +762,6 @@ async function editLaporan(id){
     }
   }, "Simpan Perubahan");
 }
-
 async function hapusLaporan(id){
   const ok = await konfirmasi("Yakin hapus laporan ini? Data tidak bisa dikembalikan.");
   if(!ok) return;
@@ -1034,10 +776,21 @@ async function hapusLaporan(id){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   GAJI (Admin/Owner)
+   GAJI — dengan RESET per karyawan
+   ═══════════════════════════════════════════════════════════════
+   Cara kerja:
+   - Ambil semua laporan bulan terpilih.
+   - Ambil log_aktivitas untuk cek reset terakhir per user (aksi = RESET_GAJI).
+   - Jika RESET_MAP[uid] ada → hanya hitung laporan dengan tanggal (atau
+     created_at/updated_at) SETELAH timestamp reset.
+   - Reset dicatat sebagai baris baru di log_aktivitas dengan kolom
+     tambahan reset_user_id = user_id target (kolom ini hanya diisi pada
+     aksi RESET_GAJI; baris lain dibiarkan kosong / pakai detail).
+   - Tampilkan badge "Sudah di-reset pada [tanggal]" pada kartu user.
    ═══════════════════════════════════════════════════════════════ */
 async function loadGaji(){
-  await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
+  await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache(), loadLogCache()]);
+  buildResetMap();
   isiFilterCabang("filterCabangGaji");
   const bulanEl = document.getElementById("filterBulanGaji");
   if(!bulanEl.value) bulanEl.value = thisMonthISO();
@@ -1045,41 +798,84 @@ async function loadGaji(){
   const fCabang = document.getElementById("filterCabangGaji").value;
   const fBulan = bulanEl.value;
 
+  // Semua user yang bekerja (bukan ADMIN/OWNER) — tampil semua, lintas cabang
+  const semuaKaryawan = USER_CACHE.filter(u=>{
+    if(String(u.aktif).toUpperCase() === "FALSE") return false;
+    const r = String(u.role).toUpperCase();
+    return r !== "ADMIN" && r !== "OWNER";
+  });
+  // Filter cabang jika dipilih
+  const karyawanTampil = fCabang
+    ? semuaKaryawan.filter(u=>String(u.cabang_id)===String(fCabang))
+    : semuaKaryawan;
+
+  // Kumpulkan laporan bulan terpilih
   let laps = LAPORAN_CACHE.filter(l=>String(l.tanggal).slice(0,7)===fBulan);
   if(fCabang) laps = laps.filter(l=>String(l.cabang_id)===String(fCabang));
 
+  // Hitung per user: abaikan laporan sebelum timestamp reset terakhir
   const map = {};
-  laps.forEach(l=>{
-    const uid = String(l.user_id);
-    if(!map[uid]) map[uid] = {uid, motor:0, tips:0, bonus:0, kasbon:0, wifi:0, hari:0};
-    map[uid].motor += Number(l.motor_dicuci)||0;
-    map[uid].tips += Number(l.tips)||0;
-    map[uid].bonus += Number(l.bonus)||0;
-    map[uid].kasbon += Number(l.kasbon)||0;
-    map[uid].wifi += Number(l.wifi)||0;
-    map[uid].hari += 1;
+  karyawanTampil.forEach(u=>{
+    map[String(u.user_id)] = {
+      uid: String(u.user_id),
+      nama: u.nama,
+      jabatan: u.jabatan || u.role || "-",
+      cabang_id: u.cabang_id,
+      motor: 0, tips: 0, bonus: 0, kasbon: 0, wifi: 0, hari: 0,
+      reset_at: RESET_MAP[String(u.user_id)] || null
+    };
   });
 
-  const area = document.getElementById("gajiList");
+  laps.forEach(l=>{
+    const uid = String(l.user_id);
+    if(!map[uid]) return;
+    const resetTs = map[uid].reset_at;
+    if(resetTs){
+      // Hitung laporan hanya yang tanggalnya > tanggal reset (atau created_at > reset)
+      const lapTanggal = String(l.tanggal).slice(0,10);
+      const resetTanggal = String(resetTs).slice(0,10);
+      if(lapTanggal < resetTanggal) return;
+      // Kalau tanggal sama, cek jam created_at bila tersedia
+      if(lapTanggal === resetTanggal && l.created_at){
+        if(String(l.created_at) < resetTs) return;
+      }
+    }
+    map[uid].motor += Number(l.motor_dicuci)||0;
+    map[uid].tips  += Number(l.tips)||0;
+    map[uid].bonus += Number(l.bonus)||0;
+    map[uid].kasbon+= Number(l.kasbon)||0;
+    map[uid].wifi  += Number(l.wifi)||0;
+    map[uid].hari  += 1;
+  });
+
   const entries = Object.values(map);
+  const area = document.getElementById("gajiList");
+
   if(entries.length===0){
-    area.innerHTML = `<div class="empty"><span class="ico">💰</span>Belum ada data gaji bulan ini</div>`;
+    area.innerHTML = `<div class="empty"><span class="ico">💰</span>Tidak ada karyawan</div>`;
     return;
   }
-  entries.sort((a,b)=> String(namaUser(a.uid)).localeCompare(String(namaUser(b.uid))));
+  entries.sort((a,b)=>{
+    const ca = namaCabang(a.cabang_id), cb = namaCabang(b.cabang_id);
+    if(ca !== cb) return ca.localeCompare(cb);
+    return String(a.nama).localeCompare(String(b.nama));
+  });
 
   area.innerHTML = entries.map(e=>{
-    const u = getUserById(e.uid) || {};
     const gaji = (e.motor*KARYAWAN_PER_MOTOR) + e.tips + e.bonus - e.kasbon - e.wifi;
+    const resetBadge = e.reset_at
+      ? `<div class="reset-badge">🔄 Sudah di-reset pada ${esc(fmtTanggalJam(e.reset_at))}</div>`
+      : "";
     return `
       <div class="item" style="flex-direction:column;align-items:stretch">
         <div style="display:flex;justify-content:space-between;gap:8px">
           <div class="l">
             <div class="t">
-              <input type="checkbox" class="chk-gaji" value="${esc(e.uid)}" style="width:17px;height:17px">
-              ${esc(namaUser(e.uid))}
+              <input type="checkbox" class="chk-gaji" value="${esc(e.uid)}">
+              ${esc(e.nama)}
             </div>
-            <div class="s">${esc(u.jabatan||u.role||"-")} • ${esc(namaCabang(u.cabang_id))} • ${e.hari} hari kerja</div>
+            <div class="s">${esc(e.jabatan)} • ${esc(namaCabang(e.cabang_id))} • ${e.hari} hari kerja</div>
+            ${resetBadge}
           </div>
           <div class="r">
             <div style="font-weight:800;color:#B71C1C">${rupiah(gaji)}</div>
@@ -1095,31 +891,96 @@ async function loadGaji(){
   }).join("");
 }
 
+// Buka modal reset gaji per karyawan (multi-select lintas cabang)
 async function bukaResetGaji(){
-  await loadUserCache();
+  await Promise.all([loadUserCache(), loadLogCache()]);
+  buildResetMap();
+
+  const karyawan = USER_CACHE
+    .filter(u=>{
+      if(String(u.aktif).toUpperCase() === "FALSE") return false;
+      const r = String(u.role).toUpperCase();
+      return r !== "ADMIN" && r !== "OWNER";
+    })
+    .sort((a,b)=> String(namaCabang(a.cabang_id)).localeCompare(String(namaCabang(b.cabang_id))) ||
+                  String(a.nama).localeCompare(String(b.nama)));
+
+  if(karyawan.length===0){ toast("Tidak ada karyawan untuk di-reset", false); return; }
+
+  // Grup per cabang untuk tampilan
+  const perCabang = {};
+  karyawan.forEach(u=>{
+    const cid = String(u.cabang_id);
+    if(!perCabang[cid]) perCabang[cid] = [];
+    perCabang[cid].push(u);
+  });
+
   const html = `
-    <p class="muted" style="margin-top:0">Pilih karyawan yang gajinya mau di-reset ke 0. Reset hanya berlaku untuk bulan terpilih.</p>
-    <div style="max-height:300px;overflow:auto;margin-top:8px">
-      ${USER_CACHE
-        .filter(u=>!["ADMIN","OWNER"].includes(String(u.role).toUpperCase()))
-        .map(u=>`
-          <label style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0f0f0;margin:0;font-weight:400">
-            <input type="checkbox" class="chk-reset" value="${esc(u.user_id)}" style="width:17px;height:17px">
-            <span><b>${esc(u.nama)}</b> <span class="muted">(${esc(u.jabatan||u.role)})</span></span>
-          </label>`).join("")}
+    <p class="muted" style="margin-top:0">
+      Pilih <b>karyawan</b> yang gajinya ingin di-reset. Reset berlaku <b>per karyawan</b> —
+      karyawan lain di cabang yang sama tidak ikut ter-reset.
+    </p>
+    <div style="max-height:340px;overflow:auto;margin-top:8px">
+      ${Object.keys(perCabang).map(cid=>`
+        <div style="margin-bottom:10px">
+          <div style="font-size:12.5px;font-weight:700;color:#B71C1C;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px">
+            ${esc(namaCabang(cid))}
+          </div>
+          ${perCabang[cid].map(u=>{
+            const sudah = RESET_MAP[String(u.user_id)];
+            return `
+            <label style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0f0f0;margin:0;font-weight:400">
+              <input type="checkbox" class="chk-reset" value="${esc(u.user_id)}" style="width:17px;height:17px">
+              <span style="flex:1">
+                <b>${esc(u.nama)}</b>
+                <span class="muted">(${esc(u.jabatan||u.role)})</span>
+                ${sudah ? `<div class="muted" style="font-size:11px;color:#8D6E00">terakhir reset: ${esc(fmtTanggalJam(sudah))}</div>` : ""}
+              </span>
+            </label>`;
+          }).join("")}
+        </div>`).join("")}
     </div>`;
+
   bukaModal("Reset Gaji Karyawan", html, async ()=>{
     const ids = Array.from(document.querySelectorAll(".chk-reset:checked")).map(c=>c.value);
     if(ids.length===0){ toast("Pilih minimal satu karyawan", false); return false; }
-    const ok = await konfirmasi(`Reset gaji ${ids.length} karyawan terpilih?`);
+
+    const listNama = ids.map(id=>{
+      const u = getUserById(id);
+      return (u ? u.nama : id) + " (" + id + ")";
+    }).join(", ");
+
+    const ok = await konfirmasi(`Yakin reset gaji untuk ${ids.length} karyawan terpilih? Hitungan gaji mereka akan dimulai dari 0.`);
     if(!ok) return false;
-    const res = await api("resetGaji", { user_ids: ids, bulan: thisMonthISO() });
-    if(res && (res.status==="ok" || res.success===true)){
-      toast("Gaji berhasil di-reset");
-      catatLog("RESET_GAJI", `Reset gaji ${ids.length} karyawan: ${ids.join(", ")}`, "KUNING", false);
-      await loadLaporanCache(); loadGaji();
+
+    const now = new Date().toISOString();
+    let okCount = 0;
+
+    for(const uid of ids){
+      const u = getUserById(uid);
+      const nama = u ? u.nama : uid;
+      // Catat log RESET_GAJI dengan kolom reset_user_id agar bisa dilacak
+      const payload = {
+        timestamp: now,
+        user_id: USER ? USER.user_id : "system",
+        aksi: "RESET_GAJI",
+        detail: `Reset gaji untuk ${nama} (${uid})`,
+        status_warna: "KUNING",
+        is_anomali: false,
+        reset_user_id: uid
+      };
+      const res = await api("insert", { sheet:"log_aktivitas", data: payload });
+      if(res && (res.status==="ok" || res.success===true)) okCount++;
+    }
+
+    if(okCount === ids.length){
+      toast(`Gaji ${okCount} karyawan berhasil di-reset`);
+      catatLog("RESET_GAJI_MASSAL", `Reset gaji untuk ${ids.length} karyawan: ${listNama}`, "KUNING", false);
+      await loadLogCache();
+      buildResetMap();
+      await loadGaji();
     }else{
-      toast("Gagal reset: "+((res&&res.error)||"error"), false);
+      toast(`Gagal reset: ${okCount}/${ids.length} berhasil`, false);
       return false;
     }
   }, "Reset Gaji");
@@ -1133,13 +994,9 @@ async function loadManajemen(){
   renderCabangList();
   renderUserList();
 }
-
 function renderCabangList(){
   const area = document.getElementById("cabangList");
-  if(CABANG_CACHE.length===0){
-    area.innerHTML = `<div class="empty"><span class="ico">🏪</span>Belum ada cabang</div>`;
-    return;
-  }
+  if(CABANG_CACHE.length===0){ area.innerHTML = `<div class="empty"><span class="ico">🏪</span>Belum ada cabang</div>`; return; }
   area.innerHTML = CABANG_CACHE.map(c=>`
     <div class="item">
       <div class="l">
@@ -1152,13 +1009,9 @@ function renderCabangList(){
       </div>
     </div>`).join("");
 }
-
 function renderUserList(){
   const area = document.getElementById("userList");
-  if(USER_CACHE.length===0){
-    area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user</div>`;
-    return;
-  }
+  if(USER_CACHE.length===0){ area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user</div>`; return; }
   const order = {OWNER:0, ADMIN:1, KEPALA_TOKO:2, KARYAWAN:3};
   const list = USER_CACHE.slice().sort((a,b)=>
     (order[String(a.role).toUpperCase()]??9) - (order[String(b.role).toUpperCase()]??9) ||
@@ -1186,17 +1039,12 @@ function renderUserList(){
     </div>`;
   }).join("");
 }
-
 function tambahCabang(){
   bukaModal("Tambah Cabang", `
-    <label>Nama Cabang</label>
-    <input type="text" id="cNama" placeholder="Contoh: Cabang Sukamaju">
-    <label>Target Harian (motor)</label>
-    <input type="number" id="cTarget" min="0" value="30">
-    <label>Bonus Kepala Toko (Rp)</label>
-    <input type="number" id="cBonusKT" min="0" value="10000">
-    <label>Bonus Karyawan (Rp)</label>
-    <input type="number" id="cBonusK" min="0" value="5000">
+    <label>Nama Cabang</label><input type="text" id="cNama" placeholder="Contoh: Cabang Sukamaju">
+    <label>Target Harian (motor)</label><input type="number" id="cTarget" min="0" value="30">
+    <label>Bonus Kepala Toko (Rp)</label><input type="number" id="cBonusKT" min="0" value="10000">
+    <label>Bonus Karyawan (Rp)</label><input type="number" id="cBonusK" min="0" value="5000">
   `, async ()=>{
     const nama = document.getElementById("cNama").value.trim();
     if(!nama){ toast("Nama cabang wajib diisi", false); return false; }
@@ -1211,29 +1059,20 @@ function tambahCabang(){
       toast("Cabang ditambahkan");
       catatLog("TAMBAH_CABANG", `Tambah cabang ${nama}`, "HIJAU", false);
       await loadCabangCache(); renderCabangList();
-    }else{
-      toast("Gagal: "+((res&&res.error)||"error"), false);
-      return false;
-    }
+    }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Tambah");
 }
-
 async function editCabang(id){
   const c = CABANG_CACHE.find(x=>String(x.id)===String(id));
   if(!c){ toast("Data tidak ditemukan", false); return; }
   bukaModal("Edit Cabang", `
-    <label>Nama Cabang</label>
-    <input type="text" id="cNama" value="${esc(c.nama)}">
-    <label>Target Harian (motor)</label>
-    <input type="number" id="cTarget" min="0" value="${c.target_harian||0}">
-    <label>Bonus Kepala Toko (Rp)</label>
-    <input type="number" id="cBonusKT" min="0" value="${c.bonus_kepala_toko||0}">
-    <label>Bonus Karyawan (Rp)</label>
-    <input type="number" id="cBonusK" min="0" value="${c.bonus_karyawan||0}">
+    <label>Nama Cabang</label><input type="text" id="cNama" value="${esc(c.nama)}">
+    <label>Target Harian (motor)</label><input type="number" id="cTarget" min="0" value="${c.target_harian||0}">
+    <label>Bonus Kepala Toko (Rp)</label><input type="number" id="cBonusKT" min="0" value="${c.bonus_kepala_toko||0}">
+    <label>Bonus Karyawan (Rp)</label><input type="number" id="cBonusK" min="0" value="${c.bonus_karyawan||0}">
   `, async ()=>{
     const data = {
-      id: c.id,
-      nama: document.getElementById("cNama").value.trim(),
+      id: c.id, nama: document.getElementById("cNama").value.trim(),
       target_harian: Number(document.getElementById("cTarget").value)||0,
       bonus_kepala_toko: Number(document.getElementById("cBonusKT").value)||0,
       bonus_karyawan: Number(document.getElementById("cBonusK").value)||0
@@ -1244,13 +1083,9 @@ async function editCabang(id){
       toast("Cabang diperbarui");
       catatLog("EDIT_CABANG", `Edit cabang ${data.nama}`, "KUNING", false);
       await loadCabangCache(); renderCabangList();
-    }else{
-      toast("Gagal: "+((res&&res.error)||"error"), false);
-      return false;
-    }
+    }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Simpan");
 }
-
 async function hapusCabang(id){
   const c = CABANG_CACHE.find(x=>String(x.id)===String(id));
   const ok = await konfirmasi(`Hapus cabang "${c?c.nama:id}"?`);
@@ -1260,30 +1095,20 @@ async function hapusCabang(id){
     toast("Cabang dihapus");
     catatLog("HAPUS_CABANG", `Hapus cabang ${c?c.nama:id}`, "KUNING", false);
     await loadCabangCache(); renderCabangList();
-  }else{
-    toast("Gagal: "+((res&&res.error)||"error"), false);
-  }
+  }else{ toast("Gagal: "+((res&&res.error)||"error"), false); }
 }
-
 function bolehEditUser(target){
   if(isOwner()) return true;
-  if(isAdmin()){
-    const r = String(target.role).toUpperCase();
-    return r!=="OWNER" && r!=="ADMIN";
-  }
+  if(isAdmin()){ const r = String(target.role).toUpperCase(); return r!=="OWNER" && r!=="ADMIN"; }
   return false;
 }
 function validasiUserId(id){ return /^[A-Za-z0-9_]{3,}$/.test(id); }
-
 function tambahUser(){
   if(!isAdmin()){ toast("Tidak punya izin", false); return; }
   bukaModal("Tambah User", `
-    <label>ID User (huruf/angka/underscore, min 3)</label>
-    <input type="text" id="uId" placeholder="contoh: karyawan05">
-    <label>Nama Lengkap</label>
-    <input type="text" id="uNama">
-    <label>Password</label>
-    <input type="text" id="uPass" placeholder="password awal">
+    <label>ID User (huruf/angka/underscore, min 3)</label><input type="text" id="uId" placeholder="contoh: karyawan05">
+    <label>Nama Lengkap</label><input type="text" id="uNama">
+    <label>Password</label><input type="text" id="uPass" placeholder="password awal">
     <label>Role</label>
     <select id="uRole">
       ${isOwner()?'<option value="OWNER">OWNER</option>':''}
@@ -1298,9 +1123,7 @@ function tambahUser(){
       <option value="PALIS">PALIS (Merangkap)</option>
     </select>
     <label>Cabang</label>
-    <select id="uCabang">
-      ${CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}
-    </select>
+    <select id="uCabang">${CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>
   `, async ()=>{
     const id = document.getElementById("uId").value.trim();
     if(!validasiUserId(id)){ toast("ID tidak valid (min 3, huruf/angka/underscore)", false); return false; }
@@ -1308,8 +1131,7 @@ function tambahUser(){
     const nama = document.getElementById("uNama").value.trim();
     if(!nama){ toast("Nama wajib diisi", false); return false; }
     const data = {
-      user_id: id,
-      nama,
+      user_id: id, nama,
       password: document.getElementById("uPass").value || "123456",
       role: document.getElementById("uRole").value,
       jabatan: document.getElementById("uJabatan").value,
@@ -1321,23 +1143,16 @@ function tambahUser(){
       toast("User ditambahkan");
       catatLog("TAMBAH_USER", `Tambah user ${nama} (${id}) role ${data.role}`, "HIJAU", false);
       await loadUserCache(); renderUserList();
-    }else{
-      toast("Gagal: "+((res&&res.error)||"error"), false);
-      return false;
-    }
+    }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Tambah");
 }
-
 async function editUser(userId){
   const u = USER_CACHE.find(x=>String(x.user_id)===String(userId));
   if(!u){ toast("User tidak ditemukan", false); return; }
   if(!bolehEditUser(u)){ toast("Anda tidak berwenang edit user ini", false); return; }
-
   bukaModal("Edit User", `
-    <label>ID User</label>
-    <input type="text" id="uId" value="${esc(u.user_id)}" ${bolehEditUser(u)?"":"disabled"}>
-    <label>Nama Lengkap</label>
-    <input type="text" id="uNama" value="${esc(u.nama)}">
+    <label>ID User</label><input type="text" id="uId" value="${esc(u.user_id)}" ${bolehEditUser(u)?"":"disabled"}>
+    <label>Nama Lengkap</label><input type="text" id="uNama" value="${esc(u.nama)}">
     <label>Role</label>
     <select id="uRole" ${isOwner()?"":"disabled"}>
       <option value="OWNER" ${u.role==="OWNER"?"selected":""}>OWNER</option>
@@ -1352,20 +1167,14 @@ async function editUser(userId){
       <option value="PALIS" ${u.jabatan==="PALIS"?"selected":""}>PALIS (Merangkap)</option>
     </select>
     <label>Cabang</label>
-    <select id="uCabang">
-      ${CABANG_CACHE.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(u.cabang_id)?"selected":""}>${esc(c.nama)}</option>`).join("")}
-    </select>
-    <label>Aktif</label>
-    <input type="checkbox" id="uAktif" ${String(u.aktif).toUpperCase()!=="FALSE"?"checked":""}>
+    <select id="uCabang">${CABANG_CACHE.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(u.cabang_id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
+    <label>Aktif</label><input type="checkbox" id="uAktif" ${String(u.aktif).toUpperCase()!=="FALSE"?"checked":""}>
   `, async ()=>{
     const newId = document.getElementById("uId").value.trim();
     if(!validasiUserId(newId)){ toast("ID tidak valid", false); return false; }
-    if(newId !== u.user_id && USER_CACHE.some(x=>String(x.user_id)===newId)){
-      toast("ID sudah dipakai", false); return false;
-    }
+    if(newId !== u.user_id && USER_CACHE.some(x=>String(x.user_id)===newId)){ toast("ID sudah dipakai", false); return false; }
     const data = {
-      id: u.id,
-      user_id: newId,
+      id: u.id, user_id: newId,
       nama: document.getElementById("uNama").value.trim(),
       role: document.getElementById("uRole").value,
       jabatan: document.getElementById("uJabatan").value,
@@ -1377,13 +1186,9 @@ async function editUser(userId){
       toast("User diperbarui");
       catatLog("EDIT_USER", `Edit user ${u.user_id} → ${newId} (${data.nama})`, newId!==u.user_id?"KUNING":"HIJAU", false);
       await loadUserCache(); renderUserList();
-    }else{
-      toast("Gagal: "+((res&&res.error)||"error"), false);
-      return false;
-    }
+    }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Simpan");
 }
-
 async function hapusUser(userId){
   const u = USER_CACHE.find(x=>String(x.user_id)===String(userId));
   if(!u){ toast("User tidak ditemukan", false); return; }
@@ -1396,19 +1201,15 @@ async function hapusUser(userId){
     toast("User dihapus");
     catatLog("HAPUS_USER", `Hapus user ${u.nama} (${u.user_id})`, "KUNING", false);
     await loadUserCache(); renderUserList();
-  }else{
-    toast("Gagal: "+((res&&res.error)||"error"), false);
-  }
+  }else{ toast("Gagal: "+((res&&res.error)||"error"), false); }
 }
-
 async function resetPassword(userId){
   const u = USER_CACHE.find(x=>String(x.user_id)===String(userId));
   if(!u){ toast("User tidak ditemukan", false); return; }
   if(!bolehEditUser(u)){ toast("Tidak berwenang reset password user ini", false); return; }
   bukaModal("Reset Password", `
     <p class="muted" style="margin-top:0">Reset password untuk <b>${esc(u.nama)}</b> (${esc(u.user_id)})</p>
-    <label>Password Baru</label>
-    <input type="text" id="pwBaru" placeholder="minimal 4 karakter">
+    <label>Password Baru</label><input type="text" id="pwBaru" placeholder="minimal 4 karakter">
   `, async ()=>{
     const pw = document.getElementById("pwBaru").value.trim();
     if(pw.length < 4){ toast("Password minimal 4 karakter", false); return false; }
@@ -1416,10 +1217,7 @@ async function resetPassword(userId){
     if(res && (res.status==="ok" || res.success===true)){
       toast("Password di-reset");
       catatLog("RESET_PASSWORD", `Reset password user ${u.user_id}`, "KUNING", false);
-    }else{
-      toast("Gagal: "+((res&&res.error)||"error"), false);
-      return false;
-    }
+    }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Reset Password");
 }
 
@@ -1430,21 +1228,17 @@ async function loadLog(){
   await loadLogCache();
   const fWarna = document.getElementById("filterLogWarna").value;
   const fCari = document.getElementById("filterLogCari").value.toLowerCase().trim();
-
   let list = LOG_CACHE.slice();
   if(fWarna) list = list.filter(l=>String(l.status_warna).toUpperCase()===fWarna);
   if(fCari) list = list.filter(l=>
     String(l.aksi||"").toLowerCase().includes(fCari) ||
     String(l.detail||"").toLowerCase().includes(fCari) ||
-    String(l.user_id||"").toLowerCase().includes(fCari)
+    String(l.user_id||"").toLowerCase().includes(fCari) ||
+    String(l.reset_user_id||"").toLowerCase().includes(fCari)
   );
   list.sort((a,b)=> String(b.timestamp).localeCompare(String(a.timestamp)));
-
   const area = document.getElementById("logList");
-  if(list.length===0){
-    area.innerHTML = `<div class="empty"><span class="ico">📜</span>Belum ada log</div>`;
-    return;
-  }
+  if(list.length===0){ area.innerHTML = `<div class="empty"><span class="ico">📜</span>Belum ada log</div>`; return; }
   area.innerHTML = list.slice(0,150).map(l=>{
     const w = String(l.status_warna||"HIJAU").toUpperCase();
     const cls = w==="MERAH"?"merah":w==="KUNING"?"kuning":"hijau";
@@ -1460,20 +1254,17 @@ async function loadLog(){
           </div>
         </div>
         <div class="muted" style="margin-top:4px;font-size:11.5px">
-          ${fmtTanggal(l.timestamp)} • ${esc(l.user_id||"-")} ${l.is_anomali==true||String(l.is_anomali)==="true"?"• ⚠️ ANOMALI":""}
+          ${fmtTanggalJam(l.timestamp)} • ${esc(l.user_id||"-")} ${l.is_anomali==true||String(l.is_anomali)==="true"?"• ⚠️ ANOMALI":""}
+          ${l.reset_user_id?` • target: <b>${esc(l.reset_user_id)}</b>`:""}
         </div>
       </div>`;
   }).join("");
 }
-
 async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false){
   const payload = {
     timestamp: new Date().toISOString(),
     user_id: USER ? USER.user_id : "system",
-    aksi,
-    detail,
-    status_warna: statusWarna,
-    is_anomali: isAnomali
+    aksi, detail, status_warna: statusWarna, is_anomali: isAnomali
   };
   await api("insert", { sheet:"log_aktivitas", data: payload });
 }
@@ -1485,25 +1276,18 @@ function bukaWA(){
   const teks = encodeURIComponent("Halo Owner Steam MP 7000, saya "+ (USER?USER.nama:"") +" mau bertanya.");
   window.open(`https://wa.me/${WA_OWNER}?text=${teks}`, "_blank");
 }
-
 async function initApp(){
   if(!cekSession()) return;
-
   document.getElementById("hdrNama").textContent = USER.nama || "-";
   document.getElementById("hdrSub").textContent =
     roleUpper()==="OWNER"?"Owner":roleUpper()==="ADMIN"?"Admin":
     roleUpper()==="KEPALA_TOKO"?"Kepala Toko":"Karyawan";
-
-  // preload cabang untuk header
   await loadCabangCache();
   document.getElementById("hdrRole").textContent =
-    (USER.jabatan || USER.role || "-") +
-    (USER.cabang_id ? " • " + namaCabang(USER.cabang_id) : "");
-
+    (USER.jabatan || USER.role || "-") + (USER.cabang_id ? " • " + namaCabang(USER.cabang_id) : "");
   renderTabs();
   switchTab("dashboard");
 }
-
 initApp();
 </script>
 </body>

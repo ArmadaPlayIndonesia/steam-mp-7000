@@ -343,7 +343,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);vertical
 /* ═══════════════════════════════════════════════════════════════
    KONSTANTA GLOBAL
    ═══════════════════════════════════════════════════════════════ */
-const GAS_URL = "https://script.google.com/macros/s/AKfycbx4JK2yvYNwh9HzZ4bE8uG_zd8KR8tSxEXum-NyRfpvtHAVJZSo9vkFJTX3dj1D5i8/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbzuRNzW5MITrabBNsoNUKxVdznxGJE9smK_6LEFYyutonSiqB9jdBRJPUnMMsvOY76t/exec";
 const WA_OWNER = "6281525742110";
 const BONUS_KT = 10000;
 const BONUS_KARYAWAN = 5000;
@@ -746,7 +746,6 @@ function hitungPeringkatCabang(tgl){
     return {id:c.id, nama:c.nama, unit, target, pct};
   }).filter(d=>d.unit>0 || d.target>0);
 
-  // Urutkan berdasarkan unit tertinggi, lalu progress
   data.sort((a,b)=> b.unit - a.unit || b.pct - a.pct);
 
   return data.slice(0,3).map((d,i)=>{
@@ -817,7 +816,6 @@ function renderInputForm(){
   const cid = USER.cabang_id;
   const tgl = document.getElementById("inpTanggal").value || todayISO();
 
-  // Ambil karyawan cabang (role KARYAWAN atau KEPALA_TOKO/PALIS, bukan admin/owner)
   const karyawan = USER_CACHE.filter(u=>
     String(u.cabang_id)===String(cid) &&
     String(u.aktif).toUpperCase() !== "FALSE" &&
@@ -850,7 +848,6 @@ function renderInputForm(){
     </div>
   `).join("");
 
-  // Satu field tips untuk total cabang (dibagi rata ke yang hadir)
   area.insertAdjacentHTML("beforeend", `
     <div class="emp-card" style="background:#FFFBF0;border-color:#F3DE9B">
       <div class="emp-head"><div class="emp-name">💵 Total Tips Cabang Hari Ini</div></div>
@@ -866,10 +863,8 @@ async function simpanInput(){
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const totalTips = Number(document.getElementById("inpTotalTips").value)||0;
 
-  // Kumpulkan data per karyawan
   const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
   const hadirList = [];
-  const dataList = [];
 
   for(const card of cards){
     const uid = card.dataset.uid;
@@ -878,7 +873,6 @@ async function simpanInput(){
     const kasbon = Number(card.querySelector(".inp-kasbon").value)||0;
     const wifiOn = card.querySelector(".inp-wifi").checked;
 
-    // Validasi
     if(motor < 0){ toast("Motor tidak boleh negatif untuk "+namaUser(uid), false); return; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
 
@@ -893,8 +887,8 @@ async function simpanInput(){
   const tembus = cekTembusTarget(totalMotor, targetCabang(cid));
   const tipsPerOrang = Math.round(totalTips / hadirList.length);
 
-  // Susun payload
   const now = new Date().toISOString();
+  const dataList = [];
   for(const h of hadirList){
     const u = USER_CACHE.find(x=>String(x.user_id)===String(h.uid));
     const bonus = hitungBonus(u ? u.jabatan||u.role : "", tembus);
@@ -914,7 +908,6 @@ async function simpanInput(){
     });
   }
 
-  // Kirim batch insert
   const btn = document.getElementById("btnSimpanInput");
   btn.disabled = true; btn.textContent = "Menyimpan...";
   const res = await api("insert", {sheet:"laporan_harian", rows:dataList});
@@ -943,15 +936,12 @@ async function loadRiwayat(){
 
   let list = LAPORAN_CACHE.slice();
 
-  // Filter role
   if(isKT()) list = list.filter(l=>String(l.cabang_id)===String(USER.cabang_id));
   if(isKaryawan()) list = list.filter(l=>String(l.user_id)===String(USER.user_id));
 
-  // Filter manual
   if(fCabang) list = list.filter(l=>String(l.cabang_id)===String(fCabang));
   if(fTanggal) list = list.filter(l=>String(l.tanggal).slice(0,10)===fTanggal);
 
-  // Urut terbaru
   list.sort((a,b)=> String(b.tanggal).localeCompare(String(a.tanggal)));
 
   if(list.length===0){
@@ -1072,7 +1062,6 @@ async function loadGaji(){
   let laps = LAPORAN_CACHE.filter(l=>String(l.tanggal).slice(0,7)===fBulan);
   if(fCabang) laps = laps.filter(l=>String(l.cabang_id)===String(fCabang));
 
-  // Group per user
   const map = {};
   laps.forEach(l=>{
     const uid = String(l.user_id);
@@ -1093,7 +1082,6 @@ async function loadGaji(){
     return;
   }
 
-  // Urut berdasarkan nama user
   entries.sort((a,b)=> String(namaUser(a.uid)).localeCompare(String(namaUser(b.uid))));
 
   area.innerHTML = entries.map(e=>{
@@ -1188,7 +1176,6 @@ function renderUserList(){
     area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user</div>`;
     return;
   }
-  // Urut: owner, admin, KT, karyawan
   const order = {OWNER:0, ADMIN:1, KEPALA_TOKO:2, KARYAWAN:3};
   const list = USER_CACHE.slice().sort((a,b)=>
     (order[String(a.role).toUpperCase()]??9) - (order[String(b.role).toUpperCase()]??9) ||
@@ -1297,7 +1284,6 @@ async function hapusCabang(id){
 }
 
 // ── CRUD USER ──
-// Aturan: OWNER bisa edit semua; ADMIN bisa edit karyawan & KT tapi tidak bisa edit ID owner/sesama admin
 function bolehEditUser(target){
   if(isOwner()) return true;
   if(isAdmin()){
@@ -1307,8 +1293,7 @@ function bolehEditUser(target){
   return false;
 }
 function validasiUserId(id){
-  if(!/^[A-Za-z0-9_]{3,}$/.test(id)) return false;
-  return true;
+  return /^[A-Za-z0-9_]{3,}$/.test(id);
 }
 
 function tambahUser(){
@@ -1532,15 +1517,13 @@ function bukaWA(){
 async function initApp(){
   if(!cekSession()) return;
 
-  // Header
   document.getElementById("hdrNama").textContent = USER.nama || "-";
   document.getElementById("hdrRole").textContent =
-    (USER.jabatan || USER.role || "-") + " • " + (USER.cabang_id ? "Cabang" : "");
+    (USER.jabatan || USER.role || "-") + (USER.cabang_id ? " • Cabang " + namaCabang(USER.cabang_id) : "");
   document.getElementById("hdrSub").textContent =
     USER.role==="OWNER"?"Owner":USER.role==="ADMIN"?"Admin":
     USER.role==="KEPALA_TOKO"?"Kepala Toko":"Karyawan";
 
-  // Render tab sesuai role
   renderTabs();
   switchTab("dashboard");
 }

@@ -2,49 +2,85 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Viewport: TANPA user-scalable=no agar aksesibilitas tetap baik -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#B71C1C" />
   <title>Steam MP 7000 — Login</title>
   <style>
     /* ===== RESET & DASAR ===== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
     html, body {
-      height: 100%;
+      min-height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: #FAFAFA;
       color: #212121;
-      font-size: 15px;
+      font-size: 16px;
+      line-height: 1.45;
       -webkit-tap-highlight-color: transparent;
     }
     body {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      /* justify-content: flex-start + padding agar bisa di-scroll saat keyboard muncul */
+      justify-content: flex-start;
       min-height: 100dvh;
-      padding: 24px 18px;
+      padding: 24px 16px 96px; /* bawah 96px: ruang untuk FAB WA */
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     /* ===== HEADER / LOGO ===== */
-    .brand { text-align: center; margin-bottom: 22px; }
+    .brand {
+      text-align: center;
+      margin-bottom: 20px;
+      width: 100%;
+      max-width: 400px;
+    }
     .brand .logo-badge {
-      width: 64px; height: 64px; margin: 0 auto 12px;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 10px;
       border-radius: 18px;
       background: linear-gradient(145deg, #B71C1C, #8E1414);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 30px; color: #C9A227;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      color: #C9A227;
       box-shadow: 0 6px 18px rgba(183, 28, 28, 0.28);
+      flex-shrink: 0;
     }
-    .brand h1 { font-size: 22px; font-weight: 700; color: #B71C1C; letter-spacing: 0.3px; }
-    .brand p { font-size: 13.5px; color: #616161; margin-top: 4px; }
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #B71C1C;
+      letter-spacing: 0.3px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .brand p {
+      font-size: 13.5px;
+      color: #616161;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
 
     /* ===== CARD LOGIN ===== */
     .card {
-      width: 100%; max-width: 400px;
-      background: #FFFFFF; border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      background: #FFFFFF;
+      border-radius: 16px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      padding: 26px 22px 24px;
+      padding: 22px 18px 22px;
       animation: fadeUp 0.45s ease;
+      flex-shrink: 0;
     }
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(14px); }
@@ -54,52 +90,105 @@
     /* ===== FORM ===== */
     .field { margin-bottom: 16px; }
     .field label {
-      display: block; font-size: 13px; font-weight: 600;
-      color: #616161; margin-bottom: 6px;
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #616161;
+      margin-bottom: 6px;
     }
-    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
     .field input {
-      width: 100%; padding: 13px 14px; font-size: 15px;
-      border: 1.5px solid #E0E0E0; border-radius: 12px;
-      background: #FAFAFA; color: #212121; outline: none;
+      width: 100%;
+      min-height: 48px;           /* area sentuh nyaman di Android */
+      padding: 12px 14px;
+      font-size: 16px;            /* 16px: cegah auto-zoom iOS/Android */
+      border: 1.5px solid #E0E0E0;
+      border-radius: 12px;
+      background: #FAFAFA;
+      color: #212121;
+      outline: none;
       transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
     }
     .field input:focus {
-      border-color: #B71C1C; background: #FFFFFF;
+      border-color: #B71C1C;
+      background: #FFFFFF;
       box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.10);
     }
     .field input::placeholder { color: #9E9E9E; }
-    .input-wrap input { padding-right: 48px; }
+
+    /* Input password: ruang kanan untuk tombol mata */
+    .input-wrap input { padding-right: 56px; }
+
+    /* Tombol "Lihat Sandi" — area sentuh minimal 44x44 */
     .btn-eye {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      background: transparent; border: none; cursor: pointer;
-      padding: 8px 10px; font-size: 18px; line-height: 1;
-      color: #616161; border-radius: 8px;
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 20px;
+      line-height: 1;
+      color: #616161;
+      border-radius: 10px;
       transition: background 0.15s, color 0.15s;
+      -webkit-tap-highlight-color: transparent;
     }
     .btn-eye:active { background: #F0F0F0; }
     .btn-eye:focus { outline: none; color: #B71C1C; }
 
     /* ===== TOMBOL UTAMA ===== */
     .btn-login {
-      width: 100%; padding: 14px; margin-top: 6px;
-      font-size: 16px; font-weight: 700; color: #FFFFFF;
+      width: 100%;
+      min-height: 50px;           /* tinggi nyaman di HP */
+      padding: 14px;
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
       background: linear-gradient(145deg, #B71C1C, #9A1717);
-      border: none; border-radius: 12px; cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
       letter-spacing: 0.4px;
       box-shadow: 0 4px 14px rgba(183, 28, 28, 0.30);
       transition: transform 0.12s, box-shadow 0.2s, opacity 0.2s;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      -webkit-tap-highlight-color: transparent;
     }
-    .btn-login:active { transform: scale(0.98); box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25); }
+    .btn-login:active {
+      transform: scale(0.98);
+      box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25);
+    }
     .btn-login:disabled { opacity: 0.7; cursor: not-allowed; }
     .btn-login .gold { color: #C9A227; }
 
     .spinner {
-      width: 16px; height: 16px;
+      width: 16px;
+      height: 16px;
       border: 2px solid rgba(255,255,255,0.35);
-      border-top-color: #FFFFFF; border-radius: 50%;
-      animation: spin 0.7s linear infinite; display: none;
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+      flex-shrink: 0;
     }
     .btn-login.loading .spinner { display: inline-block; }
     .btn-login.loading .btn-text { opacity: 0.85; }
@@ -107,60 +196,127 @@
 
     /* ===== PESAN ERROR ===== */
     .error-msg {
-      display: none; margin-top: 14px; padding: 11px 13px;
-      font-size: 13.5px; color: #B71C1C;
-      background: #FDECEC; border: 1px solid #F5C6C6;
-      border-radius: 10px; line-height: 1.45;
+      display: none;
+      margin-top: 14px;
+      padding: 11px 13px;
+      font-size: 13.5px;
+      color: #B71C1C;
+      background: #FDECEC;
+      border: 1px solid #F5C6C6;
+      border-radius: 10px;
+      line-height: 1.45;
+      word-break: break-word;
     }
     .error-msg.show { display: block; }
 
     /* ===== FOOTER KECIL ===== */
-    .footer-note { margin-top: 18px; text-align: center; font-size: 12px; color: #9E9E9E; }
+    .footer-note {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: #9E9E9E;
+      width: 100%;
+      max-width: 400px;
+    }
 
     /* ===== FLOATING WA ===== */
     .fab-wa {
-      position: fixed; right: 16px; bottom: 18px;
-      width: 52px; height: 52px; border-radius: 50%;
-      background: #25D366; border: none; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #25D366;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       box-shadow: 0 5px 16px rgba(37, 211, 102, 0.45);
-      transition: transform 0.15s; z-index: 50;
+      transition: transform 0.15s;
+      z-index: 50;
+      -webkit-tap-highlight-color: transparent;
     }
     .fab-wa:active { transform: scale(0.92); }
     .fab-wa svg { width: 28px; height: 28px; fill: #FFFFFF; }
 
     /* ===== MODAL ===== */
     .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
-      display: none; align-items: center; justify-content: center;
-      padding: 20px; z-index: 100; animation: fadeIn 0.2s ease;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      animation: fadeIn 0.2s ease;
     }
     .modal-overlay.show { display: flex; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
     .modal-box {
-      width: 100%; max-width: 330px; background: #FFFFFF;
-      border-radius: 16px; padding: 22px 20px 18px;
+      width: 100%;
+      max-width: 330px;           /* tidak lebih lebar dari layar HP */
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 22px 18px 16px;
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.25);
-      text-align: center; animation: popIn 0.25s ease;
+      text-align: center;
+      animation: popIn 0.25s ease;
     }
     @keyframes popIn {
       from { opacity: 0; transform: scale(0.92); }
       to { opacity: 1; transform: scale(1); }
     }
-    .modal-box h3 { font-size: 16.5px; color: #212121; margin-bottom: 8px; }
-    .modal-box p { font-size: 13.5px; color: #616161; line-height: 1.5; margin-bottom: 18px; }
-    .modal-actions { display: flex; gap: 10px; }
+    .modal-box h3 {
+      font-size: 16.5px;
+      color: #212121;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    .modal-box p {
+      font-size: 13.5px;
+      color: #616161;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
     .modal-actions button {
-      flex: 1; padding: 11px; font-size: 14px; font-weight: 600;
-      border-radius: 10px; border: none; cursor: pointer;
+      flex: 1;
+      min-height: 46px;           /* area sentuh nyaman */
+      padding: 11px;
+      font-size: 14.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
       transition: opacity 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
     }
     .modal-actions button:active { transform: scale(0.97); }
     .btn-batal { background: #F0F0F0; color: #616161; }
     .btn-ya {
-      background: #25D366; color: #FFFFFF;
+      background: #25D366;
+      color: #FFFFFF;
       box-shadow: 0 3px 10px rgba(37, 211, 102, 0.35);
+    }
+
+    /* ===== MEDIA QUERY: layar sangat sempit ===== */
+    @media (max-width: 340px) {
+      body { padding: 16px 10px 88px; }
+      .card { padding: 18px 14px 18px; }
+      .brand h1 { font-size: 20px; }
+      .brand .logo-badge { width: 56px; height: 56px; font-size: 26px; }
+    }
+
+    /* ===== MEDIA QUERY: layar lebar (tablet/desktop) ===== */
+    @media (min-width: 600px) {
+      body { justify-content: center; padding: 32px 24px 96px; }
     }
   </style>
 </head>
@@ -179,15 +335,18 @@
       <div class="field">
         <label for="inputId">ID Pengguna</label>
         <div class="input-wrap">
-          <input type="text" id="inputId" placeholder="Masukkan ID Anda" autocapitalize="off" spellcheck="false" />
+          <input type="text" id="inputId" placeholder="Masukkan ID Anda"
+                 autocapitalize="off" spellcheck="false" autocomplete="username" />
         </div>
       </div>
 
       <div class="field">
         <label for="inputSandi">Sandi</label>
         <div class="input-wrap">
-          <input type="password" id="inputSandi" placeholder="Masukkan sandi" />
-          <button type="button" class="btn-eye" id="btnEye" onclick="lihatSandi()" aria-label="Lihat sandi">👁</button>
+          <input type="password" id="inputSandi" placeholder="Masukkan sandi"
+                 autocomplete="current-password" />
+          <button type="button" class="btn-eye" id="btnEye"
+                  onclick="lihatSandi()" aria-label="Lihat sandi">👁</button>
         </div>
       </div>
 

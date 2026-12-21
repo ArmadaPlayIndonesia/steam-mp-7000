@@ -352,7 +352,98 @@ let SIMPAN_LOCK = false;
 let CURRENT_TAB = "dashboard";
 
 /* ═══════════════════════════════════════════════════════════════
-   UTILITAS
+   UTILITAS TANGGAL — helper robust yang dipakai SEMUA filter harian
+   ═══════════════════════════════════════════════════════════════ */
+// Kunci tanggal lokal "YYYY-MM-DD" dari Date object
+function kunciTanggalLokal(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+// Tanggal hari ini (waktu LOKAL perangkat, bukan UTC)
+function todayISO(){ return kunciTanggalLokal(new Date()); }
+// Bulan ini "YYYY-MM"
+function thisMonthISO(){ return todayISO().slice(0,7); }
+
+// ═══ NORMALISASI TANGGAL ═══
+// Menerima:
+//   - Date object (dari Google Sheets / JSON)
+//   - "2026-12-21"            → "2026-12-21"
+//   - "2026-12-21T00:00:00"   → "2026-12-21"
+//   - "2026-12-21T00:00:00Z"  → konversi ke lokal, lalu "YYYY-MM-DD"
+//   - "21/12/2026"            → "2026-12-21" (format Indonesia)
+//   - "21-12-2026"            → "2026-12-21"
+//   - "21 Des 2026"           → "2026-12-21"
+//   - number (epoch ms)       → konversi via Date
+//   - null/"" → ""
+function normTanggal(t){
+  if(t === null || t === undefined || t === "") return "";
+
+  // Date object
+  if(t instanceof Date && !isNaN(t.getTime())){
+    return kunciTanggalLokal(t);
+  }
+
+  // Number (epoch ms)
+  if(typeof t === "number" && isFinite(t)){
+    const d = new Date(t);
+    if(!isNaN(d)) return kunciTanggalLokal(d);
+    return "";
+  }
+
+  let s = String(t).trim();
+  if(!s) return "";
+
+  // Sudah YYYY-MM-DD... (tanggal mentah)
+  const mISO = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(mISO){
+    const y = mISO[1];
+    const mo = String(parseInt(mISO[2],10)).padStart(2,"0");
+    const day = String(parseInt(mISO[3],10)).padStart(2,"0");
+    // Cek apakah ada bagian waktu dengan Z/UTC offset — kalau ya, konversi ke lokal
+    if(/T\d{2}:\d{2}/.test(s) && /(Z|[+-]\d{2}:?\d{2})/.test(s)){
+      const d = new Date(s);
+      if(!isNaN(d)) return kunciTanggalLokal(d);
+    }
+    return `${y}-${mo}-${day}`;
+  }
+
+  // Format Indonesia: DD/MM/YYYY atau DD-MM-YYYY
+  const mID1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if(mID1){
+    const day = String(parseInt(mID1[1],10)).padStart(2,"0");
+    const mo  = String(parseInt(mID1[2],10)).padStart(2,"0");
+    const y   = mID1[3];
+    return `${y}-${mo}-${day}`;
+  }
+
+  // "21 Des 2026" / "21 December 2026" / "21 Des 2026 10:00"
+  const mID2 = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if(mID2){
+    const blnMap = {
+      jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7,
+      agu:8, ags:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12
+    };
+    const key = mID2[2].toLowerCase().slice(0,3);
+    const mo = blnMap[key];
+    if(mo){
+      const day = String(parseInt(mID2[1],10)).padStart(2,"0");
+      const y = mID2[3];
+      return `${y}-${String(mo).padStart(2,"0")}-${day}`;
+    }
+  }
+
+  // Fallback: coba parse dengan Date (bisa mengembalikan lokal)
+  const d = new Date(s);
+  if(!isNaN(d)) return kunciTanggalLokal(d);
+  return "";
+}
+
+// Bandingkan tanggal laporan dengan tanggal target (YYYY-MM-DD)
+function tanggalSama(lapTanggal, targetISO){
+  return normTanggal(lapTanggal) === targetISO;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   UTILITAS UMUM
    ═══════════════════════════════════════════════════════════════ */
 function rupiah(n){ n = Number(n) || 0; return "Rp " + new Intl.NumberFormat("id-ID").format(Math.round(n)); }
 function fmtTanggal(iso){
@@ -372,26 +463,6 @@ function nowFull(){
   const d = new Date();
   return d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}) + " " +
          d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
-}
-function todayISO(){
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth()+1).padStart(2,"0");
-  const day = String(d.getDate()).padStart(2,"0");
-  return `${y}-${m}-${day}`;
-}
-function thisMonthISO(){
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
-}
-function normTanggal(t){
-  if(!t) return "";
-  if(typeof t === "string"){
-    if(/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0,10);
-    const d = new Date(t);
-    if(!isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  }
-  return String(t).slice(0,10);
 }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function genId(){ return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -510,7 +581,6 @@ async function api(action, data={}){
 
 /* ═══════════════════════════════════════════════════════════════
    catatLog — INSERT ke sheet log_aktivitas pakai format { sheet, row }
-   WAJIB: JANGAN tampilkan error ke user, cukup console.warn.
    ═══════════════════════════════════════════════════════════════ */
 async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false, extra={}){
   try{
@@ -525,7 +595,6 @@ async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false, extr
       reset_user_id: extra.reset_user_id || ""
     };
     const res = await api("insert", { sheet:"log_aktivitas", row });
-    // Jangan ganggu UI kalau gagal
     if(!res || !(res.status === "ok" || res.success === true)){
       console.warn("catatLog gagal:", res && res.error);
     }
@@ -639,12 +708,13 @@ function namaUser(userId){ const u = USER_CACHE.find(x=>String(x.user_id)===Stri
 function getUserById(userId){ return USER_CACHE.find(x=>String(x.user_id)===String(userId)); }
 
 /* ═══════════════════════════════════════════════════════════════
-   RINGKASAN & CABANG TERBAIK
+   RINGKASAN & CABANG TERBAIK — memakai normTanggal()
    ═══════════════════════════════════════════════════════════════ */
 function hitungUnitCabangHarian(tanggalISO){
   const map = {};
+  const tgt = normTanggal(tanggalISO);
   LAPORAN_CACHE.forEach(l=>{
-    if(normTanggal(l.tanggal) !== tanggalISO) return;
+    if(normTanggal(l.tanggal) !== tgt) return;
     const cid = String(l.cabang_id);
     map[cid] = (map[cid] || 0) + (Number(l.motor_dicuci)||0);
   });
@@ -652,9 +722,10 @@ function hitungUnitCabangHarian(tanggalISO){
 }
 function hitungUnitCabangBulanan(bulanISO){
   const map = {};
+  const bln = normTanggal(bulanISO).slice(0,7) || String(bulanISO).slice(0,7);
   LAPORAN_CACHE.forEach(l=>{
     const t = normTanggal(l.tanggal);
-    if(!t.startsWith(bulanISO)) return;
+    if(!t.startsWith(bln)) return;
     const cid = String(l.cabang_id);
     map[cid] = (map[cid] || 0) + (Number(l.motor_dicuci)||0);
   });
@@ -732,9 +803,17 @@ async function loadDashboard(){
 
 function renderDashKT(area){
   const cid = String(USER.cabang_id || "");
-  const tgl = todayISO(); const bln = thisMonthISO();
-  const lapHariIni = LAPORAN_CACHE.filter(l=>String(l.cabang_id)===cid && normTanggal(l.tanggal)===tgl);
-  const lapBulanIni = LAPORAN_CACHE.filter(l=>String(l.cabang_id)===cid && normTanggal(l.tanggal).startsWith(bln));
+  const tgl = todayISO();
+  const bln = thisMonthISO();
+
+  // Filter harian: bandingkan hasil normTanggal() === todayISO()
+  const lapHariIni = LAPORAN_CACHE.filter(l=>
+    String(l.cabang_id) === cid && normTanggal(l.tanggal) === tgl
+  );
+  const lapBulanIni = LAPORAN_CACHE.filter(l=>
+    String(l.cabang_id) === cid && normTanggal(l.tanggal).startsWith(bln)
+  );
+
   const totalHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const totalBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const target = targetCabang(cid);
@@ -742,6 +821,7 @@ function renderDashKT(area){
   const pct = target>0 ? Math.min(100, Math.round(totalHariIni/target*100)) : 0;
   const kurang = Math.max(0, target - totalHariIni);
   const adaDataHariIni = lapHariIni.length > 0;
+
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">🏪</span> ${esc(namaCabang(cid))}</h2>
@@ -781,7 +861,7 @@ function hitungHariTembus(cabangId, bulan){
   LAPORAN_CACHE.forEach(l=>{
     if(String(l.cabang_id)!==String(cabangId)) return;
     const t = normTanggal(l.tanggal);
-    if(bulan && !t.startsWith(bulan)) return;
+    if(!t.startsWith(bulan)) return;
     map[t] = (map[t]||0) + (Number(l.motor_dicuci)||0);
   });
   const target = targetCabang(cabangId);
@@ -790,8 +870,8 @@ function hitungHariTembus(cabangId, bulan){
 
 function renderDashAdmin(area){
   const tgl = todayISO(); const bln = thisMonthISO();
-  const lapHariIni = LAPORAN_CACHE.filter(l=>normTanggal(l.tanggal)===tgl);
-  const lapBulanIni = LAPORAN_CACHE.filter(l=>normTanggal(l.tanggal).startsWith(bln));
+  const lapHariIni = LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal) === tgl);
+  const lapBulanIni = LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal).startsWith(bln));
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const ownerHariIni = motorHariIni * OWNER_PER_MOTOR;
@@ -833,8 +913,12 @@ function renderDashAdmin(area){
 function renderDashKaryawan(area){
   const tgl = todayISO(); const bln = thisMonthISO();
   const uid = String(USER.user_id || "");
-  const lapHariIni = LAPORAN_CACHE.filter(l=>String(l.user_id)===uid && normTanggal(l.tanggal)===tgl);
-  const lapBulanIni = LAPORAN_CACHE.filter(l=>String(l.user_id)===uid && normTanggal(l.tanggal).startsWith(bln));
+  const lapHariIni = LAPORAN_CACHE.filter(l=>
+    String(l.user_id) === uid && normTanggal(l.tanggal) === tgl
+  );
+  const lapBulanIni = LAPORAN_CACHE.filter(l=>
+    String(l.user_id) === uid && normTanggal(l.tanggal).startsWith(bln)
+  );
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const gajiHariIni = lapHariIni.reduce((s,l)=>s+hitungGaji(l),0);
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
@@ -891,12 +975,13 @@ function renderInputForm(){
   const area = document.getElementById("inputFormArea");
   const cid = USER.cabang_id;
   const tgl = document.getElementById("inpTanggal").value || todayISO();
+  const tglNorm = normTanggal(tgl);
   const karyawan = getUserCabangKerja(cid);
   if(karyawan.length===0){ area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user di cabang ini</div>`; return; }
 
   const sudahInput = new Set(
     LAPORAN_CACHE
-      .filter(l=>String(l.cabang_id)===String(cid) && normTanggal(l.tanggal)===normTanggal(tgl))
+      .filter(l=>String(l.cabang_id)===String(cid) && normTanggal(l.tanggal)===tglNorm)
       .map(l=>String(l.user_id))
   );
 
@@ -952,7 +1037,6 @@ async function simpanInput(){
     const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
     const hadirList = [];
     let adaData = false;
-    let anomaliCatatan = [];
 
     for(const card of cards){
       const uid = card.dataset.uid;
@@ -1046,7 +1130,6 @@ async function simpanInput(){
       return;
     }
 
-    // LOG AKTIVITAS: INPUT_HARIAN (HIJAU) — detail ringkas
     await catatLog(
       "INPUT_HARIAN",
       `Cabang ${namaCabang(cid)} • Tanggal ${fmtTanggal(tglNorm)} • Total motor ${totalMotor} • ${rows.length} karyawan hadir ${tembus?"• TEMBUS TARGET":""}`,
@@ -1062,7 +1145,7 @@ async function simpanInput(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   RIWAYAT
+   RIWAYAT — filter tanggal pakai normTanggal()
    ═══════════════════════════════════════════════════════════════ */
 async function loadRiwayat(){
   await Promise.all([loadCabangCache(), loadUserCache()]);
@@ -1101,7 +1184,7 @@ async function loadRiwayat(){
   if(isKaryawan()) list = list.filter(l=>String(l.user_id)===String(USER.user_id));
   if(isKT()) list = list.filter(l=>String(l.cabang_id)===String(USER.cabang_id));
   if(fCabang && !isKT() && !isKaryawan()) list = list.filter(l=>String(l.cabang_id)===String(fCabang));
-  if(fTanggal) list = list.filter(l=>normTanggal(l.tanggal)===normTanggal(fTanggal));
+  if(fTanggal) list = list.filter(l=> normTanggal(l.tanggal) === normTanggal(fTanggal));
   list.sort((a,b)=> normTanggal(b.tanggal).localeCompare(normTanggal(a.tanggal)));
 
   if(list.length===0){
@@ -1166,7 +1249,6 @@ async function editLaporan(id){
     if(motor < 0){ toast("Motor tidak boleh negatif", false); return false; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000", false); return false; }
 
-    // Susun ringkasan perubahan
     const perubahan = [];
     if(motor !== (Number(lap.motor_dicuci)||0)) perubahan.push(`motor ${lap.motor_dicuci||0}→${motor}`);
     if(tipsBaru !== (Number(lap.tips)||0)) perubahan.push(`tips ${lap.tips||0}→${tipsBaru}`);
@@ -1185,7 +1267,6 @@ async function editLaporan(id){
     if(res && (res.status==="ok" || res.success===true)){
       toast("Laporan diperbarui");
       const anomali = kasbon > MAX_KASBON || motor < 0;
-      // LOG AKTIVITAS: EDIT_LAPORAN
       await catatLog(
         "EDIT_LAPORAN",
         `Edit laporan ${namaUser(lap.user_id)} tanggal ${fmtTanggal(tanggalBaru)}: ${perubahan.length?perubahan.join(", "):"tidak ada perubahan nilai"}`,
@@ -1213,7 +1294,6 @@ async function hapusLaporan(id){
   const res = await api("delete", { sheet:"laporan_harian", id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("Laporan dihapus");
-    // LOG AKTIVITAS: HAPUS_LAPORAN (MERAH)
     await catatLog(
       "HAPUS_LAPORAN",
       lap ? `Hapus laporan ${namaUser(lap.user_id)} tanggal ${fmtTanggal(lap.tanggal)} (id ${lap.id})` : `Hapus laporan id ${id}`,
@@ -1247,7 +1327,7 @@ async function loadGaji(){
     ? semuaKaryawan.filter(u=>String(u.cabang_id)===String(fCabang))
     : semuaKaryawan;
 
-  let laps = LAPORAN_CACHE.filter(l=>normTanggal(l.tanggal).startsWith(fBulan));
+  let laps = LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal).startsWith(fBulan));
   if(fCabang) laps = laps.filter(l=>String(l.cabang_id)===String(fCabang));
 
   const map = {};
@@ -1382,7 +1462,6 @@ async function bukaResetGaji(){
     for(const uid of ids){
       const u = getUserById(uid);
       const nama = u ? u.nama : uid;
-      // LOG AKTIVITAS: RESET_GAJI per user (KUNING)
       const res = await catatLog(
         "RESET_GAJI",
         `Reset gaji ${nama} (${uid})`,
@@ -1404,7 +1483,7 @@ async function bukaResetGaji(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MANAJEMEN — dengan LOG AKTIVITAS
+   MANAJEMEN
    ═══════════════════════════════════════════════════════════════ */
 async function loadManajemen(){
   await Promise.all([loadCabangCache(), loadUserCache()]);
@@ -1601,7 +1680,6 @@ async function editUser(userId){
     const res = await api("update", { sheet:"users", data });
     if(res && (res.status==="ok" || res.success===true)){
       toast("User diperbarui");
-      // LOG AKTIVITAS: UBAH_ID jika ID berubah
       if(newId !== u.user_id){
         await catatLog("UBAH_ID", `ID ${u.user_id} → ${newId} (nama ${data.nama})`, "KUNING", false);
       }else{
@@ -1647,7 +1725,6 @@ async function resetPassword(userId){
    LOG AKTIVITAS — Owner & Admin
    ═══════════════════════════════════════════════════════════════ */
 async function loadLog(){
-  // Paksa read dari sheet log_aktivitas
   const res = await api("read", { sheet:"log_aktivitas" });
   if(res && Array.isArray(res.data)) LOG_CACHE = res.data;
   else LOG_CACHE = [];
@@ -1662,7 +1739,6 @@ async function loadLog(){
     String(l.user_id||"").toLowerCase().includes(fCari) ||
     String(l.reset_user_id||"").toLowerCase().includes(fCari)
   );
-  // Urutkan terbaru di atas (sort by timestamp desc)
   list.sort((a,b)=> String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
 
   const area = document.getElementById("logList");
@@ -1693,7 +1769,7 @@ async function loadLog(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MODAL WA — FORM PENGADUAN TERSTRUKTUR
+   MODAL WA
    ═══════════════════════════════════════════════════════════════ */
 async function bukaWA(){
   if(CABANG_CACHE.length === 0){ await loadCabangCache(); }
@@ -1864,7 +1940,6 @@ function waKirim(){
   const pesan = waSusunPesan();
   const url = `https://wa.me/${WA_OWNER}?text=${encodeURIComponent(pesan)}`;
   window.open(url, "_blank");
-  // LOG AKTIVITAS: WA_PENGADUAN (HIJAU)
   catatLog("WA_PENGADUAN", `Kategori: ${document.getElementById("waKategori").value}`, "HIJAU", false);
   tutupModalWA();
 }

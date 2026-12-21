@@ -95,6 +95,44 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .badge.gray{background:#eee;color:#616161}
 .badge.freelance{background:#EDE7F6;color:#4527A0;border:1px solid #B39DDB}
 
+/* ===== RANKING CABANG ===== */
+.rank-list{display:flex;flex-direction:column;gap:8px}
+.rank-item{
+  display:flex;align-items:center;gap:10px;
+  padding:12px;border:1px solid #f0f0f0;border-radius:12px;background:#fff;
+  position:relative;
+}
+.rank-item.tembus{
+  border-color:#C9A227;
+  box-shadow:0 0 0 2px rgba(201,162,39,.18), 0 2px 10px rgba(201,162,39,.25);
+  background:linear-gradient(135deg,#FFFDF5 0%, #FFFFFF 60%);
+}
+.rank-item.zero{opacity:.65}
+.rank-pos{
+  flex:0 0 auto;width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:14px;
+  background:#f2f2f2;color:var(--text2);
+}
+.rank-item.tembus .rank-pos{
+  background:linear-gradient(135deg,#F3DE9B,#C9A227);
+  color:#4A3A00;
+  box-shadow:0 2px 8px rgba(201,162,39,.4);
+}
+.rank-pos.pos1{background:#B71C1C;color:#fff}
+.rank-pos.pos2{background:#C62828;color:#fff}
+.rank-pos.pos3{background:#E57373;color:#fff}
+.rank-body{flex:1;min-width:0}
+.rank-name{font-weight:700;font-size:15px;word-break:break-word;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rank-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.rank-right{text-align:right;flex:0 0 auto}
+.rank-unit{font-size:20px;font-weight:800;line-height:1.1}
+.rank-unit.gold{color:var(--accent)}
+.rank-unit.red{color:var(--primary)}
+.rank-unit.zero{color:#9e9e9e}
+.rank-unit-label{font-size:11px;color:var(--text2);margin-top:2px;text-transform:uppercase;letter-spacing:.3px}
+.rank-tembus-row{margin-top:6px}
+
 label{display:block;font-size:13px;color:var(--text2);font-weight:600;margin:10px 0 6px;line-height:1.35}
 input[type=text],input[type=number],input[type=password],input[type=date],input[type=month],select,textarea{
   width:100%;min-height:44px;
@@ -179,6 +217,172 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .free-card label{display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 0}
 .free-card input[type=text].money{margin-top:0}
 .free-card .readonly-val{
+  width:100%;min-height:44px;padding:10px 12px;border:1.5px dashed #B39DDB;border-radius:11px;
+  font-size:16px;background:#fff;color:#4527A0;display:flex;align-items:center;font-weight:700;
+}
+
+.panduan-box{
+  background:#FFFBF0;border:1px solid #F3DE9B;border-radius:12px;
+  padding:12px;margin-bottom:12px;font-size:13.5px;color:#5a4700;line-height:1.5;
+}
+.panduan-box b{color:#3E2E00}
+
+/* Quick filter tanggal */
+.date-quick{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.date-quick button{
+  flex:1 1 auto;min-height:40px;padding:8px 12px;border-radius:10px;
+  border:1px solid #e3e3e3;background:#fff;color:var(--text2);
+  font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+}
+.date-quick button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.date-quick button:active{transform:scale(.98)}
+
+/* Info bar di atas daftar */
+.list-info{
+  background:#F5F5F5;border:1px solid #e0e0e0;border-radius:10px;
+  padding:10px 12px;margin-top:12px;font-size:13px;color:var(--text2);
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.list-info b{color:var(--text)}
+
+.load-more{
+  width:100%;min-height:44px;padding:10px 12px;border-radius:10px;
+  border:1.5px dashed #B71C1C;background:#fff;color:var(--primary);
+  font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;font-family:inherit;
+}
+.load-more:active{background:#FFF5F5}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:0}
+.modal{
+  background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;
+  max-height:92vh;overflow:auto;padding:18px 16px 20px;
+  padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -6px 30px rgba(0,0,0,.28);
+}
+@media(min-width:520px){.modal-overlay{align-items:center;padding:16px}.modal{border-radius:16px;padding-bottom:20px}}
+.modal h3{margin:0 0 6px;font-size:17px;color:var(--primary)}
+.modal .modal-sub{font-size:13px;color:var(--text2);margin:0 0 14px;line-height:1.4}
+.modal .modal-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.modal .modal-actions .btn{margin-top:0;flex:1 1 140px}
+
+.wa-field{margin-bottom:14px}
+.wa-field label{margin-top:0;margin-bottom:6px;font-size:13.5px;color:var(--text)}
+.wa-field .req{color:var(--red);font-weight:800}
+.wa-field .hint{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4}
+.wa-field .err{font-size:12.5px;color:var(--red);margin-top:4px;font-weight:600;display:none}
+.wa-field.invalid .err{display:block}
+.wa-field.invalid textarea,.wa-field.invalid select{border-color:var(--red);box-shadow:0 0 0 3px rgba(198,40,40,.1)}
+.wa-counter{font-size:11.5px;color:var(--text2);text-align:right;margin-top:4px}
+.wa-counter.ok{color:var(--green);font-weight:700}
+.wa-info-box{background:#FFFBF0;border:1px solid #F3DE9B;border-radius:12px;padding:12px;margin-top:6px;font-size:13px}
+.wa-info-box .info-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #EADAA0}
+.wa-info-box .info-row:last-child{border-bottom:none}
+.wa-info-box .info-row .k{color:var(--text2);font-weight:600}
+.wa-info-box .info-row .v{color:var(--text);text-align:right;word-break:break-word;max-width:60%}
+.wa-preview{background:#f7f7f7;border:1px solid #e3e3e3;border-radius:12px;padding:12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;max-height:280px;overflow:auto}
+.wa-preview-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.wa-preview-actions .btn{margin-top:0;flex:1 1 140px}
+
+.fab-wa{
+  position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:90;
+  width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;border:none;
+  font-size:26px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(37,211,102,.45);cursor:pointer;
+}
+.fab-wa:active{transform:scale(.94)}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%) translateY(20px);
+  background:#212121;color:#fff;padding:12px 18px;border-radius:12px;
+  font-size:14px;font-weight:600;z-index:200;opacity:0;pointer-events:none;
+  transition:.28s;max-width:calc(100vw - 32px);text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{text-align:center;padding:32px 12px;color:var(--text2);font-size:14px}
+.empty .ico{font-size:38px;display:block;margin-bottom:10px;opacity:.5}
+
+.recap-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #eee;font-size:14px}
+.recap-line:last-child{border-bottom:none}
+.recap-line span{color:var(--text2)}
+.recap-line b{color:var(--text);text-align:right;word-break:break-word}
+
+.reset-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#FFF8E1;color:#8D6E00;border:1px solid #F3DE9B;margin-top:6px}
+.chk-gaji{width:20px;height:20px;accent-color:var(--primary);vertical-align:middle;margin-right:8px;flex:0 0 auto}
+
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+.table-wrap table{min-width:600px;border-collapse:collapse;font-size:14px}
+.table-wrap th,.table-wrap td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
+
+button,.tabbtn,input,select,textarea{touch-action:manipulation}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">Steam MP 7000<small id="hdrSub">Dashboard</small></div>
+  <div class="head-right">
+    <div class="userbox"><b id="hdrNama">—</b><span id="hdrRole">—</span></div>
+    <button class="btn-logout" onclick="logout()">Keluar</button>
+  </div>
+</header>
+
+<nav class="tabbar" id="tabbar"></nav>
+
+<main id="main">
+  <section id="tab-dashboard" class="tab-panel hidden"><div id="dashContent"></div></section>
+
+  <section id="tab-input" class="tab-panel hidden">
+    <div class="card">
+      <h2><span class="ico">📝</span> Input Harian</h2>
+      <p class="muted" id="inputInfo">—</p>
+      <div class="panduan-box">
+        <b>Panduan singkat:</b> Contoh pengisian: motor <b>15</b>, tips <b>20.000</b>, kasbon <b>5.000</b>.
+        Gunakan titik untuk ribuan atau ketik angka polos (<b>20000</b>). Sistem otomatis membaca angka dengan benar.
+        <br>Freelance (opsional): isi manual nama + motor. Freelance <b>tidak</b> dapat bonus tembus target.
+      </div>
+      <label>Tanggal Laporan</label>
+      <input type="date" id="inpTanggal" onchange="renderInputForm()">
+      <div id="inputFormArea" style="margin-top:10px"></div>
+      <button class="btn" id="btnSimpanInput" onclick="simpanInput()">💾 Simpan Laporan Harian</button>
+    </div>
+  </section>
+
+  <section id="tab-riwayat" class="tab-panel hidden">
+    <div class="card">
+      <h2><span class="ico">📅</span> Riwayat Laporan</h2>
+      <div class="row">
+        <div>
+          <label>Filter Tanggal</label>
+          <input type="date" id="filterTanggalRiwayat" onchange="onChangeTanggalRiwayat()">
+        </div>
+        <div>
+          <label>Filter Cabang</label>
+          <select id="filterCabangRiwayat" onchange="loadRiwayat()">
+            <option value="">Semua Cabang</option>
+          </select>
+        </div>
+      </div>
+      <div class="date-quick">
+        <button type="button" id="btnQuickHariIniRiwayat" onclick="setTanggalRiwayat(0)">Hari Ini</button>
+        <button type="button" id="btnQuickKemarinRiwayat" onclick="setTanggalRiwayat(1)">Kemarin</button>
+      </div>
+      <div id="riwayatInfo" class="list-info hidden"></div>
+      <div id="riwayatList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="tab-gaji" class="tab-panel hidden">
+    <div class="card">
+      <h2><span class="ico">💰</span> Rekap Gaji</h2>
+      <div class="row">
+        <div><label>Pilih Cabang</label><select id="filterCabangGaji" onchange="loadGaji()"><option value="">Semua Cabang</option></select></div>
+        <div><label>Bulan</label><input type="month" id="filterBulanGaji" onchange="loadGaji()"></div>
+      </div>
+      <p class="muted" style="margin-top:12px">Centang karyawan yang ingin di-reset gajinya, lalu klik tombol <b>Reset Gaji Terpilih</b>. Reset berlaku per karyawan.</p>
+      <div id="gajiList" style="margin-top:12px"></div>
+      <button class="btn gold" onclick="bukaResetGfree-card .readonly-val{
   width:100%;min-height:44px;padding:10px 12px;border:1.5px dashed #B39DDB;border-radius:11px;
   font-size:16px;background:#fff;color:#4527A0;display:flex;align-items:center;font-weight:700;
 }

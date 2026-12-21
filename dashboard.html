@@ -373,7 +373,6 @@ function nowFull(){
   return d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}) + " " +
          d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
 }
-// Tanggal hari ini dari waktu LOKAL (bukan UTC)
 function todayISO(){
   const d = new Date();
   const y = d.getFullYear();
@@ -385,11 +384,9 @@ function thisMonthISO(){
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 }
-// Normalisasi tanggal apa pun ke YYYY-MM-DD
 function normTanggal(t){
   if(!t) return "";
   if(typeof t === "string"){
-    // Sudah format YYYY-MM-DD atau YYYY-MM-DDTHH...
     if(/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0,10);
     const d = new Date(t);
     if(!isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -398,15 +395,14 @@ function normTanggal(t){
 }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function genId(){ return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function genLogId(){ return "G" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
-// ═══ PARSER ANGKA RIBUAN ═══
-// Menerima "20.000", "20,000", "20 000", "Rp20.000", "20000" → 20000
+// Parser angka ribuan
 function parseAngka(v){
   if(v === null || v === undefined) return 0;
   if(typeof v === "number") return isFinite(v) ? v : 0;
   let s = String(v).trim();
   if(!s) return 0;
-  // Hapus semua kecuali digit dan minus di depan
   s = s.replace(/^[^0-9-]+/, "");
   const neg = s.startsWith("-");
   s = s.replace(/[^0-9]/g, "");
@@ -415,31 +411,22 @@ function parseAngka(v){
   if(!isFinite(n)) return 0;
   return neg ? -n : n;
 }
-// Format angka dengan pemisah ribuan titik (mis. 20000 → "20.000")
 function fmtRibuan(n){
   n = Number(n) || 0;
   return new Intl.NumberFormat("id-ID").format(Math.round(n));
 }
-// Pasang input uang: saat user ketik, tampilkan format ribuan
 function attachMoneyInput(el){
   if(!el) return;
-  // Set value awal ke format ribuan
   const initVal = parseAngka(el.value);
   if(initVal !== 0) el.value = fmtRibuan(initVal);
   el.addEventListener("input", ()=>{
     const raw = parseAngka(el.value);
     if(el.value.trim() === ""){ el.dataset.raw = "0"; return; }
-    // Kalau yang diketik 0 (bukan kosong), biarkan "0"
     if(raw === 0 && /^[0-9.,\s]+$/.test(el.value.replace(/Rp/gi,""))){
-      el.dataset.raw = "0";
-      // Jangan langsung format kalau user sedang mengetik 0
-      return;
+      el.dataset.raw = "0"; return;
     }
     el.dataset.raw = String(raw);
-    // Simpan posisi kursor di akhir biar user tidak lompat
-    const pos = el.value.length;
     el.value = fmtRibuan(raw);
-    // Set selection ke akhir agar ketik lanjut terasa natural
     try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){}
   });
   el.addEventListener("blur", ()=>{
@@ -518,6 +505,33 @@ async function api(action, data={}){
   }catch(err){
     console.error("API ERROR:", action, err);
     return { status:"error", error: err.message, data: (action==="read"?[]:null) };
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   catatLog — INSERT ke sheet log_aktivitas pakai format { sheet, row }
+   WAJIB: JANGAN tampilkan error ke user, cukup console.warn.
+   ═══════════════════════════════════════════════════════════════ */
+async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false, extra={}){
+  try{
+    const row = {
+      id: genLogId(),
+      timestamp: new Date().toISOString(),
+      user_id: USER ? (USER.user_id || USER.id || "system") : "system",
+      aksi: String(aksi || "-"),
+      detail: String(detail || "-"),
+      status_warna: String(statusWarna || "HIJAU").toUpperCase(),
+      is_anomali: !!isAnomali,
+      reset_user_id: extra.reset_user_id || ""
+    };
+    const res = await api("insert", { sheet:"log_aktivitas", row });
+    // Jangan ganggu UI kalau gagal
+    if(!res || !(res.status === "ok" || res.success === true)){
+      console.warn("catatLog gagal:", res && res.error);
+    }
+    return res;
+  }catch(err){
+    console.warn("catatLog exception:", err);
   }
 }
 
@@ -625,9 +639,8 @@ function namaUser(userId){ const u = USER_CACHE.find(x=>String(x.user_id)===Stri
 function getUserById(userId){ return USER_CACHE.find(x=>String(x.user_id)===String(userId)); }
 
 /* ═══════════════════════════════════════════════════════════════
-   RINGKASAN & CABANG TERBAIK (harian + bulanan)
+   RINGKASAN & CABANG TERBAIK
    ═══════════════════════════════════════════════════════════════ */
-// Hitung total unit per cabang untuk tanggal tertentu (YYYY-MM-DD)
 function hitungUnitCabangHarian(tanggalISO){
   const map = {};
   LAPORAN_CACHE.forEach(l=>{
@@ -637,7 +650,6 @@ function hitungUnitCabangHarian(tanggalISO){
   });
   return map;
 }
-// Hitung total unit per cabang untuk bulan tertentu (YYYY-MM)
 function hitungUnitCabangBulanan(bulanISO){
   const map = {};
   LAPORAN_CACHE.forEach(l=>{
@@ -648,7 +660,6 @@ function hitungUnitCabangBulanan(bulanISO){
   });
   return map;
 }
-// Daftar cabang terbaik harian (urut unit tertinggi)
 function cabangTerbaikHarian(tglISO){
   const units = hitungUnitCabangHarian(tglISO);
   const arr = CABANG_CACHE.map(c=>{
@@ -660,7 +671,6 @@ function cabangTerbaikHarian(tglISO){
   arr.sort((a,b)=> b.unit - a.unit || b.target - a.target);
   return arr.slice(0,3);
 }
-// Daftar cabang terbaik bulanan (urut akumulasi unit tertinggi)
 function cabangTerbaikBulanan(bulanISO){
   const units = hitungUnitCabangBulanan(bulanISO);
   const arr = CABANG_CACHE.map(c=>{
@@ -670,7 +680,6 @@ function cabangTerbaikBulanan(bulanISO){
   arr.sort((a,b)=> b.unit - a.unit);
   return arr.slice(0,3);
 }
-// Render kartu "Cabang Terbaik Harian" (dipakai semua role)
 function htmlCabangTerbaikHarian(tglISO){
   const list = cabangTerbaikHarian(tglISO);
   if(list.length === 0){
@@ -691,7 +700,6 @@ function htmlCabangTerbaikHarian(tglISO){
       </div>
     </div>`).join("");
 }
-// Render kartu "Cabang Terbaik Bulanan" (Owner/Admin)
 function htmlCabangTerbaikBulanan(bulanISO){
   const list = cabangTerbaikBulanan(bulanISO);
   if(list.length === 0){
@@ -734,7 +742,6 @@ function renderDashKT(area){
   const pct = target>0 ? Math.min(100, Math.round(totalHariIni/target*100)) : 0;
   const kurang = Math.max(0, target - totalHariIni);
   const adaDataHariIni = lapHariIni.length > 0;
-
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">🏪</span> ${esc(namaCabang(cid))}</h2>
@@ -792,7 +799,6 @@ function renderDashAdmin(area){
   const omzetHariIni = motorHariIni * HARGA_PER_MOTOR;
   const omzetBulanIni = motorBulanIni * HARGA_PER_MOTOR;
   const adaDataHariIni = lapHariIni.length > 0;
-
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">📊</span> Ringkasan Hari Ini</h2>
@@ -834,7 +840,6 @@ function renderDashKaryawan(area){
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const gajiBulanIni = lapBulanIni.reduce((s,l)=>s+hitungGaji(l),0);
   const adaDataHariIni = lapHariIni.length > 0;
-
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">👤</span> Halo, ${esc(USER.nama)}</h2>
@@ -862,7 +867,7 @@ function renderDashKaryawan(area){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INPUT HARIAN (KT) — TIPS MANUAL per karyawan
+   INPUT HARIAN (KT) — TIPS MANUAL + LOG AKTIVITAS
    ═══════════════════════════════════════════════════════════════ */
 async function initInputTab(){
   await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
@@ -925,13 +930,9 @@ function renderInputForm(){
     </div>`;
   }).join("");
 
-  // Attach formatter uang ke semua input .money (tips & kasbon) + motor (angka biasa)
   document.querySelectorAll("#inputFormArea .inp-tips.money, #inputFormArea .inp-kasbon.money").forEach(attachMoneyInput);
   document.querySelectorAll("#inputFormArea .inp-motor").forEach(el=>{
-    el.addEventListener("input", ()=>{
-      // hanya izinkan digit
-      el.value = el.value.replace(/[^0-9]/g, "");
-    });
+    el.addEventListener("input", ()=>{ el.value = el.value.replace(/[^0-9]/g, ""); });
   });
 }
 
@@ -951,6 +952,7 @@ async function simpanInput(){
     const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
     const hadirList = [];
     let adaData = false;
+    let anomaliCatatan = [];
 
     for(const card of cards){
       const uid = card.dataset.uid;
@@ -964,7 +966,6 @@ async function simpanInput(){
       if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
       if(tipsManual < 0){ toast("Tips tidak boleh negatif untuk "+namaUser(uid), false); return; }
 
-      // Cek duplikat (tanggal normalized)
       const duplikat = LAPORAN_CACHE.some(l=>
         String(l.cabang_id)===String(cid) &&
         String(l.user_id)===String(uid) &&
@@ -989,7 +990,6 @@ async function simpanInput(){
       return;
     }
 
-    // Hitung total motor & tembus target (total semua yang hadir)
     const totalMotor = hadirList.reduce((s,h)=>s+h.motor, 0);
     const tembus = cekTembusTarget(totalMotor, targetCabang(cid));
 
@@ -998,7 +998,6 @@ async function simpanInput(){
     for(const h of hadirList){
       const u = getUserById(h.user_id) || {};
       const bonus = hitungBonus(u.jabatan||u.role, tembus);
-      // Simpan hanya yang punya data (minimal salah satu: motor, tips, kasbon, wifi)
       const adaDataOrang = h.motor > 0 || h.tipsManual > 0 || h.kasbon !== 0 || h.wifiOn;
       if(!adaDataOrang) continue;
 
@@ -1047,13 +1046,14 @@ async function simpanInput(){
       return;
     }
 
-    toast(`Laporan tersimpan. Total motor: ${totalMotor} ${tembus?"— TEMBUS TARGET 🏆":""}`);
-    try{
-      await catatLog("INPUT_HARIAN",
-        `Input laporan ${fmtTanggal(tglNorm)} cabang ${namaCabang(cid)} (${rows.length} orang, ${totalMotor} motor)`,
-        "HIJAU", false);
-    }catch(e){ console.warn("catatLog gagal:", e); }
+    // LOG AKTIVITAS: INPUT_HARIAN (HIJAU) — detail ringkas
+    await catatLog(
+      "INPUT_HARIAN",
+      `Cabang ${namaCabang(cid)} • Tanggal ${fmtTanggal(tglNorm)} • Total motor ${totalMotor} • ${rows.length} karyawan hadir ${tembus?"• TEMBUS TARGET":""}`,
+      "HIJAU", false
+    );
 
+    toast(`Laporan tersimpan. Total motor: ${totalMotor} ${tembus?"— TEMBUS TARGET 🏆":""}`);
     renderInputForm();
   }finally{
     SIMPAN_LOCK = false;
@@ -1076,7 +1076,6 @@ async function loadRiwayat(){
     if(res && Array.isArray(res.data)) LAPORAN_CACHE = res.data;
     else LAPORAN_CACHE = [];
   }else{
-    // OWNER/ADMIN: semua cabang, tanpa filter
     const res = await api("read", { sheet:"laporan_harian" });
     if(res && Array.isArray(res.data)) LAPORAN_CACHE = res.data;
     else LAPORAN_CACHE = [];
@@ -1143,12 +1142,12 @@ function isiFilterCabang(selectId){
     CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("");
   sel.value = cur;
 }
+
 async function editLaporan(id){
   await Promise.all([loadCabangCache(), loadUserCache(), loadLaporanCache()]);
   const lap = LAPORAN_CACHE.find(l=>String(l.id)===String(id));
   if(!lap){ toast("Data tidak ditemukan", false); return; }
 
-  // Untuk input tips & kasbon, gunakan formatter ribuan
   bukaModal("Edit Laporan", `
     <label>Tanggal</label><input type="date" id="edTanggal" value="${esc(normTanggal(lap.tanggal))}">
     <label>Motor dicuci (unit)</label><input type="text" id="edMotor" inputmode="numeric" value="${Number(lap.motor_dicuci)||0}">
@@ -1159,22 +1158,40 @@ async function editLaporan(id){
   `, async ()=>{
     const motor = parseAngka(document.getElementById("edMotor").value) || 0;
     const kasbon = parseAngka(document.getElementById("edKasbon").value) || 0;
+    const tipsBaru = parseAngka(document.getElementById("edTips").value) || 0;
+    const bonusBaru = parseAngka(document.getElementById("edBonus").value) || 0;
+    const wifiBaru = parseAngka(document.getElementById("edWifi").value) || 0;
+    const tanggalBaru = normTanggal(document.getElementById("edTanggal").value);
+
     if(motor < 0){ toast("Motor tidak boleh negatif", false); return false; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000", false); return false; }
+
+    // Susun ringkasan perubahan
+    const perubahan = [];
+    if(motor !== (Number(lap.motor_dicuci)||0)) perubahan.push(`motor ${lap.motor_dicuci||0}→${motor}`);
+    if(tipsBaru !== (Number(lap.tips)||0)) perubahan.push(`tips ${lap.tips||0}→${tipsBaru}`);
+    if(bonusBaru !== (Number(lap.bonus)||0)) perubahan.push(`bonus ${lap.bonus||0}→${bonusBaru}`);
+    if(kasbon !== (Number(lap.kasbon)||0)) perubahan.push(`kasbon ${lap.kasbon||0}→${kasbon}`);
+    if(wifiBaru !== (Number(lap.wifi)||0)) perubahan.push(`wifi ${lap.wifi||0}→${wifiBaru}`);
+    if(tanggalBaru !== normTanggal(lap.tanggal)) perubahan.push(`tanggal ${normTanggal(lap.tanggal)}→${tanggalBaru}`);
+
     const upd = {
-      id: lap.id, tanggal: normTanggal(document.getElementById("edTanggal").value),
-      motor_dicuci: motor,
-      tips: parseAngka(document.getElementById("edTips").value) || 0,
-      bonus: parseAngka(document.getElementById("edBonus").value) || 0,
-      kasbon: kasbon,
-      wifi: parseAngka(document.getElementById("edWifi").value) || 0,
+      id: lap.id, tanggal: tanggalBaru,
+      motor_dicuci: motor, tips: tipsBaru,
+      bonus: bonusBaru, kasbon: kasbon, wifi: wifiBaru,
       updated_at: new Date().toISOString()
     };
     const res = await api("update", { sheet:"laporan_harian", data: upd });
     if(res && (res.status==="ok" || res.success===true)){
       toast("Laporan diperbarui");
       const anomali = kasbon > MAX_KASBON || motor < 0;
-      catatLog("EDIT_LAPORAN", `Edit laporan id ${lap.id} (${namaUser(lap.user_id)}, ${fmtTanggal(lap.tanggal)})`, anomali?"MERAH":"KUNING", anomali);
+      // LOG AKTIVITAS: EDIT_LAPORAN
+      await catatLog(
+        "EDIT_LAPORAN",
+        `Edit laporan ${namaUser(lap.user_id)} tanggal ${fmtTanggal(tanggalBaru)}: ${perubahan.length?perubahan.join(", "):"tidak ada perubahan nilai"}`,
+        anomali ? "MERAH" : "KUNING",
+        anomali
+      );
       await loadLaporanCache(); loadRiwayat();
     }else{
       toast("Gagal update: "+((res&&res.error)||"error"), false);
@@ -1182,20 +1199,26 @@ async function editLaporan(id){
     }
   }, "Simpan Perubahan");
 
-  // Attach money input setelah modal terbuka
   setTimeout(()=>{
     document.querySelectorAll("#modalBody input.money").forEach(attachMoneyInput);
     const edMotor = document.getElementById("edMotor");
     if(edMotor) edMotor.addEventListener("input", ()=>{ edMotor.value = edMotor.value.replace(/[^0-9]/g,""); });
   }, 20);
 }
+
 async function hapusLaporan(id){
+  const lap = LAPORAN_CACHE.find(l=>String(l.id)===String(id));
   const ok = await konfirmasi("Yakin hapus laporan ini? Data tidak bisa dikembalikan.");
   if(!ok) return;
   const res = await api("delete", { sheet:"laporan_harian", id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("Laporan dihapus");
-    catatLog("HAPUS_LAPORAN", `Hapus laporan id ${id}`, "KUNING", false);
+    // LOG AKTIVITAS: HAPUS_LAPORAN (MERAH)
+    await catatLog(
+      "HAPUS_LAPORAN",
+      lap ? `Hapus laporan ${namaUser(lap.user_id)} tanggal ${fmtTanggal(lap.tanggal)} (id ${lap.id})` : `Hapus laporan id ${id}`,
+      "MERAH", false
+    );
     await loadLaporanCache(); loadRiwayat();
   }else{
     toast("Gagal hapus: "+((res&&res.error)||"error"), false);
@@ -1350,11 +1373,6 @@ async function bukaResetGaji(){
     const ids = Array.from(document.querySelectorAll(".chk-reset:checked")).map(c=>c.value);
     if(ids.length===0){ toast("Pilih minimal satu karyawan", false); return false; }
 
-    const listNama = ids.map(id=>{
-      const u = getUserById(id);
-      return (u ? u.nama : id) + " (" + id + ")";
-    }).join(", ");
-
     const ok = await konfirmasi(`Yakin reset gaji untuk ${ids.length} karyawan terpilih? Hitungan gaji mereka akan dimulai dari 0.`);
     if(!ok) return false;
 
@@ -1364,22 +1382,17 @@ async function bukaResetGaji(){
     for(const uid of ids){
       const u = getUserById(uid);
       const nama = u ? u.nama : uid;
-      const payload = {
-        timestamp: now,
-        user_id: USER ? USER.user_id : "system",
-        aksi: "RESET_GAJI",
-        detail: `Reset gaji untuk ${nama} (${uid})`,
-        status_warna: "KUNING",
-        is_anomali: false,
-        reset_user_id: uid
-      };
-      const res = await api("insert", { sheet:"log_aktivitas", data: payload });
-      if(res && (res.status==="ok" || res.success===true)) okCount++;
+      // LOG AKTIVITAS: RESET_GAJI per user (KUNING)
+      const res = await catatLog(
+        "RESET_GAJI",
+        `Reset gaji ${nama} (${uid})`,
+        "KUNING", false, { reset_user_id: uid }
+      );
+      if(res && (res.status === "ok" || res.success === true)) okCount++;
     }
 
     if(okCount === ids.length){
       toast(`Gaji ${okCount} karyawan berhasil di-reset`);
-      catatLog("RESET_GAJI_MASSAL", `Reset gaji untuk ${ids.length} karyawan: ${listNama}`, "KUNING", false);
       await loadLogCache();
       buildResetMap();
       await loadGaji();
@@ -1391,7 +1404,7 @@ async function bukaResetGaji(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MANAJEMEN
+   MANAJEMEN — dengan LOG AKTIVITAS
    ═══════════════════════════════════════════════════════════════ */
 async function loadManajemen(){
   await Promise.all([loadCabangCache(), loadUserCache()]);
@@ -1461,7 +1474,7 @@ function tambahCabang(){
     const res = await api("insert", { sheet:"cabang", data });
     if(res && (res.status==="ok" || res.success===true)){
       toast("Cabang ditambahkan");
-      catatLog("TAMBAH_CABANG", `Tambah cabang ${nama}`, "HIJAU", false);
+      await catatLog("TAMBAH_CABANG", `Tambah cabang ${nama} (target ${data.target_harian})`, "HIJAU", false);
       await loadCabangCache(); renderCabangList();
     }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Tambah");
@@ -1485,7 +1498,7 @@ async function editCabang(id){
     const res = await api("update", { sheet:"cabang", data });
     if(res && (res.status==="ok" || res.success===true)){
       toast("Cabang diperbarui");
-      catatLog("EDIT_CABANG", `Edit cabang ${data.nama}`, "KUNING", false);
+      await catatLog("EDIT_CABANG", `Edit cabang ${data.nama}`, "KUNING", false);
       await loadCabangCache(); renderCabangList();
     }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Simpan");
@@ -1497,7 +1510,7 @@ async function hapusCabang(id){
   const res = await api("delete", { sheet:"cabang", id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("Cabang dihapus");
-    catatLog("HAPUS_CABANG", `Hapus cabang ${c?c.nama:id}`, "KUNING", false);
+    await catatLog("HAPUS_CABANG", `Hapus cabang ${c?c.nama:id}`, "MERAH", false);
     await loadCabangCache(); renderCabangList();
   }else{ toast("Gagal: "+((res&&res.error)||"error"), false); }
 }
@@ -1545,7 +1558,7 @@ function tambahUser(){
     const res = await api("insert", { sheet:"users", data });
     if(res && (res.status==="ok" || res.success===true)){
       toast("User ditambahkan");
-      catatLog("TAMBAH_USER", `Tambah user ${nama} (${id}) role ${data.role}`, "HIJAU", false);
+      await catatLog("TAMBAH_USER", `Tambah user ${nama} (${id}) role ${data.role}`, "HIJAU", false);
       await loadUserCache(); renderUserList();
     }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Tambah");
@@ -1588,7 +1601,12 @@ async function editUser(userId){
     const res = await api("update", { sheet:"users", data });
     if(res && (res.status==="ok" || res.success===true)){
       toast("User diperbarui");
-      catatLog("EDIT_USER", `Edit user ${u.user_id} → ${newId} (${data.nama})`, newId!==u.user_id?"KUNING":"HIJAU", false);
+      // LOG AKTIVITAS: UBAH_ID jika ID berubah
+      if(newId !== u.user_id){
+        await catatLog("UBAH_ID", `ID ${u.user_id} → ${newId} (nama ${data.nama})`, "KUNING", false);
+      }else{
+        await catatLog("EDIT_USER", `Edit user ${newId} (${data.nama}) role ${data.role}`, "KUNING", false);
+      }
       await loadUserCache(); renderUserList();
     }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Simpan");
@@ -1603,7 +1621,7 @@ async function hapusUser(userId){
   const res = await api("delete", { sheet:"users", id: u.id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("User dihapus");
-    catatLog("HAPUS_USER", `Hapus user ${u.nama} (${u.user_id})`, "KUNING", false);
+    await catatLog("HAPUS_USER", `Hapus user ${u.nama} (${u.user_id})`, "MERAH", false);
     await loadUserCache(); renderUserList();
   }else{ toast("Gagal: "+((res&&res.error)||"error"), false); }
 }
@@ -1620,7 +1638,7 @@ async function resetPassword(userId){
     const res = await api("update", { sheet:"users", data:{ id:u.id, password:pw } });
     if(res && (res.status==="ok" || res.success===true)){
       toast("Password di-reset");
-      catatLog("RESET_PASSWORD", `Reset password user ${u.user_id}`, "KUNING", false);
+      await catatLog("RESET_PASSWORD", `Reset password user ${u.nama} (${u.user_id})`, "KUNING", false);
     }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Reset Password");
 }
@@ -1644,15 +1662,18 @@ async function loadLog(){
     String(l.user_id||"").toLowerCase().includes(fCari) ||
     String(l.reset_user_id||"").toLowerCase().includes(fCari)
   );
-  list.sort((a,b)=> String(b.timestamp).localeCompare(String(a.timestamp)));
+  // Urutkan terbaru di atas (sort by timestamp desc)
+  list.sort((a,b)=> String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
+
   const area = document.getElementById("logList");
   if(list.length===0){
     area.innerHTML = `<div class="empty"><span class="ico">📜</span>Belum ada aktivitas tercatat</div>`;
     return;
   }
-  area.innerHTML = list.slice(0,150).map(l=>{
+  area.innerHTML = list.slice(0,200).map(l=>{
     const w = String(l.status_warna||"HIJAU").toUpperCase();
     const cls = w==="MERAH"?"merah":w==="KUNING"?"kuning":"hijau";
+    const namaLog = namaUser(l.user_id) || l.user_id || "-";
     return `
       <div class="item log-item ${cls}" style="flex-direction:column;align-items:stretch">
         <div style="display:flex;justify-content:space-between;gap:8px">
@@ -1665,19 +1686,10 @@ async function loadLog(){
           </div>
         </div>
         <div class="muted" style="margin-top:6px;font-size:12px">
-          ${fmtTanggalJam(l.timestamp)} • ${esc(l.user_id||"-")} ${l.is_anomali==true||String(l.is_anomali)==="true"?"• ⚠️ ANOMALI":""}
-          ${l.reset_user_id?` • target: <b>${esc(l.reset_user_id)}</b>`:""}
+          ${fmtTanggalJam(l.timestamp)} • ${esc(namaLog)}${l.is_anomali==true||String(l.is_anomali)==="true"?" • ⚠️ ANOMALI":""}
         </div>
       </div>`;
   }).join("");
-}
-async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false){
-  const payload = {
-    timestamp: new Date().toISOString(),
-    user_id: USER ? USER.user_id : "system",
-    aksi, detail, status_warna: statusWarna, is_anomali: isAnomali
-  };
-  await api("insert", { sheet:"log_aktivitas", data: payload });
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1852,11 +1864,8 @@ function waKirim(){
   const pesan = waSusunPesan();
   const url = `https://wa.me/${WA_OWNER}?text=${encodeURIComponent(pesan)}`;
   window.open(url, "_blank");
-  try{
-    catatLog("WA_PENGADUAN",
-      `Kategori: ${document.getElementById("waKategori").value}`,
-      "HIJAU", false);
-  }catch(e){}
+  // LOG AKTIVITAS: WA_PENGADUAN (HIJAU)
+  catatLog("WA_PENGADUAN", `Kategori: ${document.getElementById("waKategori").value}`, "HIJAU", false);
   tutupModalWA();
 }
 

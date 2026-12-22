@@ -226,7 +226,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 }
 .panduan-box b{color:#3E2E00}
 
-/* Banner sudah kirim semua */
 .banner-locked{
   background:#FDECEA;border:1px solid #F5C6C3;border-radius:12px;
   padding:14px;margin-bottom:12px;color:#B71C1C;font-size:14px;line-height:1.5;
@@ -258,7 +257,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 }
 .load-more:active{background:#FFF5F5}
 
-/* Loading state ringan */
 .mini-loading{
   display:flex;align-items:center;justify-content:center;gap:10px;
   padding:24px 12px;color:var(--text2);font-size:14px;
@@ -332,6 +330,20 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .table-wrap table{min-width:600px;border-collapse:collapse;font-size:14px}
 .table-wrap th,.table-wrap td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
 
+/* Kelola Freelance */
+.fl-manage-list{display:flex;flex-direction:column;gap:8px}
+.fl-manage-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border:1px solid #f0f0f0;border-radius:10px;background:#fff;
+}
+.fl-manage-item .fl-nama{flex:1;font-weight:700;font-size:15px;word-break:break-word}
+.fl-manage-item .fl-id{font-size:11px;color:var(--text2);font-weight:400;margin-top:2px}
+.fl-manage-item .fl-hapus{
+  background:#fff;border:1px solid #F5C6C3;color:#C62828;border-radius:10px;
+  padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;min-height:36px;
+}
+.fl-manage-item .fl-hapus:active{background:#FFF5F5}
+
 button,.tabbtn,input,select,textarea{touch-action:manipulation}
 </style>
 </head>
@@ -357,8 +369,8 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
       <div class="panduan-box">
         <b>Panduan singkat:</b> Contoh pengisian: motor <b>15</b>, tips <b>20.000</b>, kasbon <b>5.000</b>.
         Gunakan titik untuk ribuan atau ketik angka polos (<b>20000</b>). Sistem otomatis membaca angka dengan benar.
-        <br>Freelance (opsional): isi manual nama + motor. Freelance <b>tidak</b> dapat bonus tembus target.
-        <br><b>Penting:</b> Laporan per karyawan per tanggal hanya bisa dikirim <b>SEKALI</b>. Jika sudah dikirim, gunakan tombol <b>Edit</b> di tab Riwayat.
+        <br>Freelance (opsional): pilih dari <b>master freelance</b> atau daftarkan nama baru. Freelance <b>tidak</b> dapat bonus tembus target.
+        <br><b>Penting:</b> Laporan per karyawan/freelance per tanggal hanya bisa dikirim <b>SEKALI</b>. Jika sudah dikirim, gunakan tombol <b>Edit</b> di tab Riwayat.
       </div>
       <div id="inputBanner"></div>
       <label>Tanggal Laporan</label>
@@ -425,6 +437,15 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
       <div id="userList"></div>
       <button class="btn" onclick="tambahUser()">➕ Tambah User</button>
     </div>
+    <div class="card">
+      <h2><span class="ico">👷</span> Kelola Freelance</h2>
+      <p class="muted" style="margin-top:0;margin-bottom:10px">
+        Master freelance berlaku <b>lintas cabang</b>. Kepala Toko memilih dari daftar ini saat input harian.
+        Nama yang dihapus dari master tidak menghapus laporan lama.
+      </p>
+      <div id="freelanceMasterList"></div>
+      <button class="btn" onclick="tambahFreelanceMaster()">➕ Tambah Freelance</button>
+    </div>
   </section>
 
   <section id="tab-log" class="tab-panel hidden">
@@ -478,8 +499,9 @@ const KARYAWAN_PER_MOTOR = 3000;
 const WIFI_PER_HARI = 1000;
 const MAX_KASBON = 20000;
 const FREELANCE_PREFIX = "FREELANCE:";
+const ROLE_FREELANCE = "FREELANCE";
 const PAGE_SIZE = 20;
-const CACHE_TTL_MS = 5 * 60 * 1000; // cache TTL 5 menit untuk cabang/users/laporan
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const WA_KATEGORI = [
   { value:"Kendala Slip Gaji",  desc:"Hitungan gaji tidak sesuai, gaji kurang, atau ada potongan yang tidak Anda kenali." },
@@ -490,27 +512,28 @@ const WA_KATEGORI = [
 ];
 
 /* ═══════════════════════════════════════════════════════════════
-   STATE GLOBAL + CACHE
+   STATE GLOBAL
    ═══════════════════════════════════════════════════════════════ */
 let USER = null;
 
-// ── CACHE UTAMA (jarang berubah)
+// Cache master data
 let CABANG_CACHE = [];
 let USER_CACHE = [];
 let CABANG_TS = 0;
 let USER_TS = 0;
+let CABANG_FETCH_PROMISE = null;
+let USER_FETCH_PROMISE = null;
 
-// ── CACHE LAPORAN (per tanggal, karena riwayat/dashboard ambil per tanggal)
-let LAPORAN_CACHE = [];          // cache laporan terakhir yang di-load (dipakai dashboard)
-let LAPORAN_TS = 0;              // timestamp load terakhir
-let LAPORAN_BY_TANGGAL = {};     // { 'YYYY-MM-DD': {data:[...], ts: ...} }
+// Cache laporan & log — FULL (tidak difilter ke backend), filter di frontend
+let LAPORAN_CACHE = [];      // array penuh dari sheet laporan_harian
+let LAPORAN_TS = 0;
+let LAPORAN_FETCH_PROMISE = null;
 
-// ── CACHE LOG (per tanggal)
-let LOG_CACHE = [];
+let LOG_CACHE = [];          // array penuh dari sheet log_aktivitas
 let LOG_TS = 0;
-let LOG_BY_TANGGAL = {};
+let LOG_FETCH_PROMISE = null;
 
-// ── State lain
+// State lain
 let RESET_MAP = {};
 let SIMPAN_LOCK = false;
 let CURRENT_TAB = "dashboard";
@@ -519,10 +542,6 @@ let RIWAYAT_ALL = [];
 let RIWAYAT_SHOWN = PAGE_SIZE;
 let LOG_ALL = [];
 let LOG_SHOWN = PAGE_SIZE;
-
-// ── Flag anti re-fetch berulang
-let CABANG_FETCH_PROMISE = null;
-let USER_FETCH_PROMISE = null;
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITAS TANGGAL
@@ -615,6 +634,7 @@ function nowFull(){
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function genId(){ return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function genLogId(){ return "G" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function genUserId(){ return "U" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
 function parseAngka(v){
   if(v === null || v === undefined) return 0;
@@ -671,6 +691,26 @@ function namaFreelance(lap){ if(!isFreelanceRow(lap)) return ""; return String(l
 function namaBarisLaporan(lap){
   if(isFreelanceRow(lap)) return "[FREELANCE] " + namaFreelance(lap);
   return namaUser(lap.user_id);
+}
+
+/* ═══ MASTER FREELANCE — dari sheet 'users' (role FREELANCE) ═══ */
+function isFreelanceUser(u){
+  return String(u && u.role || "").toUpperCase() === ROLE_FREELANCE;
+}
+function getMasterFreelanceList(onlyAktif=true){
+  return USER_CACHE.filter(u=>{
+    if(!isFreelanceUser(u)) return false;
+    if(onlyAktif && String(u.aktif).toUpperCase() === "FALSE") return false;
+    return true;
+  });
+}
+function namaDariFreelanceUser(u){
+  if(!u) return "";
+  // Nama master freelance = nama atau potong prefix dari user_id
+  if(u.nama) return String(u.nama);
+  const uid = String(u.user_id || "");
+  if(uid.startsWith(FREELANCE_PREFIX)) return uid.slice(FREELANCE_PREFIX.length);
+  return uid;
 }
 
 let toastTimer = null;
@@ -731,7 +771,7 @@ async function api(action, data={}){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   catatLog — tidak ganggu UI
+   catatLog
    ═══════════════════════════════════════════════════════════════ */
 async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false, extra={}){
   try{
@@ -749,6 +789,8 @@ async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false, extr
     if(!res || !(res.status === "ok" || res.success === true)){
       console.warn("catatLog gagal:", res && res.error);
     }
+    // Update cache log lokal (append)
+    LOG_CACHE.push(row);
     return res;
   }catch(err){ console.warn("catatLog exception:", err); }
 }
@@ -776,11 +818,12 @@ function bolehHapusLaporan(){ return isAdmin(); }
 function bolehEditLaporan(){ return isAdmin() || isKT(); }
 
 /* ═══════════════════════════════════════════════════════════════
-   CACHE LAYER — fetch sekali, pakai berkali-kali
+   CACHE LAYER — READ FULL (tidak kirim filter ke backend)
+   Filter dilakukan di frontend. Ini yang membuat data muncul
+   kembali seperti versi lama yang bekerja.
    ═══════════════════════════════════════════════════════════════ */
 function isCacheValid(ts){ return ts && (Date.now() - ts) < CACHE_TTL_MS; }
 
-// Cabang — cache 5 menit, dipakai semua tab
 async function ensureCabangCache(force=false){
   if(!force && CABANG_CACHE.length && isCacheValid(CABANG_TS)) return CABANG_CACHE;
   if(CABANG_FETCH_PROMISE) return CABANG_FETCH_PROMISE;
@@ -803,86 +846,35 @@ async function ensureUserCache(force=false){
   })();
   return USER_FETCH_PROMISE;
 }
-// Laporan untuk tanggal tertentu — cache per tanggal, filter dikirim ke backend
-async function ensureLaporanTanggal(tglISO, force=false, extraFilter={}){
-  const tgl = normTanggal(tglISO) || todayISO();
-  const entry = LAPORAN_BY_TANGGAL[tgl];
-  if(!force && entry && Array.isArray(entry.data) && isCacheValid(entry.ts)) return entry.data;
-
-  const filter = Object.assign({ tanggal: tgl }, extraFilter);
-  const r = await api("read", { sheet:"laporan_harian", filter });
-  let data = (r && Array.isArray(r.data)) ? r.data : [];
-
-  // Kalau backend tidak mendukung filter tanggal (balikin semua), filter ulang di klien
-  if(data.length > 0 && data.some(l=> normTanggal(l.tanggal) !== tgl)){
-    data = data.filter(l=> normTanggal(l.tanggal) === tgl);
-  }
-  LAPORAN_BY_TANGGAL[tgl] = { data, ts: Date.now() };
-  return data;
+// ── Laporan: READ FULL SHEET, filter di frontend ──
+async function ensureLaporanCache(force=false){
+  if(!force && LAPORAN_CACHE.length && isCacheValid(LAPORAN_TS)) return LAPORAN_CACHE;
+  if(LAPORAN_FETCH_PROMISE) return LAPORAN_FETCH_PROMISE;
+  LAPORAN_FETCH_PROMISE = (async ()=>{
+    const r = await api("read", { sheet:"laporan_harian" });
+    LAPORAN_CACHE = (r && Array.isArray(r.data)) ? r.data : [];
+    LAPORAN_TS = Date.now();
+    LAPORAN_FETCH_PROMISE = null;
+    return LAPORAN_CACHE;
+  })();
+  return LAPORAN_FETCH_PROMISE;
 }
-// Laporan bulan (dipakai untuk Gaji, dashboard bulanan)
-async function ensureLaporanBulan(bulanISO, force=false){
-  // Ambil per bulan via filter kalau didukung, fallback: ambil dari cache tanggal yang ada
-  // Cek apakah sudah punya cukup data di cache tanggal
-  const bulan = String(bulanISO || thisMonthISO()).slice(0,7);
-  const cacheKeys = Object.keys(LAPORAN_BY_TANGGAL).filter(k=> k.startsWith(bulan));
-  if(!force && cacheKeys.length > 0 && isCacheValid(Math.max(...cacheKeys.map(k=>LAPORAN_BY_TANGGAL[k].ts)))){
-    // Gabungkan semua tanggal di cache (kartu dashboard)
-    let all = [];
-    cacheKeys.forEach(k=>{ all = all.concat(LAPORAN_BY_TANGGAL[k].data); });
-    return all;
-  }
-  // Fallback: panggil read dengan filter bulan (kalau didukung)
-  const filter = { tanggal: bulan }; // atau 'bulan' — kirim keduanya
-  try{
-    const r = await api("read", { sheet:"laporan_harian", filter });
-    let data = (r && Array.isArray(r.data)) ? r.data : [];
-    // Filter klien jika backend tidak mendukung
-    if(data.length > 0){
-      data = data.filter(l=> normTanggal(l.tanggal).startsWith(bulan));
-    }
-    // Simpan ke cache per tanggal
-    const byTgl = {};
-    data.forEach(l=>{
-      const k = normTanggal(l.tanggal);
-      if(!byTgl[k]) byTgl[k] = [];
-      byTgl[k].push(l);
-    });
-    Object.keys(byTgl).forEach(k=>{
-      LAPORAN_BY_TANGGAL[k] = { data: byTgl[k], ts: Date.now() };
-    });
-    return data;
-  }catch(e){
-    console.warn("ensureLaporanBulan fallback:", e);
-    return [];
-  }
+// ── Log: READ FULL SHEET, filter di frontend ──
+async function ensureLogCache(force=false){
+  if(!force && LOG_CACHE.length && isCacheValid(LOG_TS)) return LOG_CACHE;
+  if(LOG_FETCH_PROMISE) return LOG_FETCH_PROMISE;
+  LOG_FETCH_PROMISE = (async ()=>{
+    const r = await api("read", { sheet:"log_aktivitas" });
+    LOG_CACHE = (r && Array.isArray(r.data)) ? r.data : [];
+    LOG_TS = Date.now();
+    LOG_FETCH_PROMISE = null;
+    return LOG_CACHE;
+  })();
+  return LOG_FETCH_PROMISE;
 }
-// Log per tanggal
-async function ensureLogTanggal(tglISO, force=false){
-  const tgl = normTanggal(tglISO) || todayISO();
-  const entry = LOG_BY_TANGGAL[tgl];
-  if(!force && entry && Array.isArray(entry.data) && isCacheValid(entry.ts)) return entry.data;
-  const r = await api("read", { sheet:"log_aktivitas", filter: { tanggal: tgl } });
-  let data = (r && Array.isArray(r.data)) ? r.data : [];
-  // Kalau backend tidak filter tanggal, filter klien
-  if(data.length > 0 && data.some(l=> normTanggal(l.timestamp) !== tgl)){
-    data = data.filter(l=> normTanggal(l.timestamp) === tgl);
-  }
-  LOG_BY_TANGGAL[tgl] = { data, ts: Date.now() };
-  return data;
-}
-
-// Bersihkan cache laporan untuk tanggal tertentu (setelah insert/update/delete)
-function invalidateLaporanTanggal(tglISO){
-  const tgl = normTanggal(tglISO) || todayISO();
-  delete LAPORAN_BY_TANGGAL[tgl];
-  LAPORAN_CACHE = []; LAPORAN_TS = 0;
-}
-// Bersihkan semua cache laporan
-function invalidateLaporanSemua(){
-  LAPORAN_BY_TANGGAL = {};
-  LAPORAN_CACHE = []; LAPORAN_TS = 0;
-}
+// Invalidasi cache laporan setelah insert/update/delete
+function invalidateLaporan(){ LAPORAN_CACHE = []; LAPORAN_TS = 0; }
+function invalidateLog(){ LOG_CACHE = []; LOG_TS = 0; }
 
 /* ═══════════════════════════════════════════════════════════════
    TAB MANAGEMENT
@@ -913,7 +905,6 @@ function switchTab(tabId){
   const target = document.getElementById("tab-"+tabId);
   if(target) target.classList.remove("hidden");
   document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("active", b.dataset.tab === tabId));
-  // load sesuai tab — semua menggunakan cache
   if(tabId==="dashboard") loadDashboard();
   if(tabId==="input") initInputTab();
   if(tabId==="riwayat") loadRiwayat();
@@ -942,7 +933,6 @@ function hitungGaji(lap){
   const wifi  = Number(lap.wifi)||0;
   return (motor * KARYAWAN_PER_MOTOR) + tips + bonus - kasbon - wifi;
 }
-
 function buildResetMap(){
   const map = {};
   LOG_CACHE.forEach(l=>{
@@ -961,20 +951,24 @@ function namaUser(userId){ const u = USER_CACHE.find(x=>String(x.user_id)===Stri
 function getUserById(userId){ return USER_CACHE.find(x=>String(x.user_id)===String(userId)); }
 
 /* ═══════════════════════════════════════════════════════════════
-   FILTER HARI INI — pakai data dari cache laporan (per tanggal)
+   FILTER FRONTEND (dari LAPORAN_CACHE penuh)
    ═══════════════════════════════════════════════════════════════ */
-function laporanHariIniDariCache(tglISO){
+function semuaLaporan(){ return LAPORAN_CACHE; }
+function laporanHariIni(tglISO){
   const tgt = normTanggal(tglISO) || todayISO();
-  const entry = LAPORAN_BY_TANGGAL[tgt];
-  return (entry && Array.isArray(entry.data)) ? entry.data : [];
+  return LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal) === tgt);
 }
-function laporanHariIniUserDariCache(userId, tglISO){
-  const uid = String(userId);
-  return laporanHariIniDariCache(tglISO).filter(l=> String(l.user_id) === uid);
-}
-function laporanHariIniCabangDariCache(cabangId, tglISO){
+function laporanHariIniCabang(cabangId, tglISO){
   const cid = String(cabangId);
-  return laporanHariIniDariCache(tglISO).filter(l=> String(l.cabang_id) === cid);
+  return laporanHariIni(tglISO).filter(l=> String(l.cabang_id) === cid);
+}
+function laporanHariIniUser(userId, tglISO){
+  const uid = String(userId);
+  return laporanHariIni(tglISO).filter(l=> String(l.user_id) === uid);
+}
+function laporanBulanIni(bulanISO){
+  const bln = String(bulanISO || thisMonthISO()).slice(0,7);
+  return LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal).startsWith(bln));
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -983,7 +977,8 @@ function laporanHariIniCabangDariCache(cabangId, tglISO){
 function hitungUnitCabangHarian(tanggalISO){
   const map = {};
   const tgt = normTanggal(tanggalISO);
-  laporanHariIniDariCache(tgt).forEach(l=>{
+  LAPORAN_CACHE.forEach(l=>{
+    if(normTanggal(l.tanggal) !== tgt) return;
     const cid = String(l.cabang_id);
     map[cid] = (map[cid] || 0) + (Number(l.motor_dicuci)||0);
   });
@@ -992,12 +987,11 @@ function hitungUnitCabangHarian(tanggalISO){
 function hitungUnitCabangBulanan(bulanISO){
   const map = {};
   const bln = String(bulanISO || thisMonthISO()).slice(0,7);
-  Object.keys(LAPORAN_BY_TANGGAL).forEach(k=>{
-    if(!k.startsWith(bln)) return;
-    LAPORAN_BY_TANGGAL[k].data.forEach(l=>{
-      const cid = String(l.cabang_id);
-      map[cid] = (map[cid] || 0) + (Number(l.motor_dicuci)||0);
-    });
+  LAPORAN_CACHE.forEach(l=>{
+    const t = normTanggal(l.tanggal);
+    if(!t.startsWith(bln)) return;
+    const cid = String(l.cabang_id);
+    map[cid] = (map[cid] || 0) + (Number(l.motor_dicuci)||0);
   });
   return map;
 }
@@ -1083,33 +1077,19 @@ function htmlCabangTerbaikBulanan(bulanISO){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   DASHBOARD — pakai cache, tidak re-fetch semua
+   DASHBOARD
    ═══════════════════════════════════════════════════════════════ */
 async function loadDashboard(){
   const area = document.getElementById("dashContent");
-  // Kalau semua cache tersedia, langsung render tanpa loading
-  const tgl = todayISO();
-  const bln = thisMonthISO();
-  const adaCacheHariIni = !!LAPORAN_BY_TANGGAL[tgl];
-  const adaCacheCabang = CABANG_CACHE.length > 0;
-  const adaCacheUser = USER_CACHE.length > 0;
-
-  if(!(adaCacheHariIni && adaCacheCabang && adaCacheUser)){
+  const adaCache = CABANG_CACHE.length > 0 && USER_CACHE.length > 0 && LAPORAN_CACHE.length > 0;
+  if(!adaCache){
     area.innerHTML = `<div class="card"><div class="mini-loading"><div class="spinner"></div>Memuat dashboard...</div></div>`;
   }
-
   await Promise.all([
     ensureCabangCache(),
     ensureUserCache(),
-    ensureLaporanTanggal(tgl)
+    ensureLaporanCache()
   ]);
-
-  // Pastikan data bulan ini ada untuk statistik bulanan (hanya kalau belum ada)
-  const bulanAdaCache = Object.keys(LAPORAN_BY_TANGGAL).some(k=>k.startsWith(bln));
-  if(!bulanAdaCache){
-    try{ await ensureLaporanBulan(bln); }catch(e){ console.warn("bulan load gagal", e); }
-  }
-
   if(isKT()) return renderDashKT(area);
   if(isAdmin()) return renderDashAdmin(area);
   return renderDashKaryawan(area);
@@ -1119,16 +1099,10 @@ function renderDashKT(area){
   const cid = String(USER.cabang_id || "");
   const tgl = todayISO();
   const bln = thisMonthISO();
-  const lapHariIni = laporanHariIniCabangDariCache(cid, tgl);
+  const lapHariIni = laporanHariIniCabang(cid, tgl);
+  const lapBulanIni = laporanBulanIni(bln).filter(l=> String(l.cabang_id) === cid);
   const totalHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
-  // Bulan: gabung dari cache
-  let totalBulanIni = 0;
-  Object.keys(LAPORAN_BY_TANGGAL).forEach(k=>{
-    if(!k.startsWith(bln)) return;
-    LAPORAN_BY_TANGGAL[k].data.forEach(l=>{
-      if(String(l.cabang_id) === cid) totalBulanIni += (Number(l.motor_dicuci)||0);
-    });
-  });
+  const totalBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const target = targetCabang(cid);
   const tembus = cekTembusTarget(totalHariIni, target);
   const pct = target>0 ? Math.min(100, Math.round(totalHariIni/target*100)) : 0;
@@ -1161,7 +1135,7 @@ function renderDashKT(area){
       <h2><span class="ico">📈</span> Akumulasi Bulan Ini</h2>
       <div class="stats">
         <div class="stat"><div class="label">Total Motor Bulan Ini</div><div class="val red">${totalBulanIni}</div></div>
-        <div class="stat"><div class="label">Hari Tembus Target</div><div class="val green">${hitungHariTembusDariCache(cid, bln)} hari</div></div>
+        <div class="stat"><div class="label">Hari Tembus Target</div><div class="val green">${hitungHariTembus(cid, bln)} hari</div></div>
       </div>
     </div>
     <div class="card">
@@ -1173,14 +1147,13 @@ function renderDashKT(area){
       ${htmlCabangTerbaikBulanan(bln)}
     </div>`;
 }
-function hitungHariTembusDariCache(cabangId, bulan){
+function hitungHariTembus(cabangId, bulan){
   const map = {};
-  Object.keys(LAPORAN_BY_TANGGAL).forEach(k=>{
-    if(!k.startsWith(bulan)) return;
-    LAPORAN_BY_TANGGAL[k].data.forEach(l=>{
-      if(String(l.cabang_id)!==String(cabangId)) return;
-      map[k] = (map[k]||0) + (Number(l.motor_dicuci)||0);
-    });
+  LAPORAN_CACHE.forEach(l=>{
+    if(String(l.cabang_id)!==String(cabangId)) return;
+    const t = normTanggal(l.tanggal);
+    if(!t.startsWith(bulan)) return;
+    map[t] = (map[t]||0) + (Number(l.motor_dicuci)||0);
   });
   const target = targetCabang(cabangId);
   return Object.values(map).filter(v=>v>=target).length;
@@ -1188,19 +1161,12 @@ function hitungHariTembusDariCache(cabangId, bulan){
 
 function renderDashAdmin(area){
   const tgl = todayISO(); const bln = thisMonthISO();
-  const lapHariIni = laporanHariIniDariCache(tgl);
+  const lapHariIni = laporanHariIni(tgl);
+  const lapBulanIni = laporanBulanIni(bln);
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
+  const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const motorFreelanceHariIni = lapHariIni.filter(l=>isFreelanceRow(l)).reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
-  let motorBulanIni = 0, motorFreelanceBulanIni = 0, hariAktifSet = new Set();
-  Object.keys(LAPORAN_BY_TANGGAL).forEach(k=>{
-    if(!k.startsWith(bln)) return;
-    LAPORAN_BY_TANGGAL[k].data.forEach(l=>{
-      const m = Number(l.motor_dicuci)||0;
-      motorBulanIni += m;
-      if(isFreelanceRow(l)) motorFreelanceBulanIni += m;
-      hariAktifSet.add(k);
-    });
-  });
+  const motorFreelanceBulanIni = lapBulanIni.filter(l=>isFreelanceRow(l)).reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const ownerHariIni = motorHariIni * OWNER_PER_MOTOR;
   const ownerBulanIni = motorBulanIni * OWNER_PER_MOTOR;
   const omzetHariIni = motorHariIni * HARGA_PER_MOTOR;
@@ -1224,7 +1190,7 @@ function renderDashAdmin(area){
         <div class="stat"><div class="label">Motor Bulan Ini</div><div class="val red">${motorBulanIni}</div>${motorFreelanceBulanIni>0?`<div class="muted" style="font-size:11px;margin-top:3px">termasuk ${motorFreelanceBulanIni} freelance</div>`:""}</div>
         <div class="stat"><div class="label">Omzet Kotor</div><div class="val">${rupiah(omzetBulanIni)}</div></div>
         <div class="stat"><div class="label">Pendapatan Owner</div><div class="val gold">${rupiah(ownerBulanIni)}</div></div>
-        <div class="stat"><div class="label">Hari Aktif</div><div class="val green">${hariAktifSet.size} hari</div></div>
+        <div class="stat"><div class="label">Hari Aktif</div><div class="val green">${new Set(lapBulanIni.map(l=>normTanggal(l.tanggal))).size} hari</div></div>
       </div>
     </div>
     <div class="card">
@@ -1240,18 +1206,12 @@ function renderDashAdmin(area){
 function renderDashKaryawan(area){
   const tgl = todayISO(); const bln = thisMonthISO();
   const uid = String(USER.user_id || "");
-  const lapHariIni = laporanHariIniUserDariCache(uid, tgl);
+  const lapHariIni = laporanHariIniUser(uid, tgl);
+  const lapBulanIni = laporanBulanIni(bln).filter(l=> String(l.user_id) === uid);
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const gajiHariIni = lapHariIni.reduce((s,l)=>s+hitungGaji(l),0);
-  let motorBulanIni = 0, gajiBulanIni = 0;
-  Object.keys(LAPORAN_BY_TANGGAL).forEach(k=>{
-    if(!k.startsWith(bln)) return;
-    LAPORAN_BY_TANGGAL[k].data.forEach(l=>{
-      if(String(l.user_id) !== uid) return;
-      motorBulanIni += Number(l.motor_dicuci)||0;
-      gajiBulanIni += hitungGaji(l);
-    });
-  });
+  const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
+  const gajiBulanIni = lapBulanIni.reduce((s,l)=>s+hitungGaji(l),0);
   const adaDataHariIni = lapHariIni.length > 0;
   area.innerHTML = `
     <div class="card">
@@ -1284,13 +1244,12 @@ function renderDashKaryawan(area){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INPUT HARIAN (KT) — BLOKIR KIRIM 2x + pakai cache
+   INPUT HARIAN (KT) — dengan DROPDOWN MASTER FREELANCE
    ═══════════════════════════════════════════════════════════════ */
 async function initInputTab(){
   const tglEl = document.getElementById("inpTanggal");
   if(!tglEl.value) tglEl.value = todayISO();
-  // Load cache cabang & user (kalau belum ada)
-  await Promise.all([ensureCabangCache(), ensureUserCache()]);
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache()]);
   const cid = USER.cabang_id;
   document.getElementById("inputInfo").innerHTML =
     `Cabang: <b>${esc(namaCabang(cid))}</b> • Target harian: <b>${targetCabang(cid)} motor</b><br>
@@ -1302,6 +1261,7 @@ function getUserCabangKerja(cid){
   return USER_CACHE.filter(u=>{
     if(String(u.cabang_id)!==String(cid)) return false;
     if(String(u.aktif).toUpperCase() === "FALSE") return false;
+    if(isFreelanceUser(u)) return false; // freelance tidak tampil di daftar karyawan tetap
     const r = String(u.role).toUpperCase();
     return r !== "ADMIN" && r !== "OWNER";
   });
@@ -1314,22 +1274,11 @@ async function renderInputForm(){
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const tglNorm = normTanggal(tgl);
   const karyawan = getUserCabangKerja(cid);
-
-  // Pastikan cache tanggal sudah ada — kalau belum, ambil sekali
-  if(!LAPORAN_BY_TANGGAL[tglNorm]){
-    area.innerHTML = `<div class="mini-loading"><div class="spinner"></div>Memuat data hari ini...</div>`;
-    await ensureLaporanTanggal(tglNorm);
-  }
-
-  // Data laporan untuk tanggal & cabang ini
-  const laporanTanggal = laporanHariIniCabangDariCache(cid, tglNorm);
+  const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
   const sudahInputSet = new Set(laporanTanggal.map(l=> String(l.user_id)));
-
-  // Cek apakah SEMUA karyawan tetap sudah punya laporan (untuk banner)
   const karyawanIds = karyawan.map(u=> String(u.user_id));
   const semuaKaryawanSudah = karyawan.length > 0 && karyawanIds.every(id=> sudahInputSet.has(id));
 
-  // Banner
   if(bannerEl){
     if(semuaKaryawanSudah){
       bannerEl.innerHTML = `
@@ -1344,7 +1293,6 @@ async function renderInputForm(){
     }
   }
 
-  // Render karyawan tetap
   let htmlKaryawan = "";
   if(karyawan.length===0){
     htmlKaryawan = `<div class="empty"><span class="ico">👥</span>Belum ada karyawan tetap di cabang ini</div>`;
@@ -1393,11 +1341,10 @@ async function renderInputForm(){
 
   const htmlFreelance = `
     <div class="free-section">
-      <div class="free-title">👷 Freelance (Opsional)</div>
+      <div class="free-title">👷 Freelance (Opsional, Lintas Cabang)</div>
       <p class="muted" style="margin-top:0;margin-bottom:10px">
-        Pekerja harian yang silih berganti. <b>Bonus = Rp 0</b> (tidak dapat bonus tembus target).
+        Pilih nama freelance dari <b>master</b> atau daftarkan nama baru. <b>Bonus = Rp 0</b> (tidak dapat bonus tembus target).
         Motor freelance tetap dihitung untuk total cabang & pendapatan owner.
-        <br><b>Freelance dengan nama sama di tanggal yang sama tidak bisa dobel</b> — gunakan Edit di Riwayat jika perlu koreksi.
       </p>
       <div id="freelanceList"></div>
       <button type="button" class="btn ghost" onclick="tambahFreelanceRow()" style="margin-top:4px">➕ Tambah Freelance</button>
@@ -1405,14 +1352,10 @@ async function renderInputForm(){
 
   area.innerHTML = htmlKaryawan + htmlFreelance;
   renderFreelanceList();
-
-  // Attach formatter ke input yang belum locked
   document.querySelectorAll("#inputFormArea .inp-tips.money, #inputFormArea .inp-kasbon.money").forEach(attachMoneyInput);
   document.querySelectorAll("#inputFormArea .inp-motor").forEach(el=>{
     el.addEventListener("input", ()=>{ el.value = el.value.replace(/[^0-9]/g, ""); });
   });
-
-  // Disable tombol simpan kalau semua karyawan sudah dikirim DAN tidak ada freelance baru diisi
   updateTombolSimpanState();
 }
 
@@ -1423,10 +1366,9 @@ function updateTombolSimpanState(){
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const tglNorm = normTanggal(tgl);
   const karyawan = getUserCabangKerja(cid);
-  const laporanTanggal = laporanHariIniCabangDariCache(cid, tglNorm);
+  const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
   const sudahSet = new Set(laporanTanggal.map(l=> String(l.user_id)));
   const semuaKaryawanSudah = karyawan.length > 0 && karyawan.every(u=> sudahSet.has(String(u.user_id)));
-  // Kalau semua karyawan sudah & tidak ada freelance terisi di FREE_LIST, disable
   const adaFreelanceBaru = FREE_LIST.some(f=> String(f.nama||"").trim() !== "");
   btn.disabled = semuaKaryawanSudah && !adaFreelanceBaru;
   if(btn.disabled){
@@ -1437,17 +1379,18 @@ function updateTombolSimpanState(){
 }
 
 function gotoRiwayatUntukEdit(){
-  // Set tanggal riwayat = tanggal input
   const inp = document.getElementById("filterTanggalRiwayat");
   if(inp){
     const tglInput = document.getElementById("inpTanggal").value || todayISO();
     inp.value = tglInput;
   }
   switchTab("riwayat");
-  // Paksa ambil data tanggal tsb
   setTimeout(()=>{ onChangeTanggalRiwayat(); }, 50);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   FREELANCE DI FORM INPUT — dropdown dari master + nama baru
+   ═══════════════════════════════════════════════════════════════ */
 function renderFreelanceList(){
   const wrap = document.getElementById("freelanceList");
   if(!wrap) return;
@@ -1455,11 +1398,31 @@ function renderFreelanceList(){
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const tglNorm = normTanggal(tgl);
   const cid = USER.cabang_id;
+  const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
+
+  // Master list dari USER_CACHE (role FREELANCE & aktif)
+  const masterList = getMasterFreelanceList(true);
+  const namaList = masterList.map(namaDariFreelanceUser).filter(Boolean);
+  // Tambah nama yang sudah ada di laporan tapi tidak ada di master (supaya dropdown tetap menampilkan)
+  laporanTanggal.filter(l=>isFreelanceRow(l)).forEach(l=>{
+    const nm = namaFreelance(l);
+    if(nm && !namaList.includes(nm)) namaList.push(nm);
+  });
+
   wrap.innerHTML = FREE_LIST.map((f, idx)=>{
     const namaTrim = String(f.nama||"").trim();
-    const duplikat = namaTrim && laporanHariIniCabangDariCache(cid, tglNorm).some(l=>
+    const isBaru = f.isBaru === true; // mode input manual nama baru
+    const duplikat = namaTrim && laporanTanggal.some(l=>
       String(l.user_id) === (FREELANCE_PREFIX + namaTrim)
     );
+    const lockDisabled = duplikat ? "disabled" : "";
+    const dropdownValue = isBaru ? "__NEW__" : (namaList.includes(namaTrim) ? namaTrim : "");
+    const options = [
+      `<option value="">— Pilih Freelance —</option>`,
+      ...namaList.map(n=>`<option value="${esc(n)}" ${dropdownValue===n?"selected":""}>${esc(n)}</option>`),
+      `<option value="__NEW__" ${isBaru?"selected":""}>— Daftarkan Nama Baru —</option>`
+    ].join("");
+
     return `
     <div class="free-card" data-fidx="${idx}">
       <div class="free-head">
@@ -1467,26 +1430,36 @@ function renderFreelanceList(){
         <button type="button" class="free-del" onclick="hapusFreelanceRow(${idx})">🗑️ Hapus</button>
       </div>
       ${duplikat ? `<div class="reset-badge" style="margin-bottom:6px;background:#FDECEA;color:#C62828;border-color:#F5C6C3">⚠️ Nama freelance ini sudah diinput untuk tanggal ini — tidak bisa kirim ulang. Gunakan Edit di Riwayat.</div>` : ``}
+      <label>Pilih Freelance (dari Master)</label>
+      <select class="free-select" onchange="onPilihFreelance(${idx}, this.value)" ${lockDisabled}>
+        ${options}
+      </select>
+      ${isBaru ? `
+      <label>Nama Freelance Baru <span style="color:#B71C1C">*</span></label>
+      <input type="text" class="free-nama" placeholder="contoh: Budi" value="${esc(f.nama||"")}" oninput="updateFreelanceField(${idx}, 'nama', this.value)" ${lockDisabled}>
+      <div class="muted" style="font-size:11.5px;margin-top:4px">Nama akan otomatis disimpan ke master saat laporan ini disimpan.</div>
+      ` : `
       <label>Nama Freelance</label>
-      <input type="text" class="free-nama" placeholder="contoh: Budi" value="${esc(f.nama||"")}" oninput="updateFreelanceField(${idx}, 'nama', this.value)" ${duplikat?"disabled":""}>
-      <label><input type="checkbox" class="free-hadir" ${f.hadir?"checked":""} onchange="updateFreelanceField(${idx}, 'hadir', this.checked)" ${duplikat?"disabled":""}> Hadir hari ini</label>
+      <input type="text" class="free-nama" value="${esc(f.nama||"")}" readonly style="background:#f7f7f7">
+      `}
+      <label><input type="checkbox" class="free-hadir" ${f.hadir?"checked":""} onchange="updateFreelanceField(${idx}, 'hadir', this.checked)" ${lockDisabled}> Hadir hari ini</label>
       <div class="grid3">
         <div>
           <label>Motor dicuci (unit)</label>
-          <input type="text" class="free-motor" inputmode="numeric" value="${esc(f.motor||"0")}" placeholder="contoh: 10" oninput="updateFreelanceField(${idx}, 'motor', this.value)" ${duplikat?"disabled":""}>
+          <input type="text" class="free-motor" inputmode="numeric" value="${esc(f.motor||"0")}" placeholder="contoh: 10" oninput="updateFreelanceField(${idx}, 'motor', this.value)" ${lockDisabled}>
         </div>
         <div>
           <label>Tips (Rp)</label>
-          <input type="text" class="free-tips money" inputmode="numeric" value="${esc(f.tips?fmtRibuan(f.tips):"")}" placeholder="contoh: 15.000" oninput="updateFreelanceField(${idx}, 'tips', this.value)" ${duplikat?"disabled":""}>
+          <input type="text" class="free-tips money" inputmode="numeric" value="${esc(f.tips?fmtRibuan(f.tips):"")}" placeholder="contoh: 15.000" oninput="updateFreelanceField(${idx}, 'tips', this.value)" ${lockDisabled}>
         </div>
         <div>
           <label>Kasbon (Rp) — maks 20.000</label>
-          <input type="text" class="free-kasbon money" inputmode="numeric" value="${esc(f.kasbon?fmtRibuan(f.kasbon):"")}" placeholder="contoh: 5.000" oninput="updateFreelanceField(${idx}, 'kasbon', this.value)" ${duplikat?"disabled":""}>
+          <input type="text" class="free-kasbon money" inputmode="numeric" value="${esc(f.kasbon?fmtRibuan(f.kasbon):"")}" placeholder="contoh: 5.000" oninput="updateFreelanceField(${idx}, 'kasbon', this.value)" ${lockDisabled}>
         </div>
       </div>
       <label>Bonus (tidak dapat bonus tembus target)</label>
       <div class="readonly-val">${rupiah(0)}</div>
-      <label><input type="checkbox" class="free-wifi" ${f.wifi?"checked":""} onchange="updateFreelanceField(${idx}, 'wifi', this.checked)" ${duplikat?"disabled":""}> Potong Wifi Rp1.000</label>
+      <label><input type="checkbox" class="free-wifi" ${f.wifi?"checked":""} onchange="updateFreelanceField(${idx}, 'wifi', this.checked)" ${lockDisabled}> Potong Wifi Rp1.000</label>
     </div>`;
   }).join("");
 
@@ -1496,7 +1469,28 @@ function renderFreelanceList(){
   });
   updateTombolSimpanState();
 }
-function tambahFreelanceRow(){ FREE_LIST.push({nama:"", motor:0, tips:0, kasbon:0, wifi:true, hadir:true}); renderFreelanceList(); }
+
+function onPilihFreelance(idx, val){
+  if(!FREE_LIST[idx]) return;
+  if(val === "__NEW__"){
+    FREE_LIST[idx].isBaru = true;
+    FREE_LIST[idx].nama = "";
+  }else if(val === ""){
+    FREE_LIST[idx].isBaru = false;
+    FREE_LIST[idx].nama = "";
+  }else{
+    FREE_LIST[idx].isBaru = false;
+    FREE_LIST[idx].nama = val;
+  }
+  renderFreelanceList();
+}
+
+function tambahFreelanceRow(){
+  FREE_LIST.push({
+    nama: "", isBaru: false, motor: 0, tips: 0, kasbon: 0, wifi: true, hadir: true
+  });
+  renderFreelanceList();
+}
 function hapusFreelanceRow(idx){ FREE_LIST.splice(idx, 1); renderFreelanceList(); }
 function updateFreelanceField(idx, key, val){
   if(!FREE_LIST[idx]) return;
@@ -1506,7 +1500,37 @@ function updateFreelanceField(idx, key, val){
   else if(key === "motor") FREE_LIST[idx].motor = parseAngka(val) || 0;
   else if(key === "tips") FREE_LIST[idx].tips = parseAngka(val) || 0;
   else if(key === "kasbon") FREE_LIST[idx].kasbon = parseAngka(val) || 0;
-  if(key === "nama") renderFreelanceList(); // re-check duplikat
+}
+
+/* ═══ TAMBAH FREELANCE KE MASTER (dipanggil saat simpan atau dari Manajemen) ═══ */
+async function daftarkanFreelanceKeMaster(nama){
+  try{
+    const namaTrim = String(nama||"").trim();
+    if(!namaTrim) return null;
+    // Cek duplikat di master (user_id "FREELANCE:<nama>")
+    const user_id = FREELANCE_PREFIX + namaTrim;
+    const ada = USER_CACHE.find(u=> String(u.user_id) === user_id);
+    if(ada) return ada;
+    const data = {
+      id: genUserId(),
+      user_id: user_id,
+      password: "-",
+      nama: namaTrim,
+      role: ROLE_FREELANCE,
+      cabang_id: "",
+      jabatan: ROLE_FREELANCE,
+      aktif: true
+    };
+    const res = await api("insert", { sheet:"users", data });
+    if(res && (res.status === "ok" || res.success === true)){
+      // Update cache lokal
+      USER_CACHE.push(data);
+      USER_TS = Date.now();
+      catatLog("TAMBAH_FREELANCE", `Daftarkan freelance ${namaTrim} ke master`, "HIJAU", false).catch(()=>{});
+      return data;
+    }
+  }catch(e){ console.warn("daftarkanFreelanceKeMaster error:", e); }
+  return null;
 }
 
 async function simpanInput(){
@@ -1521,9 +1545,9 @@ async function simpanInput(){
     const tgl = document.getElementById("inpTanggal").value || todayISO();
     const tglNorm = normTanggal(tgl);
 
-    // Refresh cache laporan tanggal ini (ambil data terbaru untuk cek duplikat)
-    await ensureLaporanTanggal(tglNorm, true);
-    const laporanTanggal = laporanHariIniCabangDariCache(cid, tglNorm);
+    // Refresh laporan cache (data terbaru) — full read
+    await ensureLaporanCache(true);
+    const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
 
     // ── KARYAWAN TETAP
     const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
@@ -1531,7 +1555,7 @@ async function simpanInput(){
     let adaData = false;
 
     for(const card of cards){
-      if(card.classList.contains("locked")) continue; // skip yang sudah dikirim
+      if(card.classList.contains("locked")) continue;
       const uid = card.dataset.uid;
       const hadirEl = card.querySelector(".inp-hadir");
       if(!hadirEl) continue;
@@ -1545,7 +1569,6 @@ async function simpanInput(){
       if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
       if(tipsManual < 0){ toast("Tips tidak boleh negatif untuk "+namaUser(uid), false); return; }
 
-      // Cek duplikat dari cache fresh
       const duplikat = laporanTanggal.some(l=> String(l.user_id) === String(uid));
       if(hadir && duplikat){
         toast(`Laporan ${namaUser(uid)} tanggal ${fmtTanggal(tglNorm)} sudah dikirim. Tidak bisa kirim ulang. Gunakan tombol Edit di Riwayat.`, false);
@@ -1562,6 +1585,7 @@ async function simpanInput(){
 
     // ── FREELANCE
     const freeList = [];
+    const freeBaruUntukDidaftarkan = [];
     for(let i=0; i<FREE_LIST.length; i++){
       const f = FREE_LIST[i];
       const namaTrim = String(f.nama||"").trim();
@@ -1573,7 +1597,7 @@ async function simpanInput(){
 
       const kosongSemua = !namaTrim && !hadir && motor === 0 && tips === 0 && kasbon === 0;
       if(kosongSemua) continue;
-      if(!namaTrim){ toast(`Freelance #${i+1}: Nama freelance wajib diisi.`, false); return; }
+      if(!namaTrim){ toast(`Freelance #${i+1}: Nama freelance wajib dipilih / diisi.`, false); return; }
       if(motor < 0){ toast(`Motor tidak boleh negatif untuk freelance ${namaTrim}`, false); return; }
       if(kasbon > MAX_KASBON){ toast(`Kasbon maksimal Rp20.000 untuk freelance ${namaTrim}`, false); return; }
       if(tips < 0){ toast(`Tips tidak boleh negatif untuk freelance ${namaTrim}`, false); return; }
@@ -1588,6 +1612,11 @@ async function simpanInput(){
 
       freeList.push({user_id: freeUserId, nama: namaTrim, motor, tips, kasbon, wifiOn, hadir});
       if(motor > 0 || tips > 0 || kasbon !== 0 || wifiOn) adaData = true;
+
+      // Kalau mode nama baru → daftarkan ke master
+      if(f.isBaru){
+        freeBaruUntukDidaftarkan.push(namaTrim);
+      }
     }
 
     if(hadirList.length === 0 && freeList.length === 0){
@@ -1638,7 +1667,13 @@ async function simpanInput(){
       return;
     }
 
-    // Insert baris satu per satu
+    // ── Daftarkan freelance baru ke master (kalau ada)
+    if(freeBaruUntukDidaftarkan.length > 0){
+      const namaUnik = Array.from(new Set(freeBaruUntukDidaftarkan));
+      await Promise.all(namaUnik.map(nama=> daftarkanFreelanceKeMaster(nama)));
+    }
+
+    // ── Insert baris laporan
     let okCount = 0;
     let lastError = null;
     for(const row of rows){
@@ -1652,17 +1687,11 @@ async function simpanInput(){
       return;
     }
 
-    // Update cache lokal: tambahkan baris baru ke cache tanggal ini (tanpa read ulang)
-    const cacheEntry = LAPORAN_BY_TANGGAL[tglNorm];
-    if(cacheEntry && Array.isArray(cacheEntry.data)){
-      cacheEntry.data = cacheEntry.data.concat(rows);
-      cacheEntry.ts = Date.now();
-    }else{
-      LAPORAN_BY_TANGGAL[tglNorm] = { data: rows, ts: Date.now() };
-    }
-    LAPORAN_CACHE = []; LAPORAN_TS = 0;
+    // ── Update cache lokal: tambahkan baris baru ke LAPORAN_CACHE
+    rows.forEach(r=> LAPORAN_CACHE.push(r));
+    LAPORAN_TS = Date.now();
 
-    // Catat log — jalankan parallel (tidak block UI)
+    // Catat log parallel
     Promise.all([
       catatLog("INPUT_HARIAN",
         `Cabang ${namaCabang(cid)} • Tanggal ${fmtTanggal(tglNorm)} • Total motor ${totalMotor} (${hadirList.length} karyawan tetap + ${freeList.length} freelance) ${tembus?"• TEMBUS TARGET":""}`,
@@ -1685,7 +1714,7 @@ async function simpanInput(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   RIWAYAT — pakai cache per tanggal + filter dikirim ke backend
+   RIWAYAT — filter dari LAPORAN_CACHE
    ═══════════════════════════════════════════════════════════════ */
 function setTanggalRiwayat(offset){
   const d = new Date(); d.setDate(d.getDate() - offset);
@@ -1697,7 +1726,7 @@ function setTanggalRiwayat(offset){
 function onChangeTanggalRiwayat(){
   RIWAYAT_SHOWN = PAGE_SIZE;
   updateQuickButtonsRiwayat();
-  loadRiwayat(true);
+  loadRiwayat();
 }
 function updateQuickButtonsRiwayat(){
   const inp = document.getElementById("filterTanggalRiwayat");
@@ -1709,13 +1738,12 @@ function updateQuickButtonsRiwayat(){
 }
 
 async function loadRiwayat(force=false){
-  await Promise.all([ensureCabangCache(), ensureUserCache()]);
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache(force)]);
 
   const inpTanggal = document.getElementById("filterTanggalRiwayat");
   if(!inpTanggal.value) inpTanggal.value = todayISO();
   const tglFilter = normTanggal(inpTanggal.value) || todayISO();
 
-  // Pastikan dropdown cabang siap
   isiFilterCabang("filterCabangRiwayat");
   if(isKaryawan()){
     const selCabang = document.getElementById("filterCabangRiwayat");
@@ -1730,41 +1758,23 @@ async function loadRiwayat(force=false){
 
   const fCabang = document.getElementById("filterCabangRiwayat").value;
 
-  // Ambil dari cache, atau fetch kalau belum ada
-  const area = document.getElementById("riwayatList");
-  const infoEl = document.getElementById("riwayatInfo");
-  const cacheEntry = LAPORAN_BY_TANGGAL[tglFilter];
-  const adaCache = cacheEntry && Array.isArray(cacheEntry.data);
-  if(!adaCache || force){
-    // Loading hanya di area list
-    area.innerHTML = `<div class="mini-loading"><div class="spinner"></div>Memuat laporan tanggal ${esc(fmtTanggalPanjang(tglFilter))}...</div>`;
-  }
-
-  // Filter langsung dikirim ke backend (tanggal) + filter role
-  let extra = {};
-  if(isKaryawan()) extra.user_id = USER.user_id;
-  if(isKT()) extra.cabang_id = USER.cabang_id;
-  if(fCabang && !isKT() && !isKaryawan()) extra.cabang_id = fCabang;
-
-  try{
-    await ensureLaporanTanggal(tglFilter, force, extra);
-  }catch(e){ console.warn("riwayat load error", e); }
-
-  // Terapkan filter klien (extra safety)
-  let list = laporanHariIniDariCache(tglFilter);
+  // Filter dari cache penuh
+  let list = LAPORAN_CACHE.slice();
   if(isKaryawan()) list = list.filter(l=>String(l.user_id) === String(USER.user_id));
   if(isKT()) list = list.filter(l=>String(l.cabang_id) === String(USER.cabang_id));
   if(fCabang && !isKT() && !isKaryawan()) list = list.filter(l=>String(l.cabang_id) === String(fCabang));
-
+  list = list.filter(l=> normTanggal(l.tanggal) === tglFilter);
   list.sort((a,b)=> String(b.created_at||"").localeCompare(String(a.created_at||"")));
   RIWAYAT_ALL = list;
 
   updateQuickButtonsRiwayat();
 
+  const infoEl = document.getElementById("riwayatInfo");
   const jumlah = list.length;
   infoEl.classList.remove("hidden");
   infoEl.innerHTML = `<span>Menampilkan laporan tanggal <b>${esc(fmtTanggalPanjang(tglFilter))}</b> — <b>${jumlah}</b> data</span>`;
 
+  const area = document.getElementById("riwayatList");
   if(jumlah === 0){
     area.innerHTML = `<div class="empty"><span class="ico">📭</span>Tidak ada laporan pada tanggal ini</div>`;
     return;
@@ -1813,11 +1823,7 @@ function renderRiwayatSlice(){
   area.innerHTML = html;
 }
 function loadMoreRiwayat(){ RIWAYAT_SHOWN += PAGE_SIZE; renderRiwayatSlice(); }
-function forceRefreshRiwayat(){
-  const tgl = normTanggal(document.getElementById("filterTanggalRiwayat").value) || todayISO();
-  delete LAPORAN_BY_TANGGAL[tgl];
-  loadRiwayat(true);
-}
+function forceRefreshRiwayat(){ loadRiwayat(true); }
 
 function isiFilterCabang(selectId){
   const sel = document.getElementById(selectId);
@@ -1829,16 +1835,11 @@ function isiFilterCabang(selectId){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   EDIT / HAPUS LAPORAN — update cache lokal
+   EDIT / HAPUS LAPORAN
    ═══════════════════════════════════════════════════════════════ */
 async function editLaporan(id){
-  await Promise.all([ensureCabangCache(), ensureUserCache()]);
-  // Cari laporan di cache tanggal yang ada (bisa dari dashboard/riwayat)
-  let lap = null;
-  for(const k of Object.keys(LAPORAN_BY_TANGGAL)){
-    const found = LAPORAN_BY_TANGGAL[k].data.find(l=>String(l.id)===String(id));
-    if(found){ lap = found; break; }
-  }
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache()]);
+  const lap = LAPORAN_CACHE.find(l=>String(l.id)===String(id));
   if(!lap){ toast("Data tidak ditemukan. Coba refresh Riwayat.", false); return; }
   if(!bolehEditLaporan()){ toast("Anda tidak berwenang edit laporan ini", false); return; }
   if(isKT() && String(lap.cabang_id) !== String(USER.cabang_id)){
@@ -1882,22 +1883,14 @@ async function editLaporan(id){
     if(res && (res.status==="ok" || res.success===true)){
       toast("Laporan diperbarui");
       const anomali = kasbon > MAX_KASBON || motor < 0;
-      // Update cache lokal: hapus dari cache tanggal lama, lalu invalidate (data baru akan terambil sekali lagi)
-      const tglLama = normTanggal(lap.tanggal);
-      if(LAPORAN_BY_TANGGAL[tglLama]){
-        LAPORAN_BY_TANGGAL[tglLama].data = LAPORAN_BY_TANGGAL[tglLama].data.filter(l=> String(l.id) !== String(lap.id));
-      }
-      // Invalidate tanggal baru juga (kalau beda tanggal)
-      delete LAPORAN_BY_TANGGAL[tanggalBaru];
-      LAPORAN_CACHE = []; LAPORAN_TS = 0;
-      // Log (parallel, non-block)
+      // Update cache lokal
+      const idx = LAPORAN_CACHE.findIndex(l=> String(l.id) === String(lap.id));
+      if(idx >= 0) Object.assign(LAPORAN_CACHE[idx], upd);
+      LAPORAN_TS = Date.now();
       catatLog("EDIT_LAPORAN",
         `Edit laporan ${namaBarisLaporan(lap)} tanggal ${fmtTanggal(tanggalBaru)}: ${perubahan.length?perubahan.join(", "):"tidak ada perubahan nilai"}`,
         anomali ? "MERAH" : "KUNING", anomali).catch(()=>{});
-      // Refresh tab yang perlu (riwayat berdasarkan tanggal yg sedang aktif)
-      const tglAktif = normTanggal(document.getElementById("filterTanggalRiwayat").value) || todayISO();
-      delete LAPORAN_BY_TANGGAL[tglAktif];
-      await loadRiwayat(true);
+      await loadRiwayat();
     }else{
       toast("Gagal update: "+((res&&res.error)||"error"), false);
       return false;
@@ -1915,65 +1908,41 @@ async function hapusLaporan(id){
     toast("Kepala Toko tidak diizinkan menghapus laporan. Gunakan fitur Edit.", false);
     return;
   }
-  let lap = null;
-  for(const k of Object.keys(LAPORAN_BY_TANGGAL)){
-    const found = LAPORAN_BY_TANGGAL[k].data.find(l=>String(l.id)===String(id));
-    if(found){ lap = found; break; }
-  }
+  await ensureLaporanCache();
+  const lap = LAPORAN_CACHE.find(l=>String(l.id)===String(id));
   const ok = await konfirmasi("Yakin hapus laporan ini? Data tidak bisa dikembalikan.");
   if(!ok) return;
   const res = await api("delete", { sheet:"laporan_harian", id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("Laporan dihapus");
-    // Update cache lokal: hapus baris dari cache tanggalnya
-    if(lap){
-      const tgl = normTanggal(lap.tanggal);
-      if(LAPORAN_BY_TANGGAL[tgl]){
-        LAPORAN_BY_TANGGAL[tgl].data = LAPORAN_BY_TANGGAL[tgl].data.filter(l=> String(l.id) !== String(id));
-      }
-    }
-    LAPORAN_CACHE = []; LAPORAN_TS = 0;
+    // Update cache lokal
+    const idx = LAPORAN_CACHE.findIndex(l=> String(l.id) === String(id));
+    if(idx >= 0) LAPORAN_CACHE.splice(idx, 1);
+    LAPORAN_TS = Date.now();
     catatLog("HAPUS_LAPORAN",
       lap ? `Hapus laporan ${namaBarisLaporan(lap)} tanggal ${fmtTanggal(lap.tanggal)} (id ${lap.id})` : `Hapus laporan id ${id}`,
       "MERAH", false).catch(()=>{});
-    // Refresh riwayat
-    const tglAktif = normTanggal(document.getElementById("filterTanggalRiwayat").value) || todayISO();
-    delete LAPORAN_BY_TANGGAL[tglAktif];
-    await loadRiwayat(true);
+    await loadRiwayat();
   }else{
     toast("Gagal hapus: "+((res&&res.error)||"error"), false);
   }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   GAJI — pakai cache bulan + log cache
+   GAJI — filter dari LAPORAN_CACHE + LOG_CACHE
    ═══════════════════════════════════════════════════════════════ */
 async function loadGaji(force=false){
-  await Promise.all([ensureCabangCache(), ensureUserCache()]);
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache(force), ensureLogCache(force)]);
+  buildResetMap();
   isiFilterCabang("filterCabangGaji");
   const bulanEl = document.getElementById("filterBulanGaji");
   if(!bulanEl.value) bulanEl.value = thisMonthISO();
   const fCabang = document.getElementById("filterCabangGaji").value;
   const fBulan = bulanEl.value;
 
-  const area = document.getElementById("gajiList");
-  const bulanCacheOk = Object.keys(LAPORAN_BY_TANGGAL).some(k=>k.startsWith(fBulan)) && isCacheValid(LAPORAN_TS);
-  if(!bulanCacheOk || force){
-    area.innerHTML = `<div class="mini-loading"><div class="spinner"></div>Memuat rekap gaji...</div>`;
-  }
-  // Muat laporan bulan
-  await ensureLaporanBulan(fBulan, force);
-
-  // Ambil log (reset map) — cukup dari cache log atau load sekali
-  await ensureLogTanggal(todayISO(), false); // ambil log hari ini minimal (kalau ada reset hari ini)
-  // Kumpulkan semua log untuk buildResetMap (semua tanggal di cache)
-  let allLog = [];
-  Object.keys(LOG_BY_TANGGAL).forEach(k=>{ allLog = allLog.concat(LOG_BY_TANGGAL[k].data); });
-  LOG_CACHE = allLog;
-  buildResetMap();
-
   const semuaKaryawan = USER_CACHE.filter(u=>{
     if(String(u.aktif).toUpperCase() === "FALSE") return false;
+    if(isFreelanceUser(u)) return false; // freelance tidak masuk rekap karyawan tetap
     const r = String(u.role).toUpperCase();
     return r !== "ADMIN" && r !== "OWNER";
   });
@@ -1981,15 +1950,8 @@ async function loadGaji(force=false){
     ? semuaKaryawan.filter(u=>String(u.cabang_id)===String(fCabang))
     : semuaKaryawan;
 
-  // Ambil laporan bulan dari cache
-  let laps = [];
-  Object.keys(LAPORAN_BY_TANGGAL).forEach(k=>{
-    if(!k.startsWith(fBulan)) return;
-    LAPORAN_BY_TANGGAL[k].data.forEach(l=>{
-      if(fCabang && String(l.cabang_id) !== String(fCabang)) return;
-      laps.push(l);
-    });
-  });
+  let laps = LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal).startsWith(fBulan));
+  if(fCabang) laps = laps.filter(l=>String(l.cabang_id)===String(fCabang));
 
   const map = {};
   karyawanTampil.forEach(u=>{
@@ -2042,7 +2004,7 @@ async function loadGaji(force=false){
 
   const entries = Object.values(map);
   const freeEntries = Object.values(freeMap);
-
+  const area = document.getElementById("gajiList");
   if(entries.length===0 && freeEntries.length===0){
     area.innerHTML = `<div class="empty"><span class="ico">💰</span>Tidak ada data gaji bulan ini</div>`;
     return;
@@ -2119,23 +2081,16 @@ async function loadGaji(force=false){
     }).join("");
   }
   area.innerHTML = html;
-  LAPORAN_TS = Date.now();
 }
-function forceRefreshGaji(){
-  invalidateLaporanSemua();
-  LOG_BY_TANGGAL = {}; LOG_TS = 0;
-  loadGaji(true);
-}
+function forceRefreshGaji(){ loadGaji(true); }
 
 async function bukaResetGaji(){
-  await Promise.all([ensureUserCache(), ensureLogTanggal(todayISO(), false)]);
-  let allLog = [];
-  Object.keys(LOG_BY_TANGGAL).forEach(k=>{ allLog = allLog.concat(LOG_BY_TANGGAL[k].data); });
-  LOG_CACHE = allLog;
+  await Promise.all([ensureUserCache(), ensureLogCache()]);
   buildResetMap();
   const karyawan = USER_CACHE
     .filter(u=>{
       if(String(u.aktif).toUpperCase() === "FALSE") return false;
+      if(isFreelanceUser(u)) return false;
       const r = String(u.role).toUpperCase();
       return r !== "ADMIN" && r !== "OWNER";
     })
@@ -2178,8 +2133,6 @@ async function bukaResetGaji(){
     if(ids.length===0){ toast("Pilih minimal satu karyawan", false); return false; }
     const ok = await konfirmasi(`Yakin reset gaji untuk ${ids.length} karyawan terpilih? Hitungan gaji mereka akan dimulai dari 0.`);
     if(!ok) return false;
-    const now = new Date().toISOString();
-    // Insert RESET_GAJI paralel
     const results = await Promise.all(ids.map(uid=>{
       const u = getUserById(uid);
       const nama = u ? u.nama : uid;
@@ -2188,9 +2141,7 @@ async function bukaResetGaji(){
     const okCount = results.filter(res => res && (res.status === "ok" || res.success === true)).length;
     if(okCount === ids.length){
       toast(`Gaji ${okCount} karyawan berhasil di-reset`);
-      // Invalidate cache log tanggal hari ini
-      LOG_BY_TANGGAL[todayISO()] = { data: LOG_BY_TANGGAL[todayISO()]?.data || [], ts: 0 };
-      await loadGaji(true);
+      await loadGaji();
     }else{
       toast(`Gagal reset: ${okCount}/${ids.length} berhasil`, false);
       return false;
@@ -2199,17 +2150,18 @@ async function bukaResetGaji(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MANAJEMEN — pakai cache cabang & users
+   MANAJEMEN — cabang, user, freelance master
    ═══════════════════════════════════════════════════════════════ */
 async function loadManajemen(){
   await Promise.all([ensureCabangCache(), ensureUserCache()]);
   renderCabangList();
   renderUserList();
+  renderFreelanceMasterList();
 }
 function forceRefreshManajemen(){
   ensureCabangCache(true).then(()=>{
     ensureUserCache(true).then(()=>{
-      renderCabangList(); renderUserList();
+      renderCabangList(); renderUserList(); renderFreelanceMasterList();
       toast("Data manajemen diperbarui");
     });
   });
@@ -2233,7 +2185,8 @@ function renderUserList(){
   const area = document.getElementById("userList");
   if(USER_CACHE.length===0){ area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user</div>`; return; }
   const order = {OWNER:0, ADMIN:1, KEPALA_TOKO:2, KARYAWAN:3};
-  const list = USER_CACHE.slice().sort((a,b)=>
+  // Tampilkan hanya non-freelance (freelance punya seksi sendiri)
+  const list = USER_CACHE.filter(u=> !isFreelanceUser(u)).sort((a,b)=>
     (order[String(a.role).toUpperCase()]??9) - (order[String(b.role).toUpperCase()]??9) ||
     String(a.nama).localeCompare(String(b.nama))
   );
@@ -2259,6 +2212,83 @@ function renderUserList(){
     </div>`;
   }).join("");
 }
+function renderFreelanceMasterList(){
+  const area = document.getElementById("freelanceMasterList");
+  if(!area) return;
+  const list = getMasterFreelanceList(false); // tampilkan semua (aktif & nonaktif) untuk manajemen
+  if(list.length === 0){
+    area.innerHTML = `<div class="empty"><span class="ico">👷</span>Belum ada master freelance</div>`;
+    return;
+  }
+  area.innerHTML = list.map(u=>{
+    const aktif = String(u.aktif).toUpperCase() !== "FALSE";
+    const nama = namaDariFreelanceUser(u);
+    return `
+    <div class="fl-manage-item">
+      <div style="flex:1;min-width:0">
+        <div class="fl-nama">${esc(nama)}</div>
+        <div class="fl-id">ID: ${esc(u.user_id)} ${aktif?"":'• <span style="color:#C62828">NONAKTIF</span>'}</div>
+      </div>
+      <button class="fl-hapus" onclick="hapusFreelanceMaster('${esc(u.user_id)}')">🗑️ Hapus</button>
+    </div>`;
+  }).join("");
+}
+function tambahFreelanceMaster(){
+  if(!isAdmin()){ toast("Tidak punya izin", false); return; }
+  bukaModal("Tambah Freelance ke Master", `
+    <label>Nama Freelance <span style="color:#B71C1C">*</span></label>
+    <input type="text" id="flNama" placeholder="contoh: Budi" autofocus>
+    <div class="muted" style="font-size:12px;margin-top:6px">Nama akan tampil di dropdown Kepala Toko saat input harian.</div>
+  `, async ()=>{
+    const namaTrim = document.getElementById("flNama").value.trim();
+    if(!namaTrim){ toast("Nama freelance wajib diisi", false); return false; }
+    const user_id = FREELANCE_PREFIX + namaTrim;
+    if(USER_CACHE.some(u=> String(u.user_id) === user_id)){ toast("Nama freelance sudah ada di master", false); return false; }
+    const data = {
+      id: genUserId(),
+      user_id: user_id,
+      password: "-",
+      nama: namaTrim,
+      role: ROLE_FREELANCE,
+      cabang_id: "",
+      jabatan: ROLE_FREELANCE,
+      aktif: true
+    };
+    const res = await api("insert", { sheet:"users", data });
+    if(res && (res.status === "ok" || res.success === true)){
+      toast("Freelance ditambahkan ke master");
+      USER_CACHE.push(data);
+      USER_TS = Date.now();
+      catatLog("TAMBAH_FREELANCE", `Tambah freelance ${namaTrim} ke master`, "HIJAU", false).catch(()=>{});
+      renderFreelanceMasterList();
+    }else{
+      toast("Gagal: "+((res&&res.error)||"error"), false);
+      return false;
+    }
+  }, "Tambah");
+}
+async function hapusFreelanceMaster(user_id){
+  if(!isAdmin()){ toast("Tidak punya izin", false); return; }
+  const u = USER_CACHE.find(x=> String(x.user_id) === String(user_id));
+  if(!u){ toast("Freelance tidak ditemukan", false); return; }
+  const nama = namaDariFreelanceUser(u);
+  const ok = await konfirmasi(`Hapus freelance "${nama}" dari master? Laporan lama tidak ikut terhapus.`);
+  if(!ok) return;
+  // Hapus baris dari sheet users
+  const res = await api("delete", { sheet:"users", id: u.id });
+  if(res && (res.status==="ok" || res.success===true)){
+    toast("Freelance dihapus dari master");
+    // Update cache lokal
+    const idx = USER_CACHE.findIndex(x=> String(x.id) === String(u.id));
+    if(idx >= 0) USER_CACHE.splice(idx, 1);
+    USER_TS = Date.now();
+    catatLog("HAPUS_FREELANCE", `Hapus freelance ${nama} (${user_id}) dari master`, "KUNING", false).catch(()=>{});
+    renderFreelanceMasterList();
+  }else{
+    toast("Gagal: "+((res&&res.error)||"error"), false);
+  }
+}
+
 function tambahCabang(){
   bukaModal("Tambah Cabang", `
     <label>Nama Cabang</label><input type="text" id="cNama" placeholder="Contoh: Cabang Sukamaju">
@@ -2278,7 +2308,7 @@ function tambahCabang(){
     if(res && (res.status==="ok" || res.success===true)){
       toast("Cabang ditambahkan");
       catatLog("TAMBAH_CABANG", `Tambah cabang ${nama} (target ${data.target_harian})`, "HIJAU", false).catch(()=>{});
-      await ensureCabangCache(true); // refresh cache
+      await ensureCabangCache(true);
       renderCabangList();
     }else{ toast("Gagal: "+((res&&res.error)||"error"), false); return false; }
   }, "Tambah");
@@ -2352,6 +2382,7 @@ function tambahUser(){
     const nama = document.getElementById("uNama").value.trim();
     if(!nama){ toast("Nama wajib diisi", false); return false; }
     const data = {
+      id: genUserId(),
       user_id: id, nama,
       password: document.getElementById("uPass").value || "123456",
       role: document.getElementById("uRole").value,
@@ -2447,7 +2478,7 @@ async function resetPassword(userId){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LOG AKTIVITAS — pakai cache per tanggal
+   LOG AKTIVITAS — filter dari LOG_CACHE
    ═══════════════════════════════════════════════════════════════ */
 function setTanggalLog(offset){
   const d = new Date(); d.setDate(d.getDate() - offset);
@@ -2456,7 +2487,7 @@ function setTanggalLog(offset){
   if(inp) inp.value = iso;
   LOG_SHOWN = PAGE_SIZE;
   updateQuickButtonsLog();
-  loadLog(true);
+  loadLog();
 }
 function updateQuickButtonsLog(){
   const inp = document.getElementById("filterTanggalLog");
@@ -2468,28 +2499,17 @@ function updateQuickButtonsLog(){
 }
 
 async function loadLog(force=false){
-  await ensureUserCache();
+  await Promise.all([ensureUserCache(), ensureLogCache(force)]);
   const inpTanggal = document.getElementById("filterTanggalLog");
   if(inpTanggal && !inpTanggal.value) inpTanggal.value = todayISO();
   const tglFilter = normTanggal(inpTanggal && inpTanggal.value) || todayISO();
   LOG_SHOWN = PAGE_SIZE;
 
-  const area = document.getElementById("logList");
-  const infoEl = document.getElementById("logInfo");
-  const entry = LOG_BY_TANGGAL[tglFilter];
-  const adaCache = entry && Array.isArray(entry.data);
-  if(!adaCache || force){
-    area.innerHTML = `<div class="mini-loading"><div class="spinner"></div>Memuat log...</div>`;
-  }
-
-  try{
-    await ensureLogTanggal(tglFilter, force);
-  }catch(e){ console.warn("log load error", e); }
-
   const fWarna = document.getElementById("filterLogWarna").value;
   const fCari = document.getElementById("filterLogCari").value.toLowerCase().trim();
 
-  let list = (LOG_BY_TANGGAL[tglFilter]?.data || []).slice();
+  let list = LOG_CACHE.slice();
+  list = list.filter(l=> normTanggal(l.timestamp) === tglFilter);
   if(fWarna) list = list.filter(l=>String(l.status_warna).toUpperCase()===fWarna);
   if(fCari) list = list.filter(l=>
     String(l.aksi||"").toLowerCase().includes(fCari) ||
@@ -2502,10 +2522,12 @@ async function loadLog(force=false){
 
   updateQuickButtonsLog();
 
+  const infoEl = document.getElementById("logInfo");
   const jumlah = list.length;
   infoEl.classList.remove("hidden");
   infoEl.innerHTML = `<span>Menampilkan log tanggal <b>${esc(fmtTanggalPanjang(tglFilter))}</b> — <b>${jumlah}</b> aktivitas</span>`;
 
+  const area = document.getElementById("logList");
   if(jumlah === 0){
     area.innerHTML = `<div class="empty"><span class="ico">📜</span>Belum ada aktivitas pada tanggal ini</div>`;
     return;
@@ -2542,11 +2564,7 @@ function renderLogSlice(){
   area.innerHTML = html;
 }
 function loadMoreLog(){ LOG_SHOWN += PAGE_SIZE; renderLogSlice(); }
-function forceRefreshLog(){
-  const tgl = normTanggal(document.getElementById("filterTanggalLog").value) || todayISO();
-  delete LOG_BY_TANGGAL[tgl];
-  loadLog(true);
-}
+function forceRefreshLog(){ loadLog(true); }
 
 /* ═══════════════════════════════════════════════════════════════
    MODAL WA
@@ -2721,7 +2739,6 @@ async function initApp(){
   document.getElementById("hdrSub").textContent =
     roleUpper()==="OWNER"?"Owner":roleUpper()==="ADMIN"?"Admin":
     roleUpper()==="KEPALA_TOKO"?"Kepala Toko":"Karyawan";
-  // Cache cabang & user sekali di awal — dipakai semua tab
   await Promise.all([ensureCabangCache(), ensureUserCache()]);
   document.getElementById("hdrRole").textContent =
     (USER.jabatan || USER.role || "-") + (USER.cabang_id ? " • " + namaCabang(USER.cabang_id) : "");

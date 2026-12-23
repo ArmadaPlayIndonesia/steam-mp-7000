@@ -215,6 +215,16 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 }
 .mutasi-group-title.first{margin-top:0}
 
+/* Info wifi read-only (otomatis & wajib) */
+.wifi-info{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:10px;font-size:12.5px;font-weight:700;
+  margin-top:8px;
+}
+.wifi-info.wifi-zero{background:#E8F5E9;color:#2E7D32;border:1px solid #A5D6A7}
+.wifi-info.wifi-normal{background:#FFF8E1;color:#8D6E00;border:1px solid #F3DE9B}
+.wifi-info .wifi-icon{font-size:15px}
+
 .free-section{margin-top:14px;padding-top:14px;border-top:1px dashed #e0e0e0}
 .free-section .free-title{font-size:14px;font-weight:700;color:#4527A0;margin-bottom:8px;display:flex;align-items:center;gap:6px}
 .free-card{background:#f7f4fd;border:1px solid #D1C4E9;border-radius:12px;padding:14px;margin-bottom:10px;position:relative}
@@ -400,6 +410,7 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
       <div class="panduan-box">
         <b>Panduan singkat:</b> Contoh pengisian: motor <b>15</b>, tips <b>20.000</b>, kasbon <b>5.000</b>.
         Gunakan titik untuk ribuan atau ketik angka polos (<b>20000</b>). Sistem otomatis membaca angka dengan benar.
+        <br><b>Wifi Rp 1.000 otomatis & wajib</b> untuk semua yang diinput (tidak ada checkbox). Untuk karyawan mutasi, wifi dipotong 1× di cabang tujuan.
         <br>Freelance (opsional): pilih dari <b>master freelance</b> atau daftarkan nama baru. Freelance <b>tidak</b> dapat bonus tembus target.
         <br><b>Penting:</b> Laporan per karyawan/freelance per tanggal hanya bisa dikirim <b>SEKALI</b>. Jika sudah dikirim, gunakan tombol <b>Edit</b> di tab Riwayat.
       </div>
@@ -569,15 +580,6 @@ const ROLE_FREELANCE = "FREELANCE";
 const PAGE_SIZE = 20;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-// Penanda mutasi di kolom 'hadir' → pakai field lain yang aman: kita tambah penanda teks di user_id? Tidak.
-// Aman: gunakan kolom 'detail' (kalau ada) atau buat kolom teks di 'hadir' tidak mungkin.
-// Pendekatan paling aman: SIMPAN penanda di id baris (prefix) — karena id dipakai utk track baris.
-// Kita pakai: id baris dimulai dengan "MUTASI_ASAL:" / "MUTASI_TUJUAN:" / "FREELANCE:" (tidak — id biasanya angka unik).
-// Solusi: kunci utama = id (unik). Penanda porsi disimpan di field `jenis_porsi` — tapi header sheet TIDAK berubah.
-// Maka: kita embed penanda pada `user_id` dengan format sama seperti FREELANCE (yang sudah bekerja):
-//   MUTASI_ASAL:<user_id>    → porsi cabang asal untuk user tsb
-//   MUTASI_TUJUAN:<user_id>  → porsi cabang tujuan untuk user tsb
-// Dengan begitu TIDAK perlu ubah header sheet, dan nama karyawan tetap bisa diambil dari master user.
 const MUTASI_ASAL_PREFIX = "MUTASI_ASAL:";
 const MUTASI_TUJUAN_PREFIX = "MUTASI_TUJUAN:";
 
@@ -594,7 +596,6 @@ const WA_KATEGORI = [
    ═══════════════════════════════════════════════════════════════ */
 let USER = null;
 
-// Cache master data
 let CABANG_CACHE = [];
 let USER_CACHE = [];
 let CABANG_TS = 0;
@@ -602,7 +603,6 @@ let USER_TS = 0;
 let CABANG_FETCH_PROMISE = null;
 let USER_FETCH_PROMISE = null;
 
-// Cache laporan, log, mutasi (FULL read, filter di frontend)
 let LAPORAN_CACHE = [];
 let LAPORAN_TS = 0;
 let LAPORAN_FETCH_PROMISE = null;
@@ -615,7 +615,6 @@ let MUTASI_CACHE = [];
 let MUTASI_TS = 0;
 let MUTASI_FETCH_PROMISE = null;
 
-// State lain
 let RESET_MAP = {};
 let SIMPAN_LOCK = false;
 let CURRENT_TAB = "dashboard";
@@ -773,13 +772,11 @@ function deteksiPerangkat(){
   return os + " - " + br;
 }
 
-// ── Helper baris laporan: FREELANCE & MUTASI
 function isFreelanceRow(lap){ return String(lap && lap.user_id || "").startsWith(FREELANCE_PREFIX); }
 function namaFreelance(lap){ if(!isFreelanceRow(lap)) return ""; return String(lap.user_id).slice(FREELANCE_PREFIX.length); }
 function isMutasiAsalRow(lap){ return String(lap && lap.user_id || "").startsWith(MUTASI_ASAL_PREFIX); }
 function isMutasiTujuanRow(lap){ return String(lap && lap.user_id || "").startsWith(MUTASI_TUJUAN_PREFIX); }
 function isMutasiRow(lap){ return isMutasiAsalRow(lap) || isMutasiTujuanRow(lap); }
-// Ambil user_id asli dari baris mutasi
 function userIdAsli(lap){
   const uid = String(lap && lap.user_id || "");
   if(uid.startsWith(MUTASI_ASAL_PREFIX)) return uid.slice(MUTASI_ASAL_PREFIX.length);
@@ -793,7 +790,7 @@ function namaBarisLaporan(lap){
   return namaUser(lap.user_id);
 }
 
-/* ═══ MASTER FREELANCE — dari sheet 'users' (role FREELANCE) ═══ */
+/* ═══ MASTER FREELANCE ═══ */
 function isFreelanceUser(u){
   return String(u && u.role || "").toUpperCase() === ROLE_FREELANCE;
 }
@@ -1068,23 +1065,20 @@ function namaKTByCabang(cabangId){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MUTASI — helper
+   MUTASI helper
    ═══════════════════════════════════════════════════════════════ */
 function getMutasiById(id){ return MUTASI_CACHE.find(m=> String(m.id) === String(id)); }
-// Mutasi yang AKTIF di tanggal tertentu
 function getMutasiAktifPadaTanggal(tglISO){
   const tgl = normTanggal(tglISO) || todayISO();
   return MUTASI_CACHE.filter(m=>{
     if(String(m.status||"").toUpperCase() !== "AKTIF") return false;
     const mulai = normTanggal(m.tanggal_mulai);
-    if(mulai && mulai > tgl) return false; // belum mulai
+    if(mulai && mulai > tgl) return false;
     const selesai = normTanggal(m.tanggal_selesai);
-    // jenis SEMENTARA: kalau sudah lewat tanggal_selesai → tidak dianggap aktif lagi (perlu diselesaikan)
     if(String(m.jenis||"").toUpperCase() === "SEMENTARA" && selesai && selesai < tgl) return false;
     return true;
   });
 }
-// Mutasi MENUNGGU / AKTIF untuk user_id tertentu (anti double)
 function mutasiUserAktifMenunggu(user_id){
   return MUTASI_CACHE.filter(m=>{
     if(String(m.user_id) !== String(user_id)) return false;
@@ -1092,17 +1086,14 @@ function mutasiUserAktifMenunggu(user_id){
     return st === "MENUNGGU" || st === "AKTIF";
   });
 }
-// Daftar mutasi AKTIF untuk cabang tertentu sebagai ASAL
 function getMutasiAktifAsal(cabangId, tglISO){
   const cid = String(cabangId);
   return getMutasiAktifPadaTanggal(tglISO).filter(m=> String(m.cabang_asal_id) === cid);
 }
-// Daftar mutasi AKTIF untuk cabang tertentu sebagai TUJUAN
 function getMutasiAktifTujuan(cabangId, tglISO){
   const cid = String(cabangId);
   return getMutasiAktifPadaTanggal(tglISO).filter(m=> String(m.cabang_tujuan_id) === cid);
 }
-// Mutasi SEMENTARA yang tanggal_selesai sudah lewat tapi masih AKTIF → "Perlu Diselesaikan"
 function perluDiselesaikan(m, tglISO){
   if(String(m.status||"").toUpperCase() !== "AKTIF") return false;
   if(String(m.jenis||"").toUpperCase() !== "SEMENTARA") return false;
@@ -1408,7 +1399,7 @@ function renderDashKaryawan(area){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INPUT HARIAN (KT) — dengan grup MUTASI
+   INPUT HARIAN (KT)
    ═══════════════════════════════════════════════════════════════ */
 async function initInputTab(){
   const tglEl = document.getElementById("inpTanggal");
@@ -1417,7 +1408,8 @@ async function initInputTab(){
   const cid = USER.cabang_id;
   document.getElementById("inputInfo").innerHTML =
     `Cabang: <b>${esc(namaCabang(cid))}</b> • Target harian: <b>${targetCabang(cid)} motor</b><br>
-     Karyawan tetap + <b>Kepala Toko</b> + <b>Mutasi</b> + <b>Freelance</b> — semua motor yang hadir dihitung.`;
+     Karyawan tetap + <b>Kepala Toko</b> + <b>Mutasi</b> + <b>Freelance</b> — semua motor yang hadir dihitung.
+     <br>🔒 <b>Wifi Rp 1.000 otomatis & wajib</b> untuk semua yang diinput. Karyawan mutasi: wifi dipotong 1× di cabang tujuan.`;
   FREE_LIST = [];
   await renderInputForm();
 }
@@ -1442,26 +1434,16 @@ async function renderInputForm(){
   const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
   const sudahInputSet = new Set(laporanTanggal.map(l=> String(l.user_id)));
 
-  // Mutasi AKTIF untuk cabang ini (sebagai ASAL dan TUJUAN)
   const mutasiAsalAktif = getMutasiAktifAsal(cid, tglNorm);
   const mutasiTujuanAktif = getMutasiAktifTujuan(cid, tglNorm);
 
-  // Set user_id yang sedang mutasi aktif (untuk memisahkan dari daftar normal)
   const userIdsMutasiAsal = new Set(mutasiAsalAktif.map(m=> String(m.user_id)));
   const userIdsMutasiTujuan = new Set(mutasiTujuanAktif.map(m=> String(m.user_id)));
 
-  // Pisahkan karyawan tetap (bukan mutasi) vs mutasi
   const karyawanNormal = karyawan.filter(u=> !userIdsMutasiAsal.has(String(u.user_id)));
   const karyawanMutasiAsal = mutasiAsalAktif.map(m=> getUserById(m.user_id)).filter(Boolean);
   const karyawanMutasiTujuan = mutasiTujuanAktif.map(m=> getUserById(m.user_id)).filter(Boolean);
 
-  // Banner "semua sudah dikirim" = semua karyawan normal + mutasi asal + mutasi tujuan
-  const semuaIds = [
-    ...karyawanNormal.map(u=> String(u.user_id)),
-    ...karyawanMutasiAsal.map(u=> String(u.user_id)),
-    ...karyawanMutasiTujuan.map(u=> String(u.user_id))
-  ];
-  // Cek sudah input berdasarkan prefix user_id porsi
   const sudahNormal = new Set(karyawanNormal.filter(u=> sudahInputSet.has(String(u.user_id))).map(u=> String(u.user_id)));
   const sudahMutasiAsal = new Set(mutasiAsalAktif.filter(m=> sudahInputSet.has(MUTASI_ASAL_PREFIX + String(m.user_id))).map(m=> String(m.user_id)));
   const sudahMutasiTujuan = new Set(mutasiTujuanAktif.filter(m=> sudahInputSet.has(MUTASI_TUJUAN_PREFIX + String(m.user_id))).map(m=> String(m.user_id)));
@@ -1507,7 +1489,7 @@ async function renderInputForm(){
   // Render grup mutasi tujuan
   let htmlMutasiTujuan = "";
   if(mutasiTujuanAktif.length > 0){
-    htmlMutasiTujuan = `<div class="mutasi-group-title">🔀 Mutasi — Porsi Cabang Tujuan (dari cabang lain)</div>` +
+    htmlMutasiTujuan = `<div class="mutasi-group-title">🔀 Mutasi — Porsi Cabang Tujuan (WAJIB)</div>` +
       karyawanMutasiTujuan.map(u=>{
         const sudah = sudahMutasiTujuan.has(String(u.user_id));
         return renderEmpCard(u, sudah, 'MUTASI_TUJUAN');
@@ -1534,13 +1516,29 @@ async function renderInputForm(){
   updateTombolSimpanState();
 }
 
-// Render card karyawan (dipakai untuk normal & mutasi)
+// Render card karyawan — TANPA checkbox wifi (read-only info)
 function renderEmpCard(u, sudah, jenisPorsi){
   const isKTUser = isKTJabatan(u);
   const roleLabel = isKTUser ? "KEPALA TOKO" : (u.jabatan || u.role || "Karyawan");
   const mutasiCls = jenisPorsi !== 'NORMAL' ? ' mutasi-card' : '';
-  const jenisAttr = jenisPorsi; // NORMAL | MUTASI_ASAL | MUTASI_TUJUAN
+  const jenisAttr = jenisPorsi;
   const dataUid = String(u.user_id);
+
+  // Info wifi read-only sesuai jenis porsi
+  let infoWifi = '';
+  if(jenisPorsi === 'MUTASI_ASAL'){
+    infoWifi = `<div class="wifi-info wifi-zero"><span class="wifi-icon">🔒</span> Wifi: Rp 0 — sudah dipotong di cabang tujuan</div>`;
+  }else if(jenisPorsi === 'MUTASI_TUJUAN'){
+    infoWifi = `<div class="wifi-info wifi-normal"><span class="wifi-icon">🔒</span> Wifi: Rp 1.000 (wajib, otomatis)</div>`;
+  }else{
+    infoWifi = `<div class="wifi-info wifi-normal"><span class="wifi-icon">🔒</span> Wifi: Rp 1.000 (wajib, otomatis)</div>`;
+  }
+
+  // Label WAJIB untuk mutasi tujuan
+  const wajibLabel = jenisPorsi === 'MUTASI_TUJUAN'
+    ? `<span class="badge mutasi" style="font-size:10px;padding:2px 7px;margin-bottom:6px">WAJIB — Mutasi dari ${esc(namaCabang(mutasiAsalUntukUser(u.user_id)))}</span>`
+    : '';
+
   if(sudah){
     return `
     <div class="emp-card locked${mutasiCls}" data-uid="${esc(dataUid)}" data-kt="${isKTUser?1:0}" data-jenis="${jenisAttr}">
@@ -1548,6 +1546,7 @@ function renderEmpCard(u, sudah, jenisPorsi){
         <div class="emp-name">${esc(u.nama)}</div>
         <div class="emp-role">${esc(roleLabel)}</div>
       </div>
+      ${wajibLabel}
       <div class="reset-badge" style="display:inline-block;margin-bottom:6px">✓ Sudah dikirim untuk tanggal ini${jenisPorsi!=='NORMAL'?' ('+jenisPorsi.replace('_',' ')+')':''}</div>
       <p class="muted" style="margin:6px 0 0">Laporan ${esc(u.nama)} tanggal ini sudah dikirim. Tidak bisa kirim ulang. Gunakan tombol Edit di tab Riwayat untuk mengubah.</p>
       <button type="button" class="btn ghost small" onclick="gotoRiwayatUntukEdit()" style="margin-top:10px;min-height:40px;padding:8px 14px;font-size:13px">📅 Ke Riwayat untuk Edit</button>
@@ -1559,6 +1558,7 @@ function renderEmpCard(u, sudah, jenisPorsi){
       <div class="emp-name">${esc(u.nama)}</div>
       <div class="emp-role">${esc(roleLabel)}</div>
     </div>
+    ${wajibLabel}
     <label><input type="checkbox" class="inp-hadir" checked> Hadir hari ini</label>
     <div class="grid3">
       <div>
@@ -1574,8 +1574,14 @@ function renderEmpCard(u, sudah, jenisPorsi){
         <input type="text" class="inp-kasbon money" inputmode="numeric" value="" placeholder="contoh: 5.000">
       </div>
     </div>
-    <label><input type="checkbox" class="inp-wifi" checked> Potong Wifi Rp1.000</label>
+    ${infoWifi}
   </div>`;
+}
+
+// Helper: cari cabang asal mutasi aktif untuk user
+function mutasiAsalUntukUser(user_id){
+  const m = getMutasiAktifPadaTanggal(todayISO()).find(x=> String(x.user_id) === String(user_id));
+  return m ? m.cabang_asal_id : "";
 }
 
 function updateTombolSimpanState(){
@@ -1683,7 +1689,7 @@ function renderFreelanceList(){
       </div>
       <label>Bonus (tidak dapat bonus tembus target)</label>
       <div class="readonly-val">${rupiah(0)}</div>
-      <label><input type="checkbox" class="free-wifi" ${f.wifi?"checked":""} onchange="updateFreelanceField(${idx}, 'wifi', this.checked)" ${lockDisabled}> Potong Wifi Rp1.000</label>
+      <div class="wifi-info wifi-normal"><span class="wifi-icon">🔒</span> Wifi: Rp 1.000 (wajib, otomatis)</div>
     </div>`;
   }).join("");
 
@@ -1753,7 +1759,7 @@ async function daftarkanFreelanceKeMaster(nama){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   SIMPAN INPUT HARIAN — normal + mutasi + freelance
+   SIMPAN INPUT HARIAN
    ═══════════════════════════════════════════════════════════════ */
 async function simpanInput(){
   if(SIMPAN_LOCK){ toast("Sedang menyimpan, mohon tunggu...", false); return; }
@@ -1769,7 +1775,6 @@ async function simpanInput(){
     await ensureLaporanCache(true);
     const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
 
-    // ── KARYAWAN (normal + mutasi)
     const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
     const hadirList = [];
     let adaData = false;
@@ -1784,13 +1789,11 @@ async function simpanInput(){
       const motor = parseAngka(card.querySelector(".inp-motor").value) || 0;
       const tipsManual = parseAngka(card.querySelector(".inp-tips").value) || 0;
       const kasbon = parseAngka(card.querySelector(".inp-kasbon").value) || 0;
-      const wifiOn = card.querySelector(".inp-wifi").checked;
 
       if(motor < 0){ toast("Motor tidak boleh negatif untuk "+namaUser(uid), false); return; }
       if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
       if(tipsManual < 0){ toast("Tips tidak boleh negatif untuk "+namaUser(uid), false); return; }
 
-      // Prefix user_id sesuai jenis porsi
       let user_id_untuk_row = String(uid);
       if(jenis === 'MUTASI_ASAL') user_id_untuk_row = MUTASI_ASAL_PREFIX + String(uid);
       else if(jenis === 'MUTASI_TUJUAN') user_id_untuk_row = MUTASI_TUJUAN_PREFIX + String(uid);
@@ -1804,12 +1807,12 @@ async function simpanInput(){
       if(hadir){
         const u = getUserById(uid);
         const isKT = isKTJabatan(u || {});
-        hadirList.push({user_id_untuk_row, uid_asli: String(uid), motor, tipsManual, kasbon, wifiOn, isKT, jenis});
-        if(motor > 0 || tipsManual > 0 || kasbon !== 0 || wifiOn) adaData = true;
+        hadirList.push({user_id_untuk_row, uid_asli: String(uid), motor, tipsManual, kasbon, isKT, jenis});
+        if(motor > 0 || tipsManual > 0 || kasbon !== 0) adaData = true;
       }
     }
 
-    // ── FREELANCE
+    // FREELANCE
     const freeList = [];
     const freeBaruUntukDidaftarkan = [];
     for(let i=0; i<FREE_LIST.length; i++){
@@ -1819,7 +1822,6 @@ async function simpanInput(){
       const motor = Number(f.motor)||0;
       const tips = Number(f.tips)||0;
       const kasbon = Number(f.kasbon)||0;
-      const wifiOn = !!f.wifi;
 
       const kosongSemua = !namaTrim && !hadir && motor === 0 && tips === 0 && kasbon === 0;
       if(kosongSemua) continue;
@@ -1836,8 +1838,8 @@ async function simpanInput(){
         return;
       }
 
-      freeList.push({user_id: freeUserId, nama: namaTrim, motor, tips, kasbon, wifiOn, hadir});
-      if(motor > 0 || tips > 0 || kasbon !== 0 || wifiOn) adaData = true;
+      freeList.push({user_id: freeUserId, nama: namaTrim, motor, tips, kasbon, hadir});
+      if(motor > 0 || tips > 0 || kasbon !== 0) adaData = true;
 
       if(f.isBaru){
         freeBaruUntukDidaftarkan.push(namaTrim);
@@ -1853,7 +1855,6 @@ async function simpanInput(){
       return;
     }
 
-    // Total motor cabang = semua baris cabang ini hari itu (normal + mutasi asal + mutasi tujuan + freelance)
     const totalMotor = hadirList.reduce((s,h)=>s+h.motor, 0)
                       + freeList.reduce((s,f)=>s+f.motor, 0);
     const tembus = cekTembusTarget(totalMotor, targetCabang(cid));
@@ -1862,27 +1863,29 @@ async function simpanInput(){
 
     for(const h of hadirList){
       const u = getUserById(h.uid_asli) || {};
-      // Bonus: karyawan mutasi (MUTASI_TUJUAN) ikut cabang baru → bonus sesuai target cabang ini
-      // Mutasi ASAL → TIDAK dapat bonus dari cabang asal
       let bonus = 0;
       if(h.jenis === 'NORMAL'){
         bonus = hitungBonus(u.jabatan||u.role, tembus);
       }else if(h.jenis === 'MUTASI_TUJUAN'){
-        // Mutasi tujuan ikut bonus cabang baru
         bonus = hitungBonus(u.jabatan||u.role, tembus);
       }else if(h.jenis === 'MUTASI_ASAL'){
-        // Mutasi asal TIDAK dapat bonus dari cabang asal
-        bonus = 0;
+        bonus = 0; // Mutasi asal tidak dapat bonus dari cabang asal
       }
-      const adaDataOrang = h.motor > 0 || h.tipsManual > 0 || h.kasbon !== 0 || h.wifiOn;
+      const adaDataOrang = h.motor > 0 || h.tipsManual > 0 || h.kasbon !== 0;
       if(!adaDataOrang) continue;
+
+      // ═══ WIFI: otomatis 1000, kecuali porsi MUTASI_ASAL = 0 ═══
+      // Untuk porsi MUTASI_ASAL → wifi = 0 (sudah dipotong di cabang tujuan)
+      // Untuk porsi lain (NORMAL, MUTASI_TUJUAN) → wifi = 1000 (wajib, tanpa checkbox)
+      const wifiValue = (h.jenis === 'MUTASI_ASAL') ? 0 : Number(WIFI_PER_HARI);
+
       rows.push({
         id: genId(), tanggal: tglNorm, cabang_id: cid, user_id: h.user_id_untuk_row,
         motor_dicuci: Number(h.motor),
         tips: Number(h.tipsManual),
         bonus: Number(bonus),
         kasbon: Number(h.kasbon),
-        wifi: h.wifiOn ? Number(WIFI_PER_HARI) : 0,
+        wifi: wifiValue,
         hadir: true, tembus_target: tembus,
         created_at: now, updated_at: now
       });
@@ -1894,7 +1897,7 @@ async function simpanInput(){
         tips: Number(f.tips),
         bonus: 0,
         kasbon: Number(f.kasbon),
-        wifi: f.wifiOn ? Number(WIFI_PER_HARI) : 0,
+        wifi: Number(WIFI_PER_HARI), // freelance tetap kena wifi 1000
         hadir: true, tembus_target: tembus,
         created_at: now, updated_at: now
       });
@@ -1993,7 +1996,6 @@ async function loadRiwayat(force=false){
 
   let list = LAPORAN_CACHE.slice();
   if(isKaryawan()){
-    // Karyawan: lihat semua baris yang user_id-nya dia (termasuk MUTASI_ASAL/TUJUAN prefix)
     list = list.filter(l=>{
       if(String(l.user_id) === String(USER.user_id)) return true;
       if(isMutasiRow(l) && String(userIdAsli(l)) === String(USER.user_id)) return true;
@@ -2054,7 +2056,7 @@ function renderRiwayatSlice(){
         <div class="recap-line"><span>Tips</span><b>${rupiah(l.tips)}</b></div>
         <div class="recap-line"><span>Bonus</span><b>${rupiah(l.bonus)} ${!free && !mutAsal && (l.tembus_target==true||String(l.tembus_target)==="true")?'<span class="badge gold" style="font-size:10px;padding:2px 7px">TEMBUS</span>':""}${free?'<span class="badge gray" style="font-size:10px;padding:2px 7px;margin-left:4px">Rp 0</span>':""}${mutAsal?'<span class="badge gray" style="font-size:10px;padding:2px 7px;margin-left:4px">Rp 0</span>':""}</b></div>
         <div class="recap-line"><span>Kasbon</span><b>${rupiah(l.kasbon)}</b></div>
-        <div class="recap-line"><span>Wifi</span><b>${rupiah(l.wifi)}</b></div>
+        <div class="recap-line"><span>Wifi</span><b>${rupiah(l.wifi)} ${mutAsal?'<span class="badge gray" style="font-size:10px;padding:2px 7px;margin-left:4px">di cabang tujuan</span>':""}</b></div>
       </div>
       ${aksi}
     </div>`;
@@ -2095,6 +2097,14 @@ async function editLaporan(id){
   const namaLabel = free ? namaFreelance(lap) : namaUser(uidAsli);
   const jenisLabel = free ? 'Freelance' : mutAsal ? 'Mutasi Asal' : mutTujuan ? 'Mutasi Tujuan' : '';
 
+  // Info wifi di modal edit
+  let infoWifi = '';
+  if(mutAsal){
+    infoWifi = `<div class="wifi-info wifi-zero" style="margin-top:10px"><span class="wifi-icon">🔒</span> Wifi: Rp 0 — sudah dipotong di cabang tujuan (tidak bisa diubah)</div>`;
+  }else{
+    infoWifi = `<div class="wifi-info wifi-normal" style="margin-top:10px"><span class="wifi-icon">🔒</span> Wifi: Rp 1.000 (wajib, otomatis — tidak bisa diubah)</div>`;
+  }
+
   bukaModal(jenisLabel ? `Edit Laporan ${jenisLabel} — ${namaLabel}` : "Edit Laporan", `
     <label>Tanggal</label><input type="date" id="edTanggal" value="${esc(normTanggal(lap.tanggal))}">
     <label>Motor dicuci (unit)</label><input type="text" id="edMotor" inputmode="numeric" value="${Number(lap.motor_dicuci)||0}">
@@ -2105,23 +2115,26 @@ async function editLaporan(id){
       `<label>Bonus (Rp)</label><input type="text" id="edBonus" class="money" inputmode="numeric" value="${fmtRibuan(Number(lap.bonus)||0)}">`
     }
     <label>Kasbon (Rp) — maks 20.000</label><input type="text" id="edKasbon" class="money" inputmode="numeric" value="${fmtRibuan(Number(lap.kasbon)||0)}" placeholder="contoh: 5.000">
-    <label>Wifi (Rp)</label><input type="text" id="edWifi" class="money" inputmode="numeric" value="${fmtRibuan(Number(lap.wifi)||0)}">
+    ${infoWifi}
   `, async ()=>{
     const motor = parseAngka(document.getElementById("edMotor").value) || 0;
     const kasbon = parseAngka(document.getElementById("edKasbon").value) || 0;
     const tipsBaru = parseAngka(document.getElementById("edTips").value) || 0;
     const bonusBaru = (free || mutAsal) ? 0 : (parseAngka(document.getElementById("edBonus").value) || 0);
-    const wifiBaru = parseAngka(document.getElementById("edWifi").value) || 0;
     const tanggalBaru = normTanggal(document.getElementById("edTanggal").value);
     if(motor < 0){ toast("Motor tidak boleh negatif", false); return false; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000", false); return false; }
+
+    // Wifi diupdate otomatis: MUTASI_ASAL = 0, lainnya = 1000
+    const wifiBaru = mutAsal ? 0 : Number(WIFI_PER_HARI);
+
     const perubahan = [];
     if(motor !== (Number(lap.motor_dicuci)||0)) perubahan.push(`motor ${lap.motor_dicuci||0}→${motor}`);
     if(tipsBaru !== (Number(lap.tips)||0)) perubahan.push(`tips ${lap.tips||0}→${tipsBaru}`);
     if(!(free || mutAsal) && bonusBaru !== (Number(lap.bonus)||0)) perubahan.push(`bonus ${lap.bonus||0}→${bonusBaru}`);
     if(kasbon !== (Number(lap.kasbon)||0)) perubahan.push(`kasbon ${lap.kasbon||0}→${kasbon}`);
-    if(wifiBaru !== (Number(lap.wifi)||0)) perubahan.push(`wifi ${lap.wifi||0}→${wifiBaru}`);
     if(tanggalBaru !== normTanggal(lap.tanggal)) perubahan.push(`tanggal ${normTanggal(lap.tanggal)}→${tanggalBaru}`);
+
     const upd = {
       id: lap.id, tanggal: tanggalBaru,
       motor_dicuci: motor, tips: tipsBaru,
@@ -2421,7 +2434,6 @@ function updateQuickButtonsMutasi(){
 async function loadMutasi(force=false){
   await Promise.all([ensureCabangCache(), ensureUserCache(), ensureMutasiCache(force)]);
 
-  // Sembunyikan tombol Ajukan Mutasi untuk KARYAWAN (tidak muncul di tabs)
   const btnAjukan = document.getElementById("btnAjukanMutasi");
   if(btnAjukan) btnAjukan.style.display = bolehKelolaMutasi() ? '' : 'none';
 
@@ -2433,13 +2445,8 @@ async function loadMutasi(force=false){
   const area = document.getElementById("mutasiList");
   const infoEl = document.getElementById("mutasiInfo");
 
-  // Filter dari cache
   let list = MUTASI_CACHE.slice();
 
-  // Filter role:
-  // - KT: lihat mutasi di mana cabangnya adalah asal atau tujuan
-  // - ADMIN/OWNER: lihat semua
-  // - KARYAWAN: lihat mutasi miliknya (read-only)
   if(isKT()){
     const cid = String(USER.cabang_id);
     list = list.filter(m=> String(m.cabang_asal_id) === cid || String(m.cabang_tujuan_id) === cid);
@@ -2448,7 +2455,6 @@ async function loadMutasi(force=false){
     list = list.filter(m=> String(m.user_id) === String(USER.user_id));
   }
 
-  // Filter bulan pengajuan (tanggal_ajuan / created_at)
   if(fBulan){
     list = list.filter(m=>{
       const t = normTanggal(m.tanggal_ajuan || m.created_at);
@@ -2459,7 +2465,6 @@ async function loadMutasi(force=false){
     list = list.filter(m=> String(m.status||"").toUpperCase() === fStatus.toUpperCase());
   }
 
-  // Sort: MENUNGGU/AKTIF dulu, lalu tanggal terbaru
   const statusOrder = { MENUNGGU: 0, AKTIF: 1, SELESAI: 2, BATAL: 3 };
   list.sort((a,b)=>{
     const sa = statusOrder[String(a.status||"").toUpperCase()] ?? 9;
@@ -2489,7 +2494,7 @@ function renderMutasiList(list){
     html += `<button class="load-more" onclick="loadMoreMutasi()">Muat Lebih Banyak (${sisa} lagi)</button>`;
   }
   area.innerHTML = html;
-  window._MUTASI_CURRENT_LIST = list; // untuk load more
+  window._MUTASI_CURRENT_LIST = list;
 }
 function loadMoreMutasi(){
   MUTASI_SHOWN += PAGE_SIZE;
@@ -2511,7 +2516,6 @@ function renderMutasiItem(m){
   const statusCls = 'status-' + status.toLowerCase();
   const statusBadgeColor = status === "MENUNGGU" ? "yellow" : status === "AKTIF" ? "mutasi" : status === "SELESAI" ? "green" : "red";
 
-  // Tombol aksi berdasarkan role & status
   const isKTAsal = isKT() && String(m.cabang_asal_id) === String(USER.cabang_id);
   const isKTTujuan = isKT() && String(m.cabang_tujuan_id) === String(USER.cabang_id);
   const isAdminOrOwner = isAdmin();
@@ -2560,13 +2564,10 @@ async function bukaFormAjukanMutasi(){
   if(!bolehKelolaMutasi()){ toast("Hanya Kepala Toko / Admin / Owner yang bisa mengajukan mutasi", false); return; }
   await Promise.all([ensureCabangCache(), ensureUserCache(), ensureMutasiCache()]);
 
-  // Tentukan cabang asal: untuk KT = cabangnya sendiri; untuk Admin/Owner = pilih
   const isAdminRole = isAdmin();
   const cabangAsalDefault = isKT() ? String(USER.cabang_id) : "";
 
-  // Daftar cabang (untuk dropdown asal kalau admin)
   const optCabangAsal = CABANG_CACHE.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===cabangAsalDefault?"selected":""}>${esc(c.nama)}</option>`).join("");
-  // Daftar cabang tujuan = semua cabang aktif
   const optCabangTujuan = CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("");
 
   bukaModal("Ajukan Mutasi Karyawan", `
@@ -2614,7 +2615,6 @@ async function bukaFormAjukanMutasi(){
     if(jenis === "SEMENTARA" && !tanggalSelesai){ toast("Tanggal selesai wajib untuk SEMENTARA", false); return false; }
     if(tanggalSelesai && normTanggal(tanggalSelesai) < normTanggal(tanggalMulai)){ toast("Tanggal selesai harus >= tanggal mulai", false); return false; }
 
-    // Anti double: user tidak boleh punya 2 mutasi MENUNGGU/AKTIF
     const ada = mutasiUserAktifMenunggu(user_id);
     if(ada.length > 0){
       toast(`Karyawan ini masih punya mutasi ${String(ada[0].status).toUpperCase()} (id ${ada[0].id}). Selesaikan/batalkan dulu.`, false);
@@ -2653,7 +2653,6 @@ async function bukaFormAjukanMutasi(){
     }
   }, "Ajukan");
 
-  // Populate dropdown karyawan
   setTimeout(()=>{ renderKaryawanUntukMutasi(); }, 20);
 }
 
@@ -2665,14 +2664,12 @@ function renderKaryawanUntukMutasi(){
     ? (document.getElementById("mutCabangAsal")?.value || "")
     : String(USER.cabang_id);
   if(!cabangAsal){ sel.innerHTML = `<option value="">— Pilih Cabang Asal dulu —</option>`; return; }
-  // Karyawan di cabang asal, bukan ADMIN/OWNER/FREELANCE
   const list = USER_CACHE.filter(u=>{
     if(String(u.cabang_id) !== String(cabangAsal)) return false;
     if(String(u.aktif).toUpperCase() === "FALSE") return false;
     if(isFreelanceUser(u)) return false;
     const r = String(u.role).toUpperCase();
     if(r === "ADMIN" || r === "OWNER") return false;
-    // Kalau sudah punya mutasi MENUNGGU/AKTIF → jangan tampil
     if(mutasiUserAktifMenunggu(u.user_id).length > 0) return false;
     return true;
   });
@@ -2707,13 +2704,12 @@ function onJenisMutasiChange(){
   }
 }
 
-/* ═══ AKSI: TERIMA / SELESAIKAN / BATALKAN MUTASI ═══ */
+/* ═══ AKSI MUTASI ═══ */
 async function terimaMutasi(id){
   await Promise.all([ensureMutasiCache(true), ensureUserCache(), ensureCabangCache()]);
   const m = getMutasiById(id);
   if(!m){ toast("Mutasi tidak ditemukan", false); return; }
   if(String(m.status||"").toUpperCase() !== "MENUNGGU"){ toast("Status mutasi bukan MENUNGGU", false); return; }
-  // Hanya KT tujuan / Admin / Owner
   const boleh = isAdmin() || (isKT() && String(m.cabang_tujuan_id) === String(USER.cabang_id));
   if(!boleh){ toast("Hanya KT tujuan / Admin / Owner yang bisa menerima mutasi", false); return; }
 
@@ -2721,12 +2717,7 @@ async function terimaMutasi(id){
   if(!ok) return;
 
   const now = new Date().toISOString();
-  const upd = {
-    id: m.id,
-    status: "AKTIF",
-    diterima_oleh: USER.user_id,
-    updated_at: now
-  };
+  const upd = { id: m.id, status: "AKTIF", diterima_oleh: USER.user_id, updated_at: now };
   const res = await api("update", { sheet:"mutasi", data: upd });
   if(res && (res.status === "ok" || res.success === true)){
     toast("Mutasi diterima, status AKTIF");
@@ -2747,7 +2738,6 @@ async function selesaikanMutasi(id){
   const m = getMutasiById(id);
   if(!m){ toast("Mutasi tidak ditemukan", false); return; }
   if(String(m.status||"").toUpperCase() !== "AKTIF"){ toast("Status mutasi bukan AKTIF", false); return; }
-  // Hanya KT asal / Admin / Owner
   const boleh = isAdmin() || (isKT() && String(m.cabang_asal_id) === String(USER.cabang_id));
   if(!boleh){ toast("Hanya KT asal / Admin / Owner yang bisa menyelesaikan mutasi", false); return; }
 
@@ -2760,21 +2750,14 @@ async function selesaikanMutasi(id){
 
   const now = new Date().toISOString();
 
-  // Jika MENETAP → update users.cabang_id ke cabang_tujuan_id
   if(isMenetap){
     const u = getUserById(m.user_id);
     if(u){
       const resUser = await api("update", { sheet:"users", data: {
-        id: u.id,
-        user_id: u.user_id,
-        nama: u.nama,
-        role: u.role,
-        jabatan: u.jabatan,
-        cabang_id: m.cabang_tujuan_id,
-        aktif: u.aktif
+        id: u.id, user_id: u.user_id, nama: u.nama, role: u.role,
+        jabatan: u.jabatan, cabang_id: m.cabang_tujuan_id, aktif: u.aktif
       }});
       if(resUser && (resUser.status === "ok" || resUser.success === true)){
-        // Update cache user
         const idxU = USER_CACHE.findIndex(x=> String(x.user_id) === String(u.user_id));
         if(idxU >= 0) USER_CACHE[idxU].cabang_id = m.cabang_tujuan_id;
         USER_TS = Date.now();
@@ -2785,11 +2768,7 @@ async function selesaikanMutasi(id){
     }
   }
 
-  const upd = {
-    id: m.id,
-    status: "SELESAI",
-    updated_at: now
-  };
+  const upd = { id: m.id, status: "SELESAI", updated_at: now };
   const res = await api("update", { sheet:"mutasi", data: upd });
   if(res && (res.status === "ok" || res.success === true)){
     toast(isMenetap ? "Mutasi MENETAP selesai — karyawan pindah permanen" : "Mutasi SEMENTARA selesai — karyawan kembali normal");
@@ -2810,7 +2789,6 @@ async function batalkanMutasi(id){
   const m = getMutasiById(id);
   if(!m){ toast("Mutasi tidak ditemukan", false); return; }
   if(String(m.status||"").toUpperCase() !== "MENUNGGU"){ toast("Hanya mutasi MENUNGGU yang bisa dibatalkan", false); return; }
-  // KT asal atau Admin/Owner
   const boleh = isAdmin() || (isKT() && String(m.cabang_asal_id) === String(USER.cabang_id));
   if(!boleh){ toast("Hanya KT asal / Admin / Owner yang bisa membatalkan", false); return; }
 

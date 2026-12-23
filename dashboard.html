@@ -11,6 +11,7 @@
   --bg:#FAFAFA; --surface:#FFFFFF;
   --text:#212121; --text2:#616161;
   --green:#2E7D32; --yellow:#F9A825; --red:#C62828;
+  --orange:#E65100;
   --shadow:0 2px 10px rgba(0,0,0,.08); --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(183,28,28,.12)}
@@ -94,6 +95,7 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .badge.red{background:#FDECEA;color:#C62828}
 .badge.gray{background:#eee;color:#616161}
 .badge.freelance{background:#EDE7F6;color:#4527A0;border:1px solid #B39DDB}
+.badge.mutasi{background:#FFF3E0;color:#E65100;border:1px solid #FFCC80}
 
 .rank-list{display:flex;flex-direction:column;gap:8px}
 .rank-item{
@@ -165,6 +167,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .btn.small{width:auto;padding:8px 13px;font-size:13px;margin-top:0;border-radius:10px;min-height:40px}
 .btn.danger{background:#C62828;box-shadow:0 4px 14px rgba(198,40,40,.3)}
 .btn.dark{background:#333;box-shadow:none}
+.btn.green{background:#2E7D32;box-shadow:0 4px 14px rgba(46,125,50,.3)}
+.btn.orange{background:#E65100;box-shadow:0 4px 14px rgba(230,81,0,.3)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
 .item{
@@ -183,6 +187,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 }
 .actions button.edit{color:#8D6E00;border-color:#F3DE9B;background:#FFFBF0}
 .actions button.del{color:#C62828;border-color:#F5C6C3;background:#FFF5F5}
+.actions button.terima{color:#2E7D32;border-color:#A5D6A7;background:#E8F5E9}
+.actions button.selesai{color:#2E7D32;border-color:#A5D6A7;background:#E8F5E9}
+.actions button.batal{color:#E65100;border-color:#FFCC80;background:#FFF3E0}
 
 .log-item{border-left:5px solid #2E7D32;padding-left:12px}
 .log-item.kuning{border-left-color:#F9A825;background:#FFFDF2}
@@ -191,6 +198,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 
 .emp-card{background:#fbfbfb;border:1px solid #f0f0f0;border-radius:12px;padding:14px;margin-bottom:12px}
 .emp-card.locked{background:#f5f5f5;border-style:dashed;opacity:.85}
+.emp-card.mutasi-card{background:#FFF3E0;border:1px solid #FFCC80}
 .emp-card .emp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .emp-card .emp-name{font-weight:700;font-size:15.5px;word-break:break-word}
 .emp-card .emp-role{font-size:11.5px;color:var(--accent);font-weight:700;text-transform:uppercase;flex:0 0 auto}
@@ -199,6 +207,13 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 @media(max-width:420px){.emp-card .grid2{grid-template-columns:1fr}.emp-card .grid3{grid-template-columns:1fr 1fr}}
 .emp-card label{display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 0}
 .emp-card input[type=text].money{margin-top:0}
+
+.mutasi-group-title{
+  font-size:13px;font-weight:800;color:#E65100;text-transform:uppercase;
+  letter-spacing:.4px;margin:14px 0 8px;padding:6px 10px;
+  background:#FFF3E0;border-radius:8px;border-left:4px solid #E65100;
+}
+.mutasi-group-title.first{margin-top:0}
 
 .free-section{margin-top:14px;padding-top:14px;border-top:1px dashed #e0e0e0}
 .free-section .free-title{font-size:14px;font-weight:700;color:#4527A0;margin-bottom:8px;display:flex;align-items:center;gap:6px}
@@ -344,6 +359,22 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 }
 .fl-manage-item .fl-hapus:active{background:#FFF5F5}
 
+/* Mutasi */
+.mutasi-item{
+  display:flex;flex-direction:column;gap:8px;
+  padding:12px;border:1px solid #f0f0f0;border-radius:12px;margin-bottom:10px;background:#fff;
+}
+.mutasi-item.status-menunggu{border-left:5px solid #F9A825;background:#FFFDF2}
+.mutasi-item.status-aktif{border-left:5px solid #E65100;background:#FFF8F0}
+.mutasi-item.status-selesai{border-left:5px solid #2E7D32;background:#F5FBF6}
+.mutasi-item.status-batal{border-left:5px solid #C62828;background:#FFF5F5}
+.mutasi-item .m-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.mutasi-item .m-title{font-weight:700;font-size:15px;word-break:break-word}
+.mutasi-item .m-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.mutasi-item .m-route{font-size:13px;color:var(--text);margin-top:4px}
+.mutasi-item .m-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.mutasi-item .m-catatan{font-size:12.5px;color:var(--text2);font-style:italic;margin-top:4px;padding:6px 10px;background:#fafafa;border-radius:8px}
+
 button,.tabbtn,input,select,textarea{touch-action:manipulation}
 </style>
 </head>
@@ -393,7 +424,7 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
         </div>
         <div>
           <label>Filter Cabang</label>
-          <select id="filterCabangRiwayat" onchange="loadRiwayat(true)">
+          <select id="filterCabangRiwayat" onchange="loadRiwayat()">
             <option value="">Semua Cabang</option>
           </select>
         </div>
@@ -420,6 +451,41 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
       <p class="muted" style="margin-top:12px">Centang karyawan yang ingin di-reset gajinya, lalu klik tombol <b>Reset Gaji Terpilih</b>. Reset berlaku per karyawan.</p>
       <div id="gajiList" style="margin-top:12px"></div>
       <button class="btn gold" onclick="bukaResetGaji()">🔄 Reset Gaji Terpilih</button>
+    </div>
+  </section>
+
+  <section id="tab-mutasi" class="tab-panel hidden">
+    <div class="card">
+      <h2>
+        <span class="ico">🔀</span> Mutasi Karyawan
+        <button class="btn small ghost" onclick="forceRefreshMutasi()" style="margin-left:auto;min-height:36px;padding:6px 12px;font-size:12px">🔄 Refresh</button>
+      </h2>
+      <p class="muted" style="margin-top:0;margin-bottom:10px">
+        Mutasi <b>SEMENTARA</b>: karyawan sementara di cabang tujuan lalu kembali ke cabang asal. <b>MENETAP</b>: setelah diterima & tanggal mulai tiba, karyawan pindah permanen ke cabang tujuan.
+      </p>
+      <button class="btn" id="btnAjukanMutasi" onclick="bukaFormAjukanMutasi()">➕ Ajukan Mutasi</button>
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label>Filter Status</label>
+          <select id="filterMutasiStatus" onchange="loadMutasi()">
+            <option value="">Semua</option>
+            <option value="MENUNGGU">MENUNGGU</option>
+            <option value="AKTIF">AKTIF</option>
+            <option value="SELESAI">SELESAI</option>
+            <option value="BATAL">BATAL</option>
+          </select>
+        </div>
+        <div>
+          <label>Filter Bulan</label>
+          <input type="month" id="filterMutasiBulan" onchange="loadMutasi()">
+        </div>
+      </div>
+      <div class="date-quick">
+        <button type="button" id="btnMutasiBulanIni" onclick="setMutasiBulan(0)">Bulan Ini</button>
+        <button type="button" id="btnMutasiBulanLalu" onclick="setMutasiBulan(1)">Bulan Lalu</button>
+      </div>
+      <div id="mutasiInfo" class="list-info hidden"></div>
+      <div id="mutasiList" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -503,6 +569,18 @@ const ROLE_FREELANCE = "FREELANCE";
 const PAGE_SIZE = 20;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+// Penanda mutasi di kolom 'hadir' → pakai field lain yang aman: kita tambah penanda teks di user_id? Tidak.
+// Aman: gunakan kolom 'detail' (kalau ada) atau buat kolom teks di 'hadir' tidak mungkin.
+// Pendekatan paling aman: SIMPAN penanda di id baris (prefix) — karena id dipakai utk track baris.
+// Kita pakai: id baris dimulai dengan "MUTASI_ASAL:" / "MUTASI_TUJUAN:" / "FREELANCE:" (tidak — id biasanya angka unik).
+// Solusi: kunci utama = id (unik). Penanda porsi disimpan di field `jenis_porsi` — tapi header sheet TIDAK berubah.
+// Maka: kita embed penanda pada `user_id` dengan format sama seperti FREELANCE (yang sudah bekerja):
+//   MUTASI_ASAL:<user_id>    → porsi cabang asal untuk user tsb
+//   MUTASI_TUJUAN:<user_id>  → porsi cabang tujuan untuk user tsb
+// Dengan begitu TIDAK perlu ubah header sheet, dan nama karyawan tetap bisa diambil dari master user.
+const MUTASI_ASAL_PREFIX = "MUTASI_ASAL:";
+const MUTASI_TUJUAN_PREFIX = "MUTASI_TUJUAN:";
+
 const WA_KATEGORI = [
   { value:"Kendala Slip Gaji",  desc:"Hitungan gaji tidak sesuai, gaji kurang, atau ada potongan yang tidak Anda kenali." },
   { value:"Aplikasi Error",     desc:"Tidak bisa input, data tidak tersimpan, halaman blank, atau aplikasi terasa lambat." },
@@ -524,14 +602,18 @@ let USER_TS = 0;
 let CABANG_FETCH_PROMISE = null;
 let USER_FETCH_PROMISE = null;
 
-// Cache laporan & log — FULL (tidak difilter ke backend), filter di frontend
-let LAPORAN_CACHE = [];      // array penuh dari sheet laporan_harian
+// Cache laporan, log, mutasi (FULL read, filter di frontend)
+let LAPORAN_CACHE = [];
 let LAPORAN_TS = 0;
 let LAPORAN_FETCH_PROMISE = null;
 
-let LOG_CACHE = [];          // array penuh dari sheet log_aktivitas
+let LOG_CACHE = [];
 let LOG_TS = 0;
 let LOG_FETCH_PROMISE = null;
+
+let MUTASI_CACHE = [];
+let MUTASI_TS = 0;
+let MUTASI_FETCH_PROMISE = null;
 
 // State lain
 let RESET_MAP = {};
@@ -542,6 +624,7 @@ let RIWAYAT_ALL = [];
 let RIWAYAT_SHOWN = PAGE_SIZE;
 let LOG_ALL = [];
 let LOG_SHOWN = PAGE_SIZE;
+let MUTASI_SHOWN = PAGE_SIZE;
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITAS TANGGAL
@@ -555,6 +638,9 @@ function todayISO(){ return kunciTanggalLokal(new Date()); }
 function thisMonthISO(){ return todayISO().slice(0,7); }
 function kemarinISO(){
   const d = new Date(); d.setDate(d.getDate() - 1); return kunciTanggalLokal(d);
+}
+function bulanLaluISO(){
+  const d = new Date(); d.setMonth(d.getMonth() - 1); return kunciTanggalLokal(d).slice(0,7);
 }
 function normTanggal(t){
   if(t === null || t === undefined || t === "") return "";
@@ -635,6 +721,7 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function genId(){ return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function genLogId(){ return "G" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function genUserId(){ return "U" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function genMutasiId(){ return "M" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
 function parseAngka(v){
   if(v === null || v === undefined) return 0;
@@ -686,10 +773,23 @@ function deteksiPerangkat(){
   return os + " - " + br;
 }
 
+// ── Helper baris laporan: FREELANCE & MUTASI
 function isFreelanceRow(lap){ return String(lap && lap.user_id || "").startsWith(FREELANCE_PREFIX); }
 function namaFreelance(lap){ if(!isFreelanceRow(lap)) return ""; return String(lap.user_id).slice(FREELANCE_PREFIX.length); }
+function isMutasiAsalRow(lap){ return String(lap && lap.user_id || "").startsWith(MUTASI_ASAL_PREFIX); }
+function isMutasiTujuanRow(lap){ return String(lap && lap.user_id || "").startsWith(MUTASI_TUJUAN_PREFIX); }
+function isMutasiRow(lap){ return isMutasiAsalRow(lap) || isMutasiTujuanRow(lap); }
+// Ambil user_id asli dari baris mutasi
+function userIdAsli(lap){
+  const uid = String(lap && lap.user_id || "");
+  if(uid.startsWith(MUTASI_ASAL_PREFIX)) return uid.slice(MUTASI_ASAL_PREFIX.length);
+  if(uid.startsWith(MUTASI_TUJUAN_PREFIX)) return uid.slice(MUTASI_TUJUAN_PREFIX.length);
+  return uid;
+}
 function namaBarisLaporan(lap){
   if(isFreelanceRow(lap)) return "[FREELANCE] " + namaFreelance(lap);
+  if(isMutasiAsalRow(lap)) return namaUser(userIdAsli(lap)) + " [MUTASI ASAL]";
+  if(isMutasiTujuanRow(lap)) return namaUser(userIdAsli(lap)) + " [MUTASI TUJUAN]";
   return namaUser(lap.user_id);
 }
 
@@ -706,7 +806,6 @@ function getMasterFreelanceList(onlyAktif=true){
 }
 function namaDariFreelanceUser(u){
   if(!u) return "";
-  // Nama master freelance = nama atau potong prefix dari user_id
   if(u.nama) return String(u.nama);
   const uid = String(u.user_id || "");
   if(uid.startsWith(FREELANCE_PREFIX)) return uid.slice(FREELANCE_PREFIX.length);
@@ -789,7 +888,6 @@ async function catatLog(aksi, detail, statusWarna="HIJAU", isAnomali=false, extr
     if(!res || !(res.status === "ok" || res.success === true)){
       console.warn("catatLog gagal:", res && res.error);
     }
-    // Update cache log lokal (append)
     LOG_CACHE.push(row);
     return res;
   }catch(err){ console.warn("catatLog exception:", err); }
@@ -816,11 +914,10 @@ function isKaryawan(){ return roleUpper()==="KARYAWAN"; }
 function isKTJabatan(u){ const j = String((u && (u.jabatan||u.role))||"").toUpperCase(); return j.includes("KEPALA") || j.includes("KT") || j.includes("PALIS"); }
 function bolehHapusLaporan(){ return isAdmin(); }
 function bolehEditLaporan(){ return isAdmin() || isKT(); }
+function bolehKelolaMutasi(){ return isAdmin() || isKT(); }
 
 /* ═══════════════════════════════════════════════════════════════
-   CACHE LAYER — READ FULL (tidak kirim filter ke backend)
-   Filter dilakukan di frontend. Ini yang membuat data muncul
-   kembali seperti versi lama yang bekerja.
+   CACHE LAYER — READ FULL
    ═══════════════════════════════════════════════════════════════ */
 function isCacheValid(ts){ return ts && (Date.now() - ts) < CACHE_TTL_MS; }
 
@@ -846,7 +943,6 @@ async function ensureUserCache(force=false){
   })();
   return USER_FETCH_PROMISE;
 }
-// ── Laporan: READ FULL SHEET, filter di frontend ──
 async function ensureLaporanCache(force=false){
   if(!force && LAPORAN_CACHE.length && isCacheValid(LAPORAN_TS)) return LAPORAN_CACHE;
   if(LAPORAN_FETCH_PROMISE) return LAPORAN_FETCH_PROMISE;
@@ -859,7 +955,6 @@ async function ensureLaporanCache(force=false){
   })();
   return LAPORAN_FETCH_PROMISE;
 }
-// ── Log: READ FULL SHEET, filter di frontend ──
 async function ensureLogCache(force=false){
   if(!force && LOG_CACHE.length && isCacheValid(LOG_TS)) return LOG_CACHE;
   if(LOG_FETCH_PROMISE) return LOG_FETCH_PROMISE;
@@ -872,17 +967,26 @@ async function ensureLogCache(force=false){
   })();
   return LOG_FETCH_PROMISE;
 }
-// Invalidasi cache laporan setelah insert/update/delete
-function invalidateLaporan(){ LAPORAN_CACHE = []; LAPORAN_TS = 0; }
-function invalidateLog(){ LOG_CACHE = []; LOG_TS = 0; }
+async function ensureMutasiCache(force=false){
+  if(!force && MUTASI_CACHE.length && isCacheValid(MUTASI_TS)) return MUTASI_CACHE;
+  if(MUTASI_FETCH_PROMISE) return MUTASI_FETCH_PROMISE;
+  MUTASI_FETCH_PROMISE = (async ()=>{
+    const r = await api("read", { sheet:"mutasi" });
+    MUTASI_CACHE = (r && Array.isArray(r.data)) ? r.data : [];
+    MUTASI_TS = Date.now();
+    MUTASI_FETCH_PROMISE = null;
+    return MUTASI_CACHE;
+  })();
+  return MUTASI_FETCH_PROMISE;
+}
 
 /* ═══════════════════════════════════════════════════════════════
    TAB MANAGEMENT
    ═══════════════════════════════════════════════════════════════ */
 function renderTabs(){
   const tabs = [{id:"dashboard", label:"📊 Dashboard"}];
-  if(isKT()){ tabs.push({id:"input", label:"📝 Input Harian"}); tabs.push({id:"riwayat", label:"📅 Riwayat"}); }
-  if(isAdmin()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); tabs.push({id:"gaji", label:"💰 Gaji"}); tabs.push({id:"manajemen", label:"🏪 Manajemen"}); tabs.push({id:"log", label:"📜 Log"}); }
+  if(isKT()){ tabs.push({id:"input", label:"📝 Input Harian"}); tabs.push({id:"riwayat", label:"📅 Riwayat"}); tabs.push({id:"mutasi", label:"🔀 Mutasi"}); }
+  if(isAdmin()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); tabs.push({id:"gaji", label:"💰 Gaji"}); tabs.push({id:"mutasi", label:"🔀 Mutasi"}); tabs.push({id:"manajemen", label:"🏪 Manajemen"}); tabs.push({id:"log", label:"📜 Log"}); }
   if(isKaryawan()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); }
   const bar = document.getElementById("tabbar");
   bar.innerHTML = "";
@@ -896,7 +1000,7 @@ function renderTabs(){
 }
 function tabLabel(tabId){
   const map = {dashboard:"Dashboard", input:"Input Harian", riwayat:"Riwayat",
-               gaji:"Gaji", manajemen:"Manajemen", log:"Log Aktivitas"};
+               gaji:"Gaji", manajemen:"Manajemen", log:"Log Aktivitas", mutasi:"Mutasi"};
   return map[tabId] || tabId;
 }
 function switchTab(tabId){
@@ -909,6 +1013,7 @@ function switchTab(tabId){
   if(tabId==="input") initInputTab();
   if(tabId==="riwayat") loadRiwayat();
   if(tabId==="gaji") loadGaji();
+  if(tabId==="mutasi") loadMutasi();
   if(tabId==="manajemen") loadManajemen();
   if(tabId==="log") loadLog();
   const aktif = document.querySelector(".tabbtn.active");
@@ -949,11 +1054,66 @@ function namaCabang(id){ const c = CABANG_CACHE.find(x=>String(x.id)===String(id
 function targetCabang(id){ const c = CABANG_CACHE.find(x=>String(x.id)===String(id)); return c ? Number(c.target_harian)||0 : 0; }
 function namaUser(userId){ const u = USER_CACHE.find(x=>String(x.user_id)===String(userId)); return u ? u.nama : userId; }
 function getUserById(userId){ return USER_CACHE.find(x=>String(x.user_id)===String(userId)); }
+function getKTByCabang(cabangId){
+  return USER_CACHE.find(u=>{
+    if(String(u.cabang_id) !== String(cabangId)) return false;
+    if(String(u.aktif).toUpperCase() === "FALSE") return false;
+    const r = String(u.role).toUpperCase();
+    return r === "KEPALA_TOKO" || r === "ADMIN" || r === "OWNER";
+  });
+}
+function namaKTByCabang(cabangId){
+  const kt = getKTByCabang(cabangId);
+  return kt ? kt.nama : "-";
+}
 
 /* ═══════════════════════════════════════════════════════════════
-   FILTER FRONTEND (dari LAPORAN_CACHE penuh)
+   MUTASI — helper
    ═══════════════════════════════════════════════════════════════ */
-function semuaLaporan(){ return LAPORAN_CACHE; }
+function getMutasiById(id){ return MUTASI_CACHE.find(m=> String(m.id) === String(id)); }
+// Mutasi yang AKTIF di tanggal tertentu
+function getMutasiAktifPadaTanggal(tglISO){
+  const tgl = normTanggal(tglISO) || todayISO();
+  return MUTASI_CACHE.filter(m=>{
+    if(String(m.status||"").toUpperCase() !== "AKTIF") return false;
+    const mulai = normTanggal(m.tanggal_mulai);
+    if(mulai && mulai > tgl) return false; // belum mulai
+    const selesai = normTanggal(m.tanggal_selesai);
+    // jenis SEMENTARA: kalau sudah lewat tanggal_selesai → tidak dianggap aktif lagi (perlu diselesaikan)
+    if(String(m.jenis||"").toUpperCase() === "SEMENTARA" && selesai && selesai < tgl) return false;
+    return true;
+  });
+}
+// Mutasi MENUNGGU / AKTIF untuk user_id tertentu (anti double)
+function mutasiUserAktifMenunggu(user_id){
+  return MUTASI_CACHE.filter(m=>{
+    if(String(m.user_id) !== String(user_id)) return false;
+    const st = String(m.status||"").toUpperCase();
+    return st === "MENUNGGU" || st === "AKTIF";
+  });
+}
+// Daftar mutasi AKTIF untuk cabang tertentu sebagai ASAL
+function getMutasiAktifAsal(cabangId, tglISO){
+  const cid = String(cabangId);
+  return getMutasiAktifPadaTanggal(tglISO).filter(m=> String(m.cabang_asal_id) === cid);
+}
+// Daftar mutasi AKTIF untuk cabang tertentu sebagai TUJUAN
+function getMutasiAktifTujuan(cabangId, tglISO){
+  const cid = String(cabangId);
+  return getMutasiAktifPadaTanggal(tglISO).filter(m=> String(m.cabang_tujuan_id) === cid);
+}
+// Mutasi SEMENTARA yang tanggal_selesai sudah lewat tapi masih AKTIF → "Perlu Diselesaikan"
+function perluDiselesaikan(m, tglISO){
+  if(String(m.status||"").toUpperCase() !== "AKTIF") return false;
+  if(String(m.jenis||"").toUpperCase() !== "SEMENTARA") return false;
+  const selesai = normTanggal(m.tanggal_selesai);
+  const tgl = normTanggal(tglISO) || todayISO();
+  return !!selesai && selesai < tgl;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FILTER FRONTEND
+   ═══════════════════════════════════════════════════════════════ */
 function laporanHariIni(tglISO){
   const tgt = normTanggal(tglISO) || todayISO();
   return LAPORAN_CACHE.filter(l=> normTanggal(l.tanggal) === tgt);
@@ -964,7 +1124,11 @@ function laporanHariIniCabang(cabangId, tglISO){
 }
 function laporanHariIniUser(userId, tglISO){
   const uid = String(userId);
-  return laporanHariIni(tglISO).filter(l=> String(l.user_id) === uid);
+  return laporanHariIni(tglISO).filter(l=> {
+    if(String(l.user_id) === uid) return true;
+    if(isMutasiRow(l) && String(userIdAsli(l)) === uid) return true;
+    return false;
+  });
 }
 function laporanBulanIni(bulanISO){
   const bln = String(bulanISO || thisMonthISO()).slice(0,7);
@@ -1207,7 +1371,7 @@ function renderDashKaryawan(area){
   const tgl = todayISO(); const bln = thisMonthISO();
   const uid = String(USER.user_id || "");
   const lapHariIni = laporanHariIniUser(uid, tgl);
-  const lapBulanIni = laporanBulanIni(bln).filter(l=> String(l.user_id) === uid);
+  const lapBulanIni = laporanBulanIni(bln).filter(l=> String(l.user_id) === uid || (isMutasiRow(l) && String(userIdAsli(l)) === uid));
   const motorHariIni = lapHariIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const gajiHariIni = lapHariIni.reduce((s,l)=>s+hitungGaji(l),0);
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
@@ -1244,16 +1408,16 @@ function renderDashKaryawan(area){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INPUT HARIAN (KT) — dengan DROPDOWN MASTER FREELANCE
+   INPUT HARIAN (KT) — dengan grup MUTASI
    ═══════════════════════════════════════════════════════════════ */
 async function initInputTab(){
   const tglEl = document.getElementById("inpTanggal");
   if(!tglEl.value) tglEl.value = todayISO();
-  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache()]);
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache(), ensureMutasiCache()]);
   const cid = USER.cabang_id;
   document.getElementById("inputInfo").innerHTML =
     `Cabang: <b>${esc(namaCabang(cid))}</b> • Target harian: <b>${targetCabang(cid)} motor</b><br>
-     Karyawan tetap + <b>Kepala Toko</b> + <b>Freelance</b> (opsional) — semua motor yang hadir dihitung.`;
+     Karyawan tetap + <b>Kepala Toko</b> + <b>Mutasi</b> + <b>Freelance</b> — semua motor yang hadir dihitung.`;
   FREE_LIST = [];
   await renderInputForm();
 }
@@ -1261,7 +1425,7 @@ function getUserCabangKerja(cid){
   return USER_CACHE.filter(u=>{
     if(String(u.cabang_id)!==String(cid)) return false;
     if(String(u.aktif).toUpperCase() === "FALSE") return false;
-    if(isFreelanceUser(u)) return false; // freelance tidak tampil di daftar karyawan tetap
+    if(isFreelanceUser(u)) return false;
     const r = String(u.role).toUpperCase();
     return r !== "ADMIN" && r !== "OWNER";
   });
@@ -1273,14 +1437,43 @@ async function renderInputForm(){
   const cid = USER.cabang_id;
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const tglNorm = normTanggal(tgl);
+
   const karyawan = getUserCabangKerja(cid);
   const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
   const sudahInputSet = new Set(laporanTanggal.map(l=> String(l.user_id)));
-  const karyawanIds = karyawan.map(u=> String(u.user_id));
-  const semuaKaryawanSudah = karyawan.length > 0 && karyawanIds.every(id=> sudahInputSet.has(id));
+
+  // Mutasi AKTIF untuk cabang ini (sebagai ASAL dan TUJUAN)
+  const mutasiAsalAktif = getMutasiAktifAsal(cid, tglNorm);
+  const mutasiTujuanAktif = getMutasiAktifTujuan(cid, tglNorm);
+
+  // Set user_id yang sedang mutasi aktif (untuk memisahkan dari daftar normal)
+  const userIdsMutasiAsal = new Set(mutasiAsalAktif.map(m=> String(m.user_id)));
+  const userIdsMutasiTujuan = new Set(mutasiTujuanAktif.map(m=> String(m.user_id)));
+
+  // Pisahkan karyawan tetap (bukan mutasi) vs mutasi
+  const karyawanNormal = karyawan.filter(u=> !userIdsMutasiAsal.has(String(u.user_id)));
+  const karyawanMutasiAsal = mutasiAsalAktif.map(m=> getUserById(m.user_id)).filter(Boolean);
+  const karyawanMutasiTujuan = mutasiTujuanAktif.map(m=> getUserById(m.user_id)).filter(Boolean);
+
+  // Banner "semua sudah dikirim" = semua karyawan normal + mutasi asal + mutasi tujuan
+  const semuaIds = [
+    ...karyawanNormal.map(u=> String(u.user_id)),
+    ...karyawanMutasiAsal.map(u=> String(u.user_id)),
+    ...karyawanMutasiTujuan.map(u=> String(u.user_id))
+  ];
+  // Cek sudah input berdasarkan prefix user_id porsi
+  const sudahNormal = new Set(karyawanNormal.filter(u=> sudahInputSet.has(String(u.user_id))).map(u=> String(u.user_id)));
+  const sudahMutasiAsal = new Set(mutasiAsalAktif.filter(m=> sudahInputSet.has(MUTASI_ASAL_PREFIX + String(m.user_id))).map(m=> String(m.user_id)));
+  const sudahMutasiTujuan = new Set(mutasiTujuanAktif.filter(m=> sudahInputSet.has(MUTASI_TUJUAN_PREFIX + String(m.user_id))).map(m=> String(m.user_id)));
+
+  const semuaNormalSudah = karyawanNormal.length > 0 && karyawanNormal.every(u=> sudahNormal.has(String(u.user_id)));
+  const semuaAsalSudah = mutasiAsalAktif.length === 0 || mutasiAsalAktif.every(m=> sudahMutasiAsal.has(String(m.user_id)));
+  const semuaTujuanSudah = mutasiTujuanAktif.length === 0 || mutasiTujuanAktif.every(m=> sudahMutasiTujuan.has(String(m.user_id)));
+  const semuaSudah = (karyawanNormal.length + mutasiAsalAktif.length + mutasiTujuanAktif.length) > 0
+                     && semuaNormalSudah && semuaAsalSudah && semuaTujuanSudah;
 
   if(bannerEl){
-    if(semuaKaryawanSudah){
+    if(semuaSudah){
       bannerEl.innerHTML = `
         <div class="banner-locked">
           <b>Semua laporan hari ini sudah dikirim.</b><br>
@@ -1293,50 +1486,32 @@ async function renderInputForm(){
     }
   }
 
-  let htmlKaryawan = "";
-  if(karyawan.length===0){
-    htmlKaryawan = `<div class="empty"><span class="ico">👥</span>Belum ada karyawan tetap di cabang ini</div>`;
+  // Render grup karyawan normal
+  let htmlNormal = "";
+  if(karyawanNormal.length === 0){
+    htmlNormal = `<div class="empty" style="padding:20px 12px"><span class="ico">👥</span>Belum ada karyawan tetap di cabang ini</div>`;
   }else{
-    htmlKaryawan = karyawan.map(u=>{
-      const isKTUser = isKTJabatan(u);
-      const roleLabel = isKTUser ? "KEPALA TOKO" : (u.jabatan || u.role || "Karyawan");
-      const sudah = sudahInputSet.has(String(u.user_id));
-      if(sudah){
-        return `
-        <div class="emp-card locked" data-uid="${esc(u.user_id)}" data-kt="${isKTUser?1:0}">
-          <div class="emp-head">
-            <div class="emp-name">${esc(u.nama)}</div>
-            <div class="emp-role">${esc(roleLabel)}</div>
-          </div>
-          <div class="reset-badge" style="display:inline-block;margin-bottom:6px">✓ Sudah dikirim untuk tanggal ini</div>
-          <p class="muted" style="margin:6px 0 0">Laporan ${esc(u.nama)} tanggal ${esc(fmtTanggal(tglNorm))} sudah dikirim. Tidak bisa kirim ulang. Gunakan tombol Edit di tab Riwayat untuk mengubah.</p>
-          <button type="button" class="btn ghost small" onclick="gotoRiwayatUntukEdit()" style="margin-top:10px;min-height:40px;padding:8px 14px;font-size:13px">📅 Ke Riwayat untuk Edit</button>
-        </div>`;
-      }
-      return `
-      <div class="emp-card" data-uid="${esc(u.user_id)}" data-kt="${isKTUser?1:0}">
-        <div class="emp-head">
-          <div class="emp-name">${esc(u.nama)}</div>
-          <div class="emp-role">${esc(roleLabel)}</div>
-        </div>
-        <label><input type="checkbox" class="inp-hadir" checked> Hadir hari ini</label>
-        <div class="grid3">
-          <div>
-            <label>Motor dicuci (unit)</label>
-            <input type="text" class="inp-motor" inputmode="numeric" value="0" placeholder="contoh: 15">
-          </div>
-          <div>
-            <label>Tips (Rp)</label>
-            <input type="text" class="inp-tips money" inputmode="numeric" value="" placeholder="contoh: 20.000">
-          </div>
-          <div>
-            <label>Kasbon (Rp) — maks 20.000</label>
-            <input type="text" class="inp-kasbon money" inputmode="numeric" value="" placeholder="contoh: 5.000">
-          </div>
-        </div>
-        <label><input type="checkbox" class="inp-wifi" checked> Potong Wifi Rp1.000</label>
-      </div>`;
-    }).join("");
+    htmlNormal = karyawanNormal.map(u=> renderEmpCard(u, sudahNormal.has(String(u.user_id)), 'NORMAL')).join("");
+  }
+
+  // Render grup mutasi asal
+  let htmlMutasiAsal = "";
+  if(mutasiAsalAktif.length > 0){
+    htmlMutasiAsal = `<div class="mutasi-group-title">🔀 Mutasi — Porsi Cabang Asal</div>` +
+      karyawanMutasiAsal.map(u=>{
+        const sudah = sudahMutasiAsal.has(String(u.user_id));
+        return renderEmpCard(u, sudah, 'MUTASI_ASAL');
+      }).join("");
+  }
+
+  // Render grup mutasi tujuan
+  let htmlMutasiTujuan = "";
+  if(mutasiTujuanAktif.length > 0){
+    htmlMutasiTujuan = `<div class="mutasi-group-title">🔀 Mutasi — Porsi Cabang Tujuan (dari cabang lain)</div>` +
+      karyawanMutasiTujuan.map(u=>{
+        const sudah = sudahMutasiTujuan.has(String(u.user_id));
+        return renderEmpCard(u, sudah, 'MUTASI_TUJUAN');
+      }).join("");
   }
 
   const htmlFreelance = `
@@ -1350,7 +1525,7 @@ async function renderInputForm(){
       <button type="button" class="btn ghost" onclick="tambahFreelanceRow()" style="margin-top:4px">➕ Tambah Freelance</button>
     </div>`;
 
-  area.innerHTML = htmlKaryawan + htmlFreelance;
+  area.innerHTML = htmlNormal + htmlMutasiAsal + htmlMutasiTujuan + htmlFreelance;
   renderFreelanceList();
   document.querySelectorAll("#inputFormArea .inp-tips.money, #inputFormArea .inp-kasbon.money").forEach(attachMoneyInput);
   document.querySelectorAll("#inputFormArea .inp-motor").forEach(el=>{
@@ -1359,18 +1534,71 @@ async function renderInputForm(){
   updateTombolSimpanState();
 }
 
+// Render card karyawan (dipakai untuk normal & mutasi)
+function renderEmpCard(u, sudah, jenisPorsi){
+  const isKTUser = isKTJabatan(u);
+  const roleLabel = isKTUser ? "KEPALA TOKO" : (u.jabatan || u.role || "Karyawan");
+  const mutasiCls = jenisPorsi !== 'NORMAL' ? ' mutasi-card' : '';
+  const jenisAttr = jenisPorsi; // NORMAL | MUTASI_ASAL | MUTASI_TUJUAN
+  const dataUid = String(u.user_id);
+  if(sudah){
+    return `
+    <div class="emp-card locked${mutasiCls}" data-uid="${esc(dataUid)}" data-kt="${isKTUser?1:0}" data-jenis="${jenisAttr}">
+      <div class="emp-head">
+        <div class="emp-name">${esc(u.nama)}</div>
+        <div class="emp-role">${esc(roleLabel)}</div>
+      </div>
+      <div class="reset-badge" style="display:inline-block;margin-bottom:6px">✓ Sudah dikirim untuk tanggal ini${jenisPorsi!=='NORMAL'?' ('+jenisPorsi.replace('_',' ')+')':''}</div>
+      <p class="muted" style="margin:6px 0 0">Laporan ${esc(u.nama)} tanggal ini sudah dikirim. Tidak bisa kirim ulang. Gunakan tombol Edit di tab Riwayat untuk mengubah.</p>
+      <button type="button" class="btn ghost small" onclick="gotoRiwayatUntukEdit()" style="margin-top:10px;min-height:40px;padding:8px 14px;font-size:13px">📅 Ke Riwayat untuk Edit</button>
+    </div>`;
+  }
+  return `
+  <div class="emp-card${mutasiCls}" data-uid="${esc(dataUid)}" data-kt="${isKTUser?1:0}" data-jenis="${jenisAttr}">
+    <div class="emp-head">
+      <div class="emp-name">${esc(u.nama)}</div>
+      <div class="emp-role">${esc(roleLabel)}</div>
+    </div>
+    <label><input type="checkbox" class="inp-hadir" checked> Hadir hari ini</label>
+    <div class="grid3">
+      <div>
+        <label>Motor dicuci (unit)</label>
+        <input type="text" class="inp-motor" inputmode="numeric" value="0" placeholder="contoh: 15">
+      </div>
+      <div>
+        <label>Tips (Rp)</label>
+        <input type="text" class="inp-tips money" inputmode="numeric" value="" placeholder="contoh: 20.000">
+      </div>
+      <div>
+        <label>Kasbon (Rp) — maks 20.000</label>
+        <input type="text" class="inp-kasbon money" inputmode="numeric" value="" placeholder="contoh: 5.000">
+      </div>
+    </div>
+    <label><input type="checkbox" class="inp-wifi" checked> Potong Wifi Rp1.000</label>
+  </div>`;
+}
+
 function updateTombolSimpanState(){
   const btn = document.getElementById("btnSimpanInput");
   if(!btn) return;
   const cid = USER.cabang_id;
   const tgl = document.getElementById("inpTanggal").value || todayISO();
   const tglNorm = normTanggal(tgl);
-  const karyawan = getUserCabangKerja(cid);
   const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
   const sudahSet = new Set(laporanTanggal.map(l=> String(l.user_id)));
-  const semuaKaryawanSudah = karyawan.length > 0 && karyawan.every(u=> sudahSet.has(String(u.user_id)));
+  const karyawan = getUserCabangKerja(cid);
+  const mutasiAsalAktif = getMutasiAktifAsal(cid, tglNorm);
+  const mutasiTujuanAktif = getMutasiAktifTujuan(cid, tglNorm);
+  const userIdsMutasiAsal = new Set(mutasiAsalAktif.map(m=> String(m.user_id)));
+  const karyawanNormal = karyawan.filter(u=> !userIdsMutasiAsal.has(String(u.user_id)));
+
+  const semuaNormalSudah = karyawanNormal.length > 0 && karyawanNormal.every(u=> sudahSet.has(String(u.user_id)));
+  const semuaAsalSudah = mutasiAsalAktif.length === 0 || mutasiAsalAktif.every(m=> sudahSet.has(MUTASI_ASAL_PREFIX + String(m.user_id)));
+  const semuaTujuanSudah = mutasiTujuanAktif.length === 0 || mutasiTujuanAktif.every(m=> sudahSet.has(MUTASI_TUJUAN_PREFIX + String(m.user_id)));
+  const semuaSudah = semuaNormalSudah && semuaAsalSudah && semuaTujuanSudah;
+
   const adaFreelanceBaru = FREE_LIST.some(f=> String(f.nama||"").trim() !== "");
-  btn.disabled = semuaKaryawanSudah && !adaFreelanceBaru;
+  btn.disabled = semuaSudah && !adaFreelanceBaru;
   if(btn.disabled){
     btn.textContent = "🚫 Semua laporan hari ini sudah dikirim";
   }else{
@@ -1389,7 +1617,7 @@ function gotoRiwayatUntukEdit(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   FREELANCE DI FORM INPUT — dropdown dari master + nama baru
+   FREELANCE DI FORM INPUT
    ═══════════════════════════════════════════════════════════════ */
 function renderFreelanceList(){
   const wrap = document.getElementById("freelanceList");
@@ -1400,10 +1628,8 @@ function renderFreelanceList(){
   const cid = USER.cabang_id;
   const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
 
-  // Master list dari USER_CACHE (role FREELANCE & aktif)
   const masterList = getMasterFreelanceList(true);
   const namaList = masterList.map(namaDariFreelanceUser).filter(Boolean);
-  // Tambah nama yang sudah ada di laporan tapi tidak ada di master (supaya dropdown tetap menampilkan)
   laporanTanggal.filter(l=>isFreelanceRow(l)).forEach(l=>{
     const nm = namaFreelance(l);
     if(nm && !namaList.includes(nm)) namaList.push(nm);
@@ -1411,10 +1637,8 @@ function renderFreelanceList(){
 
   wrap.innerHTML = FREE_LIST.map((f, idx)=>{
     const namaTrim = String(f.nama||"").trim();
-    const isBaru = f.isBaru === true; // mode input manual nama baru
-    const duplikat = namaTrim && laporanTanggal.some(l=>
-      String(l.user_id) === (FREELANCE_PREFIX + namaTrim)
-    );
+    const isBaru = f.isBaru === true;
+    const duplikat = namaTrim && laporanTanggal.some(l=> String(l.user_id) === (FREELANCE_PREFIX + namaTrim));
     const lockDisabled = duplikat ? "disabled" : "";
     const dropdownValue = isBaru ? "__NEW__" : (namaList.includes(namaTrim) ? namaTrim : "");
     const options = [
@@ -1486,9 +1710,7 @@ function onPilihFreelance(idx, val){
 }
 
 function tambahFreelanceRow(){
-  FREE_LIST.push({
-    nama: "", isBaru: false, motor: 0, tips: 0, kasbon: 0, wifi: true, hadir: true
-  });
+  FREE_LIST.push({ nama: "", isBaru: false, motor: 0, tips: 0, kasbon: 0, wifi: true, hadir: true });
   renderFreelanceList();
 }
 function hapusFreelanceRow(idx){ FREE_LIST.splice(idx, 1); renderFreelanceList(); }
@@ -1502,12 +1724,10 @@ function updateFreelanceField(idx, key, val){
   else if(key === "kasbon") FREE_LIST[idx].kasbon = parseAngka(val) || 0;
 }
 
-/* ═══ TAMBAH FREELANCE KE MASTER (dipanggil saat simpan atau dari Manajemen) ═══ */
 async function daftarkanFreelanceKeMaster(nama){
   try{
     const namaTrim = String(nama||"").trim();
     if(!namaTrim) return null;
-    // Cek duplikat di master (user_id "FREELANCE:<nama>")
     const user_id = FREELANCE_PREFIX + namaTrim;
     const ada = USER_CACHE.find(u=> String(u.user_id) === user_id);
     if(ada) return ada;
@@ -1523,7 +1743,6 @@ async function daftarkanFreelanceKeMaster(nama){
     };
     const res = await api("insert", { sheet:"users", data });
     if(res && (res.status === "ok" || res.success === true)){
-      // Update cache lokal
       USER_CACHE.push(data);
       USER_TS = Date.now();
       catatLog("TAMBAH_FREELANCE", `Daftarkan freelance ${namaTrim} ke master`, "HIJAU", false).catch(()=>{});
@@ -1533,11 +1752,13 @@ async function daftarkanFreelanceKeMaster(nama){
   return null;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   SIMPAN INPUT HARIAN — normal + mutasi + freelance
+   ═══════════════════════════════════════════════════════════════ */
 async function simpanInput(){
   if(SIMPAN_LOCK){ toast("Sedang menyimpan, mohon tunggu...", false); return; }
   SIMPAN_LOCK = true;
   const btn = document.getElementById("btnSimpanInput");
-  const btnOldText = btn.textContent;
   btn.disabled = true; btn.textContent = "Menyimpan...";
 
   try{
@@ -1545,11 +1766,10 @@ async function simpanInput(){
     const tgl = document.getElementById("inpTanggal").value || todayISO();
     const tglNorm = normTanggal(tgl);
 
-    // Refresh laporan cache (data terbaru) — full read
     await ensureLaporanCache(true);
     const laporanTanggal = laporanHariIniCabang(cid, tglNorm);
 
-    // ── KARYAWAN TETAP
+    // ── KARYAWAN (normal + mutasi)
     const cards = Array.from(document.querySelectorAll("#inputFormArea .emp-card[data-uid]"));
     const hadirList = [];
     let adaData = false;
@@ -1557,6 +1777,7 @@ async function simpanInput(){
     for(const card of cards){
       if(card.classList.contains("locked")) continue;
       const uid = card.dataset.uid;
+      const jenis = card.dataset.jenis || 'NORMAL';
       const hadirEl = card.querySelector(".inp-hadir");
       if(!hadirEl) continue;
       const hadir = hadirEl.checked;
@@ -1569,7 +1790,12 @@ async function simpanInput(){
       if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000 untuk "+namaUser(uid), false); return; }
       if(tipsManual < 0){ toast("Tips tidak boleh negatif untuk "+namaUser(uid), false); return; }
 
-      const duplikat = laporanTanggal.some(l=> String(l.user_id) === String(uid));
+      // Prefix user_id sesuai jenis porsi
+      let user_id_untuk_row = String(uid);
+      if(jenis === 'MUTASI_ASAL') user_id_untuk_row = MUTASI_ASAL_PREFIX + String(uid);
+      else if(jenis === 'MUTASI_TUJUAN') user_id_untuk_row = MUTASI_TUJUAN_PREFIX + String(uid);
+
+      const duplikat = laporanTanggal.some(l=> String(l.user_id) === user_id_untuk_row);
       if(hadir && duplikat){
         toast(`Laporan ${namaUser(uid)} tanggal ${fmtTanggal(tglNorm)} sudah dikirim. Tidak bisa kirim ulang. Gunakan tombol Edit di Riwayat.`, false);
         return;
@@ -1578,7 +1804,7 @@ async function simpanInput(){
       if(hadir){
         const u = getUserById(uid);
         const isKT = isKTJabatan(u || {});
-        hadirList.push({user_id: uid, motor, tipsManual, kasbon, wifiOn, isKT});
+        hadirList.push({user_id_untuk_row, uid_asli: String(uid), motor, tipsManual, kasbon, wifiOn, isKT, jenis});
         if(motor > 0 || tipsManual > 0 || kasbon !== 0 || wifiOn) adaData = true;
       }
     }
@@ -1613,7 +1839,6 @@ async function simpanInput(){
       freeList.push({user_id: freeUserId, nama: namaTrim, motor, tips, kasbon, wifiOn, hadir});
       if(motor > 0 || tips > 0 || kasbon !== 0 || wifiOn) adaData = true;
 
-      // Kalau mode nama baru → daftarkan ke master
       if(f.isBaru){
         freeBaruUntukDidaftarkan.push(namaTrim);
       }
@@ -1628,6 +1853,7 @@ async function simpanInput(){
       return;
     }
 
+    // Total motor cabang = semua baris cabang ini hari itu (normal + mutasi asal + mutasi tujuan + freelance)
     const totalMotor = hadirList.reduce((s,h)=>s+h.motor, 0)
                       + freeList.reduce((s,f)=>s+f.motor, 0);
     const tembus = cekTembusTarget(totalMotor, targetCabang(cid));
@@ -1635,12 +1861,23 @@ async function simpanInput(){
     const rows = [];
 
     for(const h of hadirList){
-      const u = getUserById(h.user_id) || {};
-      const bonus = hitungBonus(u.jabatan||u.role, tembus);
+      const u = getUserById(h.uid_asli) || {};
+      // Bonus: karyawan mutasi (MUTASI_TUJUAN) ikut cabang baru → bonus sesuai target cabang ini
+      // Mutasi ASAL → TIDAK dapat bonus dari cabang asal
+      let bonus = 0;
+      if(h.jenis === 'NORMAL'){
+        bonus = hitungBonus(u.jabatan||u.role, tembus);
+      }else if(h.jenis === 'MUTASI_TUJUAN'){
+        // Mutasi tujuan ikut bonus cabang baru
+        bonus = hitungBonus(u.jabatan||u.role, tembus);
+      }else if(h.jenis === 'MUTASI_ASAL'){
+        // Mutasi asal TIDAK dapat bonus dari cabang asal
+        bonus = 0;
+      }
       const adaDataOrang = h.motor > 0 || h.tipsManual > 0 || h.kasbon !== 0 || h.wifiOn;
       if(!adaDataOrang) continue;
       rows.push({
-        id: genId(), tanggal: tglNorm, cabang_id: cid, user_id: h.user_id,
+        id: genId(), tanggal: tglNorm, cabang_id: cid, user_id: h.user_id_untuk_row,
         motor_dicuci: Number(h.motor),
         tips: Number(h.tipsManual),
         bonus: Number(bonus),
@@ -1667,13 +1904,11 @@ async function simpanInput(){
       return;
     }
 
-    // ── Daftarkan freelance baru ke master (kalau ada)
     if(freeBaruUntukDidaftarkan.length > 0){
       const namaUnik = Array.from(new Set(freeBaruUntukDidaftarkan));
       await Promise.all(namaUnik.map(nama=> daftarkanFreelanceKeMaster(nama)));
     }
 
-    // ── Insert baris laporan
     let okCount = 0;
     let lastError = null;
     for(const row of rows){
@@ -1687,14 +1922,12 @@ async function simpanInput(){
       return;
     }
 
-    // ── Update cache lokal: tambahkan baris baru ke LAPORAN_CACHE
     rows.forEach(r=> LAPORAN_CACHE.push(r));
     LAPORAN_TS = Date.now();
 
-    // Catat log parallel
     Promise.all([
       catatLog("INPUT_HARIAN",
-        `Cabang ${namaCabang(cid)} • Tanggal ${fmtTanggal(tglNorm)} • Total motor ${totalMotor} (${hadirList.length} karyawan tetap + ${freeList.length} freelance) ${tembus?"• TEMBUS TARGET":""}`,
+        `Cabang ${namaCabang(cid)} • Tanggal ${fmtTanggal(tglNorm)} • Total motor ${totalMotor} (${hadirList.length} karyawan + ${freeList.length} freelance) ${tembus?"• TEMBUS TARGET":""}`,
         "HIJAU", false),
       freeList.length > 0
         ? catatLog("INPUT_FREELANCE",
@@ -1714,7 +1947,7 @@ async function simpanInput(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   RIWAYAT — filter dari LAPORAN_CACHE
+   RIWAYAT
    ═══════════════════════════════════════════════════════════════ */
 function setTanggalRiwayat(offset){
   const d = new Date(); d.setDate(d.getDate() - offset);
@@ -1758,9 +1991,15 @@ async function loadRiwayat(force=false){
 
   const fCabang = document.getElementById("filterCabangRiwayat").value;
 
-  // Filter dari cache penuh
   let list = LAPORAN_CACHE.slice();
-  if(isKaryawan()) list = list.filter(l=>String(l.user_id) === String(USER.user_id));
+  if(isKaryawan()){
+    // Karyawan: lihat semua baris yang user_id-nya dia (termasuk MUTASI_ASAL/TUJUAN prefix)
+    list = list.filter(l=>{
+      if(String(l.user_id) === String(USER.user_id)) return true;
+      if(isMutasiRow(l) && String(userIdAsli(l)) === String(USER.user_id)) return true;
+      return false;
+    });
+  }
   if(isKT()) list = list.filter(l=>String(l.cabang_id) === String(USER.cabang_id));
   if(fCabang && !isKT() && !isKaryawan()) list = list.filter(l=>String(l.cabang_id) === String(fCabang));
   list = list.filter(l=> normTanggal(l.tanggal) === tglFilter);
@@ -1786,8 +2025,12 @@ function renderRiwayatSlice(){
   const slice = RIWAYAT_ALL.slice(0, RIWAYAT_SHOWN);
   let html = slice.map(l=>{
     const free = isFreelanceRow(l);
+    const mutAsal = isMutasiAsalRow(l);
+    const mutTujuan = isMutasiTujuanRow(l);
     const judul = isKaryawan() ? fmtTanggal(l.tanggal) : namaBarisLaporan(l);
     const badgeFree = free ? `<span class="badge freelance" style="font-size:10px;padding:2px 7px;margin-left:6px">FREELANCE</span>` : "";
+    const badgeMut = mutAsal ? `<span class="badge mutasi" style="font-size:10px;padding:2px 7px;margin-left:6px">MUTASI ASAL</span>` :
+                     mutTujuan ? `<span class="badge mutasi" style="font-size:10px;padding:2px 7px;margin-left:6px">MUTASI TUJUAN</span>` : "";
     const tombolEdit = bolehEditLaporan()
       ? `<button class="edit" onclick="editLaporan('${esc(l.id)}')">✏️ Edit</button>` : "";
     const tombolHapus = bolehHapusLaporan()
@@ -1798,7 +2041,7 @@ function renderRiwayatSlice(){
     <div class="item" style="flex-direction:column;align-items:stretch">
       <div style="display:flex;justify-content:space-between;gap:10px">
         <div class="l">
-          <div class="t">${esc(judul)}${badgeFree}</div>
+          <div class="t">${esc(judul)}${badgeFree}${badgeMut}</div>
           <div class="s">${fmtTanggal(l.tanggal)} • ${esc(namaCabang(l.cabang_id))} • ${esc(l.hadir?"Hadir":"Tidak Hadir")}</div>
         </div>
         <div class="r">
@@ -1809,7 +2052,7 @@ function renderRiwayatSlice(){
       <div style="margin-top:8px">
         <div class="recap-line"><span>Motor dicuci</span><b>${l.motor_dicuci||0} motor</b></div>
         <div class="recap-line"><span>Tips</span><b>${rupiah(l.tips)}</b></div>
-        <div class="recap-line"><span>Bonus</span><b>${rupiah(l.bonus)} ${!free && (l.tembus_target==true||String(l.tembus_target)==="true")?'<span class="badge gold" style="font-size:10px;padding:2px 7px">TEMBUS</span>':""}${free?'<span class="badge gray" style="font-size:10px;padding:2px 7px;margin-left:4px">Rp 0</span>':""}</b></div>
+        <div class="recap-line"><span>Bonus</span><b>${rupiah(l.bonus)} ${!free && !mutAsal && (l.tembus_target==true||String(l.tembus_target)==="true")?'<span class="badge gold" style="font-size:10px;padding:2px 7px">TEMBUS</span>':""}${free?'<span class="badge gray" style="font-size:10px;padding:2px 7px;margin-left:4px">Rp 0</span>':""}${mutAsal?'<span class="badge gray" style="font-size:10px;padding:2px 7px;margin-left:4px">Rp 0</span>':""}</b></div>
         <div class="recap-line"><span>Kasbon</span><b>${rupiah(l.kasbon)}</b></div>
         <div class="recap-line"><span>Wifi</span><b>${rupiah(l.wifi)}</b></div>
       </div>
@@ -1846,11 +2089,17 @@ async function editLaporan(id){
     toast("Anda hanya bisa edit laporan cabang Anda sendiri", false); return;
   }
   const free = isFreelanceRow(lap);
-  bukaModal(free ? `Edit Laporan Freelance — ${namaFreelance(lap)}` : "Edit Laporan", `
+  const mutAsal = isMutasiAsalRow(lap);
+  const mutTujuan = isMutasiTujuanRow(lap);
+  const uidAsli = userIdAsli(lap);
+  const namaLabel = free ? namaFreelance(lap) : namaUser(uidAsli);
+  const jenisLabel = free ? 'Freelance' : mutAsal ? 'Mutasi Asal' : mutTujuan ? 'Mutasi Tujuan' : '';
+
+  bukaModal(jenisLabel ? `Edit Laporan ${jenisLabel} — ${namaLabel}` : "Edit Laporan", `
     <label>Tanggal</label><input type="date" id="edTanggal" value="${esc(normTanggal(lap.tanggal))}">
     <label>Motor dicuci (unit)</label><input type="text" id="edMotor" inputmode="numeric" value="${Number(lap.motor_dicuci)||0}">
     <label>Tips (Rp)</label><input type="text" id="edTips" class="money" inputmode="numeric" value="${fmtRibuan(Number(lap.tips)||0)}" placeholder="contoh: 20.000">
-    ${free ? `<label>Bonus (tidak dapat bonus tembus target)</label>
+    ${(free || mutAsal) ? `<label>Bonus (tidak dapat bonus tembus target)</label>
       <div class="readonly-val">${rupiah(0)}</div>
       <input type="hidden" id="edBonus" value="0">` :
       `<label>Bonus (Rp)</label><input type="text" id="edBonus" class="money" inputmode="numeric" value="${fmtRibuan(Number(lap.bonus)||0)}">`
@@ -1861,7 +2110,7 @@ async function editLaporan(id){
     const motor = parseAngka(document.getElementById("edMotor").value) || 0;
     const kasbon = parseAngka(document.getElementById("edKasbon").value) || 0;
     const tipsBaru = parseAngka(document.getElementById("edTips").value) || 0;
-    const bonusBaru = free ? 0 : (parseAngka(document.getElementById("edBonus").value) || 0);
+    const bonusBaru = (free || mutAsal) ? 0 : (parseAngka(document.getElementById("edBonus").value) || 0);
     const wifiBaru = parseAngka(document.getElementById("edWifi").value) || 0;
     const tanggalBaru = normTanggal(document.getElementById("edTanggal").value);
     if(motor < 0){ toast("Motor tidak boleh negatif", false); return false; }
@@ -1869,7 +2118,7 @@ async function editLaporan(id){
     const perubahan = [];
     if(motor !== (Number(lap.motor_dicuci)||0)) perubahan.push(`motor ${lap.motor_dicuci||0}→${motor}`);
     if(tipsBaru !== (Number(lap.tips)||0)) perubahan.push(`tips ${lap.tips||0}→${tipsBaru}`);
-    if(!free && bonusBaru !== (Number(lap.bonus)||0)) perubahan.push(`bonus ${lap.bonus||0}→${bonusBaru}`);
+    if(!(free || mutAsal) && bonusBaru !== (Number(lap.bonus)||0)) perubahan.push(`bonus ${lap.bonus||0}→${bonusBaru}`);
     if(kasbon !== (Number(lap.kasbon)||0)) perubahan.push(`kasbon ${lap.kasbon||0}→${kasbon}`);
     if(wifiBaru !== (Number(lap.wifi)||0)) perubahan.push(`wifi ${lap.wifi||0}→${wifiBaru}`);
     if(tanggalBaru !== normTanggal(lap.tanggal)) perubahan.push(`tanggal ${normTanggal(lap.tanggal)}→${tanggalBaru}`);
@@ -1883,7 +2132,6 @@ async function editLaporan(id){
     if(res && (res.status==="ok" || res.success===true)){
       toast("Laporan diperbarui");
       const anomali = kasbon > MAX_KASBON || motor < 0;
-      // Update cache lokal
       const idx = LAPORAN_CACHE.findIndex(l=> String(l.id) === String(lap.id));
       if(idx >= 0) Object.assign(LAPORAN_CACHE[idx], upd);
       LAPORAN_TS = Date.now();
@@ -1915,7 +2163,6 @@ async function hapusLaporan(id){
   const res = await api("delete", { sheet:"laporan_harian", id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("Laporan dihapus");
-    // Update cache lokal
     const idx = LAPORAN_CACHE.findIndex(l=> String(l.id) === String(id));
     if(idx >= 0) LAPORAN_CACHE.splice(idx, 1);
     LAPORAN_TS = Date.now();
@@ -1929,7 +2176,7 @@ async function hapusLaporan(id){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   GAJI — filter dari LAPORAN_CACHE + LOG_CACHE
+   GAJI
    ═══════════════════════════════════════════════════════════════ */
 async function loadGaji(force=false){
   await Promise.all([ensureCabangCache(), ensureUserCache(), ensureLaporanCache(force), ensureLogCache(force)]);
@@ -1942,7 +2189,7 @@ async function loadGaji(force=false){
 
   const semuaKaryawan = USER_CACHE.filter(u=>{
     if(String(u.aktif).toUpperCase() === "FALSE") return false;
-    if(isFreelanceUser(u)) return false; // freelance tidak masuk rekap karyawan tetap
+    if(isFreelanceUser(u)) return false;
     const r = String(u.role).toUpperCase();
     return r !== "ADMIN" && r !== "OWNER";
   });
@@ -1983,7 +2230,8 @@ async function loadGaji(force=false){
       freeMap[key].hari  += 1;
       return;
     }
-    const uid = String(l.user_id);
+    // Mutasi ASAL/TUJUAN → tetap dihitung ke karyawan asli
+    const uid = isMutasiRow(l) ? String(userIdAsli(l)) : String(l.user_id);
     if(!map[uid]) return;
     const resetTs = map[uid].reset_at;
     if(resetTs){
@@ -2150,7 +2398,444 @@ async function bukaResetGaji(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MANAJEMEN — cabang, user, freelance master
+   MUTASI — load & tampilkan
+   ═══════════════════════════════════════════════════════════════ */
+function setMutasiBulan(offset){
+  const d = new Date(); d.setMonth(d.getMonth() - offset);
+  const bln = kunciTanggalLokal(d).slice(0,7);
+  const inp = document.getElementById("filterMutasiBulan");
+  if(inp) inp.value = bln;
+  MUTASI_SHOWN = PAGE_SIZE;
+  updateQuickButtonsMutasi();
+  loadMutasi();
+}
+function updateQuickButtonsMutasi(){
+  const inp = document.getElementById("filterMutasiBulan");
+  const cur = String(inp && inp.value || "").slice(0,7);
+  const btnIni = document.getElementById("btnMutasiBulanIni");
+  const btnLalu = document.getElementById("btnMutasiBulanLalu");
+  if(btnIni) btnIni.classList.toggle("active", cur === thisMonthISO());
+  if(btnLalu) btnLalu.classList.toggle("active", cur === bulanLaluISO());
+}
+
+async function loadMutasi(force=false){
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureMutasiCache(force)]);
+
+  // Sembunyikan tombol Ajukan Mutasi untuk KARYAWAN (tidak muncul di tabs)
+  const btnAjukan = document.getElementById("btnAjukanMutasi");
+  if(btnAjukan) btnAjukan.style.display = bolehKelolaMutasi() ? '' : 'none';
+
+  const inpBulan = document.getElementById("filterMutasiBulan");
+  if(!inpBulan.value) inpBulan.value = thisMonthISO();
+  const fBulan = String(inpBulan.value).slice(0,7);
+  const fStatus = document.getElementById("filterMutasiStatus").value;
+
+  const area = document.getElementById("mutasiList");
+  const infoEl = document.getElementById("mutasiInfo");
+
+  // Filter dari cache
+  let list = MUTASI_CACHE.slice();
+
+  // Filter role:
+  // - KT: lihat mutasi di mana cabangnya adalah asal atau tujuan
+  // - ADMIN/OWNER: lihat semua
+  // - KARYAWAN: lihat mutasi miliknya (read-only)
+  if(isKT()){
+    const cid = String(USER.cabang_id);
+    list = list.filter(m=> String(m.cabang_asal_id) === cid || String(m.cabang_tujuan_id) === cid);
+  }
+  if(isKaryawan()){
+    list = list.filter(m=> String(m.user_id) === String(USER.user_id));
+  }
+
+  // Filter bulan pengajuan (tanggal_ajuan / created_at)
+  if(fBulan){
+    list = list.filter(m=>{
+      const t = normTanggal(m.tanggal_ajuan || m.created_at);
+      return t.startsWith(fBulan);
+    });
+  }
+  if(fStatus){
+    list = list.filter(m=> String(m.status||"").toUpperCase() === fStatus.toUpperCase());
+  }
+
+  // Sort: MENUNGGU/AKTIF dulu, lalu tanggal terbaru
+  const statusOrder = { MENUNGGU: 0, AKTIF: 1, SELESAI: 2, BATAL: 3 };
+  list.sort((a,b)=>{
+    const sa = statusOrder[String(a.status||"").toUpperCase()] ?? 9;
+    const sb = statusOrder[String(b.status||"").toUpperCase()] ?? 9;
+    if(sa !== sb) return sa - sb;
+    return String(b.tanggal_ajuan||b.created_at||"").localeCompare(String(a.tanggal_ajuan||a.created_at||""));
+  });
+
+  updateQuickButtonsMutasi();
+
+  infoEl.classList.remove("hidden");
+  infoEl.innerHTML = `<span>Menampilkan <b>${list.length}</b> mutasi${fStatus?' status '+fStatus:''}${fBulan?' bulan '+fBulan:''}</span>`;
+
+  if(list.length === 0){
+    area.innerHTML = `<div class="empty"><span class="ico">🔀</span>Belum ada mutasi pada filter ini</div>`;
+    return;
+  }
+  renderMutasiList(list);
+}
+
+function renderMutasiList(list){
+  const area = document.getElementById("mutasiList");
+  const slice = list.slice(0, MUTASI_SHOWN);
+  let html = slice.map(m=> renderMutasiItem(m)).join("");
+  const sisa = list.length - slice.length;
+  if(sisa > 0){
+    html += `<button class="load-more" onclick="loadMoreMutasi()">Muat Lebih Banyak (${sisa} lagi)</button>`;
+  }
+  area.innerHTML = html;
+  window._MUTASI_CURRENT_LIST = list; // untuk load more
+}
+function loadMoreMutasi(){
+  MUTASI_SHOWN += PAGE_SIZE;
+  if(window._MUTASI_CURRENT_LIST) renderMutasiList(window._MUTASI_CURRENT_LIST);
+}
+function forceRefreshMutasi(){ loadMutasi(true); }
+
+function renderMutasiItem(m){
+  const status = String(m.status||"").toUpperCase();
+  const jenis = String(m.jenis||"").toUpperCase();
+  const user_id = String(m.user_id||"");
+  const nama = namaUser(user_id);
+  const asal = namaCabang(m.cabang_asal_id);
+  const tujuan = namaCabang(m.cabang_tujuan_id);
+  const tglAjuan = normTanggal(m.tanggal_ajuan || m.created_at);
+  const mulai = normTanggal(m.tanggal_mulai);
+  const selesai = normTanggal(m.tanggal_selesai);
+  const perluSelesai = perluDiselesaikan(m, todayISO());
+  const statusCls = 'status-' + status.toLowerCase();
+  const statusBadgeColor = status === "MENUNGGU" ? "yellow" : status === "AKTIF" ? "mutasi" : status === "SELESAI" ? "green" : "red";
+
+  // Tombol aksi berdasarkan role & status
+  const isKTAsal = isKT() && String(m.cabang_asal_id) === String(USER.cabang_id);
+  const isKTTujuan = isKT() && String(m.cabang_tujuan_id) === String(USER.cabang_id);
+  const isAdminOrOwner = isAdmin();
+
+  let tombol = [];
+  if(status === "MENUNGGU"){
+    if(isKTTujuan || isAdminOrOwner){
+      tombol.push(`<button class="terima" onclick="terimaMutasi('${esc(m.id)}')">✅ Terima</button>`);
+    }
+    if(isKTAsal || isAdminOrOwner){
+      tombol.push(`<button class="batal" onclick="batalkanMutasi('${esc(m.id)}')">🚫 Batalkan</button>`);
+    }
+  }else if(status === "AKTIF"){
+    if(isKTAsal || isAdminOrOwner){
+      tombol.push(`<button class="selesai" onclick="selesaikanMutasi('${esc(m.id)}')">🏁 Selesaikan</button>`);
+    }
+  }
+
+  return `
+  <div class="mutasi-item ${statusCls}">
+    <div class="m-head">
+      <div style="flex:1;min-width:0">
+        <div class="m-title">${esc(nama)}</div>
+        <div class="m-sub">${esc(user_id)} • Diajukan ${fmtTanggal(tglAjuan)}</div>
+      </div>
+      <div>
+        <span class="badge ${statusBadgeColor}" style="font-size:10px;padding:2px 7px">${esc(status)}</span>
+      </div>
+    </div>
+    <div class="m-route">
+      <b>${esc(asal)}</b> → <b>${esc(tujuan)}</b>
+    </div>
+    <div class="m-badges">
+      <span class="badge gray" style="font-size:10px;padding:2px 7px">${esc(jenis)}</span>
+      <span class="badge gray" style="font-size:10px;padding:2px 7px">Mulai: ${esc(fmtTanggal(mulai))}</span>
+      ${selesai ? `<span class="badge gray" style="font-size:10px;padding:2px 7px">Selesai: ${esc(fmtTanggal(selesai))}</span>` : ``}
+      ${perluSelesai ? `<span class="badge red" style="font-size:10px;padding:2px 7px">⚠️ Perlu Diselesaikan</span>` : ``}
+    </div>
+    ${m.catatan ? `<div class="m-catatan">📝 ${esc(m.catatan)}</div>` : ``}
+    ${tombol.length > 0 ? `<div class="actions">${tombol.join("")}</div>` : ``}
+  </div>`;
+}
+
+/* ═══ FORM AJUKAN MUTASI ═══ */
+async function bukaFormAjukanMutasi(){
+  if(!bolehKelolaMutasi()){ toast("Hanya Kepala Toko / Admin / Owner yang bisa mengajukan mutasi", false); return; }
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensureMutasiCache()]);
+
+  // Tentukan cabang asal: untuk KT = cabangnya sendiri; untuk Admin/Owner = pilih
+  const isAdminRole = isAdmin();
+  const cabangAsalDefault = isKT() ? String(USER.cabang_id) : "";
+
+  // Daftar cabang (untuk dropdown asal kalau admin)
+  const optCabangAsal = CABANG_CACHE.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===cabangAsalDefault?"selected":""}>${esc(c.nama)}</option>`).join("");
+  // Daftar cabang tujuan = semua cabang aktif
+  const optCabangTujuan = CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("");
+
+  bukaModal("Ajukan Mutasi Karyawan", `
+    <label>Cabang Asal ${isAdminRole?'<span style="color:#B71C1C">*</span>':''}</label>
+    ${isAdminRole
+      ? `<select id="mutCabangAsal" onchange="renderKaryawanUntukMutasi()">${optCabangAsal}</select>`
+      : `<input type="text" value="${esc(namaCabang(USER.cabang_id))}" readonly style="background:#f7f7f7">`
+    }
+    <label>Karyawan <span style="color:#B71C1C">*</span></label>
+    <select id="mutKaryawan"><option value="">— Pilih Karyawan —</option></select>
+    <label>Cabang Tujuan <span style="color:#B71C1C">*</span></label>
+    <select id="mutCabangTujuan" onchange="updateKTInfoTujuan()">
+      <option value="">— Pilih Cabang Tujuan —</option>
+      ${optCabangTujuan}
+    </select>
+    <div class="muted" id="mutKTInfo" style="font-size:12.5px;margin-top:6px"></div>
+    <label>Jenis Mutasi <span style="color:#B71C1C">*</span></label>
+    <select id="mutJenis" onchange="onJenisMutasiChange()">
+      <option value="">— Pilih Jenis —</option>
+      <option value="SEMENTARA">SEMENTARA (kembali ke cabang asal)</option>
+      <option value="MENETAP">MENETAP (pindah permanen)</option>
+    </select>
+    <label>Tanggal Mulai <span style="color:#B71C1C">*</span></label>
+    <input type="date" id="mutTanggalMulai" value="${todayISO()}">
+    <label>Tanggal Selesai <span id="mutLabelSelesai" style="color:#B71C1C">*</span></label>
+    <input type="date" id="mutTanggalSelesai">
+    <div class="muted" id="mutInfoSelesai" style="font-size:12.5px;margin-top:6px">Untuk jenis SEMENTARA, tanggal selesai wajib diisi. Untuk MENETAP, tanggal selesai boleh kosong.</div>
+    <label>Catatan / Alasan</label>
+    <textarea id="mutCatatan" placeholder="Contoh: Budi dipinjam untuk bantu cabang Sukamaju selama 3 hari."></textarea>
+  `, async ()=>{
+    const cabangAsal = isAdminRole ? document.getElementById("mutCabangAsal").value : String(USER.cabang_id);
+    const user_id = document.getElementById("mutKaryawan").value;
+    const cabangTujuan = document.getElementById("mutCabangTujuan").value;
+    const jenis = document.getElementById("mutJenis").value;
+    const tanggalMulai = document.getElementById("mutTanggalMulai").value;
+    const tanggalSelesai = document.getElementById("mutTanggalSelesai").value;
+    const catatan = document.getElementById("mutCatatan").value.trim();
+
+    if(!cabangAsal){ toast("Cabang asal wajib", false); return false; }
+    if(!user_id){ toast("Karyawan wajib dipilih", false); return false; }
+    if(!cabangTujuan){ toast("Cabang tujuan wajib dipilih", false); return false; }
+    if(cabangAsal === cabangTujuan){ toast("Cabang tujuan tidak boleh sama dengan cabang asal", false); return false; }
+    if(!jenis){ toast("Jenis mutasi wajib dipilih", false); return false; }
+    if(!tanggalMulai){ toast("Tanggal mulai wajib diisi", false); return false; }
+    if(jenis === "SEMENTARA" && !tanggalSelesai){ toast("Tanggal selesai wajib untuk SEMENTARA", false); return false; }
+    if(tanggalSelesai && normTanggal(tanggalSelesai) < normTanggal(tanggalMulai)){ toast("Tanggal selesai harus >= tanggal mulai", false); return false; }
+
+    // Anti double: user tidak boleh punya 2 mutasi MENUNGGU/AKTIF
+    const ada = mutasiUserAktifMenunggu(user_id);
+    if(ada.length > 0){
+      toast(`Karyawan ini masih punya mutasi ${String(ada[0].status).toUpperCase()} (id ${ada[0].id}). Selesaikan/batalkan dulu.`, false);
+      return false;
+    }
+
+    const now = new Date().toISOString();
+    const row = {
+      id: genMutasiId(),
+      tanggal_ajuan: todayISO(),
+      user_id: user_id,
+      cabang_asal_id: cabangAsal,
+      cabang_tujuan_id: cabangTujuan,
+      jenis: jenis,
+      tanggal_mulai: normTanggal(tanggalMulai),
+      tanggal_selesai: tanggalSelesai ? normTanggal(tanggalSelesai) : "",
+      status: "MENUNGGU",
+      diajukan_oleh: USER.user_id,
+      diterima_oleh: "",
+      catatan: catatan,
+      created_at: now,
+      updated_at: now
+    };
+    const res = await api("insert", { sheet:"mutasi", row });
+    if(res && (res.status === "ok" || res.success === true)){
+      toast("Mutasi diajukan. Menunggu diterima KT tujuan.");
+      MUTASI_CACHE.push(row);
+      MUTASI_TS = Date.now();
+      catatLog("MUTASI_AJUAN",
+        `Ajukan mutasi ${jenis} untuk ${namaUser(user_id)} (${cabangAsal} → ${cabangTujuan}), mulai ${fmtTanggal(tanggalMulai)}${tanggalSelesai?' s/d '+fmtTanggal(tanggalSelesai):''}`,
+        "KUNING", false).catch(()=>{});
+      await loadMutasi();
+    }else{
+      toast("Gagal: "+((res&&res.error)||"error"), false);
+      return false;
+    }
+  }, "Ajukan");
+
+  // Populate dropdown karyawan
+  setTimeout(()=>{ renderKaryawanUntukMutasi(); }, 20);
+}
+
+function renderKaryawanUntukMutasi(){
+  const sel = document.getElementById("mutKaryawan");
+  if(!sel) return;
+  const isAdminRole = isAdmin();
+  const cabangAsal = isAdminRole
+    ? (document.getElementById("mutCabangAsal")?.value || "")
+    : String(USER.cabang_id);
+  if(!cabangAsal){ sel.innerHTML = `<option value="">— Pilih Cabang Asal dulu —</option>`; return; }
+  // Karyawan di cabang asal, bukan ADMIN/OWNER/FREELANCE
+  const list = USER_CACHE.filter(u=>{
+    if(String(u.cabang_id) !== String(cabangAsal)) return false;
+    if(String(u.aktif).toUpperCase() === "FALSE") return false;
+    if(isFreelanceUser(u)) return false;
+    const r = String(u.role).toUpperCase();
+    if(r === "ADMIN" || r === "OWNER") return false;
+    // Kalau sudah punya mutasi MENUNGGU/AKTIF → jangan tampil
+    if(mutasiUserAktifMenunggu(u.user_id).length > 0) return false;
+    return true;
+  });
+  sel.innerHTML = `<option value="">— Pilih Karyawan —</option>` +
+    list.map(u=>`<option value="${esc(u.user_id)}">${esc(u.nama)} — ${esc(u.jabatan||u.role)}</option>`).join("");
+  if(list.length === 0){
+    sel.innerHTML = `<option value="">— Tidak ada karyawan yang bisa dimutasi —</option>`;
+  }
+  updateKTInfoTujuan();
+}
+function updateKTInfoTujuan(){
+  const info = document.getElementById("mutKTInfo");
+  if(!info) return;
+  const cid = document.getElementById("mutCabangTujuan")?.value || "";
+  if(!cid){ info.textContent = ""; return; }
+  const kt = getKTByCabang(cid);
+  info.innerHTML = kt
+    ? `Kepala Toko tujuan: <b>${esc(kt.nama)}</b> (${esc(kt.jabatan||kt.role)})`
+    : `<span style="color:#C62828">Cabang tujuan belum punya Kepala Toko.</span>`;
+}
+function onJenisMutasiChange(){
+  const jenis = document.getElementById("mutJenis")?.value;
+  const label = document.getElementById("mutLabelSelesai");
+  const inp = document.getElementById("mutTanggalSelesai");
+  const info = document.getElementById("mutInfoSelesai");
+  if(jenis === "MENETAP"){
+    if(label) label.style.color = "#616161";
+    if(info) info.textContent = "Untuk MENETAP, tanggal selesai boleh kosong. Setelah diterima & tanggal mulai tiba, karyawan pindah permanen.";
+  }else if(jenis === "SEMENTARA"){
+    if(label) label.style.color = "#B71C1C";
+    if(info) info.textContent = "Untuk SEMENTARA, tanggal selesai wajib diisi.";
+  }
+}
+
+/* ═══ AKSI: TERIMA / SELESAIKAN / BATALKAN MUTASI ═══ */
+async function terimaMutasi(id){
+  await Promise.all([ensureMutasiCache(true), ensureUserCache(), ensureCabangCache()]);
+  const m = getMutasiById(id);
+  if(!m){ toast("Mutasi tidak ditemukan", false); return; }
+  if(String(m.status||"").toUpperCase() !== "MENUNGGU"){ toast("Status mutasi bukan MENUNGGU", false); return; }
+  // Hanya KT tujuan / Admin / Owner
+  const boleh = isAdmin() || (isKT() && String(m.cabang_tujuan_id) === String(USER.cabang_id));
+  if(!boleh){ toast("Hanya KT tujuan / Admin / Owner yang bisa menerima mutasi", false); return; }
+
+  const ok = await konfirmasi(`Terima mutasi untuk ${namaUser(m.user_id)} ke ${namaCabang(m.cabang_tujuan_id)}?`);
+  if(!ok) return;
+
+  const now = new Date().toISOString();
+  const upd = {
+    id: m.id,
+    status: "AKTIF",
+    diterima_oleh: USER.user_id,
+    updated_at: now
+  };
+  const res = await api("update", { sheet:"mutasi", data: upd });
+  if(res && (res.status === "ok" || res.success === true)){
+    toast("Mutasi diterima, status AKTIF");
+    const idx = MUTASI_CACHE.findIndex(x=> String(x.id) === String(m.id));
+    if(idx >= 0) Object.assign(MUTASI_CACHE[idx], upd);
+    MUTASI_TS = Date.now();
+    catatLog("MUTASI_TERIMA",
+      `Terima mutasi ${m.jenis} ${namaUser(m.user_id)} → ${namaCabang(m.cabang_tujuan_id)}`,
+      "KUNING", false).catch(()=>{});
+    await loadMutasi();
+  }else{
+    toast("Gagal terima: "+((res&&res.error)||"error"), false);
+  }
+}
+
+async function selesaikanMutasi(id){
+  await Promise.all([ensureMutasiCache(true), ensureUserCache()]);
+  const m = getMutasiById(id);
+  if(!m){ toast("Mutasi tidak ditemukan", false); return; }
+  if(String(m.status||"").toUpperCase() !== "AKTIF"){ toast("Status mutasi bukan AKTIF", false); return; }
+  // Hanya KT asal / Admin / Owner
+  const boleh = isAdmin() || (isKT() && String(m.cabang_asal_id) === String(USER.cabang_id));
+  if(!boleh){ toast("Hanya KT asal / Admin / Owner yang bisa menyelesaikan mutasi", false); return; }
+
+  const jenis = String(m.jenis||"").toUpperCase();
+  const isMenetap = jenis === "MENETAP";
+  const ok = await konfirmasi(isMenetap
+    ? `Selesaikan mutasi MENETAP untuk ${namaUser(m.user_id)}? Karyawan akan dipindah ke cabang tujuan.`
+    : `Selesaikan mutasi SEMENTARA untuk ${namaUser(m.user_id)}? Karyawan kembali normal di cabang asal.`);
+  if(!ok) return;
+
+  const now = new Date().toISOString();
+
+  // Jika MENETAP → update users.cabang_id ke cabang_tujuan_id
+  if(isMenetap){
+    const u = getUserById(m.user_id);
+    if(u){
+      const resUser = await api("update", { sheet:"users", data: {
+        id: u.id,
+        user_id: u.user_id,
+        nama: u.nama,
+        role: u.role,
+        jabatan: u.jabatan,
+        cabang_id: m.cabang_tujuan_id,
+        aktif: u.aktif
+      }});
+      if(resUser && (resUser.status === "ok" || resUser.success === true)){
+        // Update cache user
+        const idxU = USER_CACHE.findIndex(x=> String(x.user_id) === String(u.user_id));
+        if(idxU >= 0) USER_CACHE[idxU].cabang_id = m.cabang_tujuan_id;
+        USER_TS = Date.now();
+      }else{
+        toast("Gagal memindahkan karyawan ke cabang tujuan", false);
+        return;
+      }
+    }
+  }
+
+  const upd = {
+    id: m.id,
+    status: "SELESAI",
+    updated_at: now
+  };
+  const res = await api("update", { sheet:"mutasi", data: upd });
+  if(res && (res.status === "ok" || res.success === true)){
+    toast(isMenetap ? "Mutasi MENETAP selesai — karyawan pindah permanen" : "Mutasi SEMENTARA selesai — karyawan kembali normal");
+    const idx = MUTASI_CACHE.findIndex(x=> String(x.id) === String(m.id));
+    if(idx >= 0) Object.assign(MUTASI_CACHE[idx], upd);
+    MUTASI_TS = Date.now();
+    catatLog("MUTASI_SELESAI",
+      `Selesaikan mutasi ${jenis} ${namaUser(m.user_id)} (${namaCabang(m.cabang_asal_id)} → ${namaCabang(m.cabang_tujuan_id)})`,
+      "HIJAU", false).catch(()=>{});
+    await loadMutasi();
+  }else{
+    toast("Gagal selesaikan: "+((res&&res.error)||"error"), false);
+  }
+}
+
+async function batalkanMutasi(id){
+  await Promise.all([ensureMutasiCache(true)]);
+  const m = getMutasiById(id);
+  if(!m){ toast("Mutasi tidak ditemukan", false); return; }
+  if(String(m.status||"").toUpperCase() !== "MENUNGGU"){ toast("Hanya mutasi MENUNGGU yang bisa dibatalkan", false); return; }
+  // KT asal atau Admin/Owner
+  const boleh = isAdmin() || (isKT() && String(m.cabang_asal_id) === String(USER.cabang_id));
+  if(!boleh){ toast("Hanya KT asal / Admin / Owner yang bisa membatalkan", false); return; }
+
+  const ok = await konfirmasi(`Batalkan mutasi untuk ${namaUser(m.user_id)}?`);
+  if(!ok) return;
+
+  const now = new Date().toISOString();
+  const upd = { id: m.id, status: "BATAL", updated_at: now };
+  const res = await api("update", { sheet:"mutasi", data: upd });
+  if(res && (res.status === "ok" || res.success === true)){
+    toast("Mutasi dibatalkan");
+    const idx = MUTASI_CACHE.findIndex(x=> String(x.id) === String(m.id));
+    if(idx >= 0) Object.assign(MUTASI_CACHE[idx], upd);
+    MUTASI_TS = Date.now();
+    catatLog("MUTASI_BATAL",
+      `Batalkan mutasi ${m.jenis} ${namaUser(m.user_id)}`,
+      "MERAH", false).catch(()=>{});
+    await loadMutasi();
+  }else{
+    toast("Gagal batal: "+((res&&res.error)||"error"), false);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MANAJEMEN
    ═══════════════════════════════════════════════════════════════ */
 async function loadManajemen(){
   await Promise.all([ensureCabangCache(), ensureUserCache()]);
@@ -2185,7 +2870,6 @@ function renderUserList(){
   const area = document.getElementById("userList");
   if(USER_CACHE.length===0){ area.innerHTML = `<div class="empty"><span class="ico">👥</span>Belum ada user</div>`; return; }
   const order = {OWNER:0, ADMIN:1, KEPALA_TOKO:2, KARYAWAN:3};
-  // Tampilkan hanya non-freelance (freelance punya seksi sendiri)
   const list = USER_CACHE.filter(u=> !isFreelanceUser(u)).sort((a,b)=>
     (order[String(a.role).toUpperCase()]??9) - (order[String(b.role).toUpperCase()]??9) ||
     String(a.nama).localeCompare(String(b.nama))
@@ -2215,7 +2899,7 @@ function renderUserList(){
 function renderFreelanceMasterList(){
   const area = document.getElementById("freelanceMasterList");
   if(!area) return;
-  const list = getMasterFreelanceList(false); // tampilkan semua (aktif & nonaktif) untuk manajemen
+  const list = getMasterFreelanceList(false);
   if(list.length === 0){
     area.innerHTML = `<div class="empty"><span class="ico">👷</span>Belum ada master freelance</div>`;
     return;
@@ -2274,11 +2958,9 @@ async function hapusFreelanceMaster(user_id){
   const nama = namaDariFreelanceUser(u);
   const ok = await konfirmasi(`Hapus freelance "${nama}" dari master? Laporan lama tidak ikut terhapus.`);
   if(!ok) return;
-  // Hapus baris dari sheet users
   const res = await api("delete", { sheet:"users", id: u.id });
   if(res && (res.status==="ok" || res.success===true)){
     toast("Freelance dihapus dari master");
-    // Update cache lokal
     const idx = USER_CACHE.findIndex(x=> String(x.id) === String(u.id));
     if(idx >= 0) USER_CACHE.splice(idx, 1);
     USER_TS = Date.now();
@@ -2478,7 +3160,7 @@ async function resetPassword(userId){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LOG AKTIVITAS — filter dari LOG_CACHE
+   LOG AKTIVITAS
    ═══════════════════════════════════════════════════════════════ */
 function setTanggalLog(offset){
   const d = new Date(); d.setDate(d.getDate() - offset);

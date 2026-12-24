@@ -2,7 +2,6 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <!-- Viewport: TANPA user-scalable=no agar aksesibilitas tetap baik -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#B71C1C" />
   <title>Steam MP 7000 — Login</title>
@@ -26,57 +25,35 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      /* justify-content: flex-start + padding agar bisa di-scroll saat keyboard muncul */
       justify-content: flex-start;
       min-height: 100dvh;
-      padding: 24px 16px 96px; /* bawah 96px: ruang untuk FAB WA */
+      padding: 24px 16px 96px;
       overflow-x: hidden;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
 
     /* ===== HEADER / LOGO ===== */
-    .brand {
-      text-align: center;
-      margin-bottom: 20px;
-      width: 100%;
-      max-width: 400px;
-    }
+    .brand { text-align: center; margin-bottom: 20px; width: 100%; max-width: 400px; }
     .brand .logo-badge {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 10px;
+      width: 64px; height: 64px; margin: 0 auto 10px;
       border-radius: 18px;
       background: linear-gradient(145deg, #B71C1C, #8E1414);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      color: #C9A227;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; color: #C9A227;
       box-shadow: 0 6px 18px rgba(183, 28, 28, 0.28);
       flex-shrink: 0;
     }
     .brand h1 {
-      font-size: 22px;
-      font-weight: 700;
-      color: #B71C1C;
-      letter-spacing: 0.3px;
-      line-height: 1.25;
-      word-break: break-word;
+      font-size: 22px; font-weight: 700; color: #B71C1C;
+      letter-spacing: 0.3px; line-height: 1.25; word-break: break-word;
     }
-    .brand p {
-      font-size: 13.5px;
-      color: #616161;
-      margin-top: 4px;
-      line-height: 1.35;
-    }
+    .brand p { font-size: 13.5px; color: #616161; margin-top: 4px; line-height: 1.35; }
 
     /* ===== CARD LOGIN ===== */
     .card {
-      width: 100%;
-      max-width: 400px;
-      background: #FFFFFF;
-      border-radius: 16px;
+      width: 100%; max-width: 400px;
+      background: #FFFFFF; border-radius: 16px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
       padding: 22px 18px 22px;
       animation: fadeUp 0.45s ease;
@@ -90,60 +67,31 @@
     /* ===== FORM ===== */
     .field { margin-bottom: 16px; }
     .field label {
-      display: block;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #616161;
-      margin-bottom: 6px;
+      display: block; font-size: 13.5px; font-weight: 600;
+      color: #616161; margin-bottom: 6px;
     }
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
     .field input {
-      width: 100%;
-      min-height: 48px;           /* area sentuh nyaman di Android */
-      padding: 12px 14px;
-      font-size: 16px;            /* 16px: cegah auto-zoom iOS/Android */
-      border: 1.5px solid #E0E0E0;
-      border-radius: 12px;
-      background: #FAFAFA;
-      color: #212121;
-      outline: none;
+      width: 100%; min-height: 48px; padding: 12px 14px;
+      font-size: 16px;
+      border: 1.5px solid #E0E0E0; border-radius: 12px;
+      background: #FAFAFA; color: #212121; outline: none;
       transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-      -webkit-appearance: none;
-      appearance: none;
+      -webkit-appearance: none; appearance: none;
     }
     .field input:focus {
-      border-color: #B71C1C;
-      background: #FFFFFF;
+      border-color: #B71C1C; background: #FFFFFF;
       box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.10);
     }
     .field input::placeholder { color: #9E9E9E; }
-
-    /* Input password: ruang kanan untuk tombol mata */
     .input-wrap input { padding-right: 56px; }
 
-    /* Tombol "Lihat Sandi" — area sentuh minimal 44x44 */
     .btn-eye {
-      position: absolute;
-      right: 2px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      font-size: 20px;
-      line-height: 1;
-      color: #616161;
+      position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+      width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; border: none; cursor: pointer;
+      font-size: 20px; line-height: 1; color: #616161;
       border-radius: 10px;
       transition: background 0.15s, color 0.15s;
       -webkit-tap-highlight-color: transparent;
@@ -153,42 +101,26 @@
 
     /* ===== TOMBOL UTAMA ===== */
     .btn-login {
-      width: 100%;
-      min-height: 50px;           /* tinggi nyaman di HP */
-      padding: 14px;
-      margin-top: 8px;
-      font-size: 16px;
-      font-weight: 700;
-      color: #FFFFFF;
+      width: 100%; min-height: 50px; padding: 14px; margin-top: 8px;
+      font-size: 16px; font-weight: 700; color: #FFFFFF;
       background: linear-gradient(145deg, #B71C1C, #9A1717);
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
+      border: none; border-radius: 12px; cursor: pointer;
       letter-spacing: 0.4px;
       box-shadow: 0 4px 14px rgba(183, 28, 28, 0.30);
       transition: transform 0.12s, box-shadow 0.2s, opacity 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
       -webkit-tap-highlight-color: transparent;
     }
-    .btn-login:active {
-      transform: scale(0.98);
-      box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25);
-    }
+    .btn-login:active { transform: scale(0.98); box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25); }
     .btn-login:disabled { opacity: 0.7; cursor: not-allowed; }
     .btn-login .gold { color: #C9A227; }
 
     .spinner {
-      width: 16px;
-      height: 16px;
+      width: 16px; height: 16px;
       border: 2px solid rgba(255,255,255,0.35);
-      border-top-color: #FFFFFF;
-      border-radius: 50%;
+      border-top-color: #FFFFFF; border-radius: 50%;
       animation: spin 0.7s linear infinite;
-      display: none;
-      flex-shrink: 0;
+      display: none; flex-shrink: 0;
     }
     .btn-login.loading .spinner { display: inline-block; }
     .btn-login.loading .btn-text { opacity: 0.85; }
@@ -196,46 +128,29 @@
 
     /* ===== PESAN ERROR ===== */
     .error-msg {
-      display: none;
-      margin-top: 14px;
-      padding: 11px 13px;
-      font-size: 13.5px;
-      color: #B71C1C;
-      background: #FDECEC;
-      border: 1px solid #F5C6C6;
-      border-radius: 10px;
-      line-height: 1.45;
+      display: none; margin-top: 14px; padding: 11px 13px;
+      font-size: 13.5px; color: #B71C1C;
+      background: #FDECEC; border: 1px solid #F5C6C6;
+      border-radius: 10px; line-height: 1.45;
       word-break: break-word;
     }
     .error-msg.show { display: block; }
 
     /* ===== FOOTER KECIL ===== */
     .footer-note {
-      margin-top: 18px;
-      text-align: center;
-      font-size: 12px;
-      color: #9E9E9E;
-      width: 100%;
-      max-width: 400px;
+      margin-top: 18px; text-align: center;
+      font-size: 12px; color: #9E9E9E;
+      width: 100%; max-width: 400px;
     }
 
     /* ===== FLOATING WA ===== */
     .fab-wa {
-      position: fixed;
-      right: 14px;
-      bottom: 14px;
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: #25D366;
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: fixed; right: 14px; bottom: 14px;
+      width: 52px; height: 52px; border-radius: 50%;
+      background: #25D366; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
       box-shadow: 0 5px 16px rgba(37, 211, 102, 0.45);
-      transition: transform 0.15s;
-      z-index: 50;
+      transition: transform 0.15s; z-index: 50;
       -webkit-tap-highlight-color: transparent;
     }
     .fab-wa:active { transform: scale(0.92); }
@@ -243,67 +158,109 @@
 
     /* ===== MODAL ===== */
     .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-      animation: fadeIn 0.2s ease;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 100; animation: fadeIn 0.2s ease;
     }
     .modal-overlay.show { display: flex; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
     .modal-box {
-      width: 100%;
-      max-width: 330px;           /* tidak lebih lebar dari layar HP */
-      background: #FFFFFF;
-      border-radius: 16px;
+      width: 100%; max-width: 330px;
+      background: #FFFFFF; border-radius: 16px;
       padding: 22px 18px 16px;
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.25);
-      text-align: center;
-      animation: popIn 0.25s ease;
+      text-align: center; animation: popIn 0.25s ease;
     }
     @keyframes popIn {
       from { opacity: 0; transform: scale(0.92); }
       to { opacity: 1; transform: scale(1); }
     }
-    .modal-box h3 {
-      font-size: 16.5px;
-      color: #212121;
-      margin-bottom: 8px;
-      line-height: 1.3;
-    }
-    .modal-box p {
-      font-size: 13.5px;
-      color: #616161;
-      line-height: 1.5;
-      margin-bottom: 18px;
-    }
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-    }
+    .modal-box h3 { font-size: 16.5px; color: #212121; margin-bottom: 8px; line-height: 1.3; }
+    .modal-box p { font-size: 13.5px; color: #616161; line-height: 1.5; margin-bottom: 18px; }
+    .modal-actions { display: flex; gap: 10px; }
     .modal-actions button {
-      flex: 1;
-      min-height: 46px;           /* area sentuh nyaman */
-      padding: 11px;
-      font-size: 14.5px;
-      font-weight: 600;
-      border-radius: 10px;
-      border: none;
-      cursor: pointer;
+      flex: 1; min-height: 46px; padding: 11px;
+      font-size: 14.5px; font-weight: 600;
+      border-radius: 10px; border: none; cursor: pointer;
       transition: opacity 0.15s, transform 0.1s;
       -webkit-tap-highlight-color: transparent;
     }
     .modal-actions button:active { transform: scale(0.97); }
     .btn-batal { background: #F0F0F0; color: #616161; }
     .btn-ya {
-      background: #25D366;
-      color: #FFFFFF;
+      background: #25D366; color: #FFFFFF;
       box-shadow: 0 3px 10px rgba(37, 211, 102, 0.35);
+    }
+
+    /* ===== OVERLAY IKLAN LOADING ===== */
+    .iklan-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(250, 250, 250, 0.96);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+      animation: fadeIn 0.25s ease;
+    }
+    .iklan-overlay.show { display: flex; }
+
+    .iklan-box {
+      width: 100%;
+      max-width: 320px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 26px 22px 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+      text-align: center;
+      animation: popIn 0.3s ease;
+    }
+    .iklan-spinner {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 16px;
+      border: 4px solid #F0E6E6;
+      border-top-color: #B71C1C;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    .iklan-box h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #B71C1C;
+      margin-bottom: 6px;
+      letter-spacing: 0.2px;
+    }
+    .iklan-box p {
+      font-size: 13.5px;
+      color: #616161;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .iklan-countdown {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #B71C1C, #9A1717);
+      color: #C9A227;
+      font-size: 24px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(183, 28, 28, 0.30);
+      transition: transform 0.2s;
+    }
+    .iklan-countdown.pulse {
+      animation: pulseCount 0.9s ease;
+    }
+    @keyframes pulseCount {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
     }
 
     /* ===== MEDIA QUERY: layar sangat sempit ===== */
@@ -314,7 +271,7 @@
       .brand .logo-badge { width: 56px; height: 56px; font-size: 26px; }
     }
 
-    /* ===== MEDIA QUERY: layar lebar (tablet/desktop) ===== */
+    /* ===== MEDIA QUERY: layar lebar ===== */
     @media (min-width: 600px) {
       body { justify-content: center; padding: 32px 24px 96px; }
     }
@@ -380,6 +337,16 @@
     </div>
   </div>
 
+  <!-- ===== OVERLAY IKLAN LOADING ===== -->
+  <div class="iklan-overlay" id="iklanOverlay">
+    <div class="iklan-box">
+      <div class="iklan-spinner"></div>
+      <h3>Mencari sponsor...</h3>
+      <p>Mohon tunggu, Anda akan diarahkan ke dashboard setelah proses selesai.</p>
+      <div class="iklan-countdown" id="iklanCountdown">5</div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================
        KONSTANTA GAS_URL — DEPLOYMENT VERSI 3 (17 Des 2026)
@@ -388,6 +355,11 @@
 
     /* Nomor WA Owner (format internasional tanpa +) */
     const WA_OWNER = "6281525742110";
+
+    /* =========================================================
+       KONSTANTA SMARTLINK_URL — IKLAN LOGIN
+       ========================================================= */
+    const SMARTLINK_URL = "https://asiafilm.org/4/889fe1eb0835f801ca6423b45df8336d";
 
     /* =========================================================
        FUNGSI api(action, data)
@@ -495,9 +467,63 @@
     }
 
     /* =========================================================
+       FUNGSI jalankanIklanLogin()
+       Alur iklan saat password BENAR:
+       1. Set localStorage "iklanSelesai" = "false"
+       2. Coba buka SMARTLINK_URL di tab baru
+       3. Tampilkan overlay loading + countdown 5 detik
+       4. Setelah 5 detik: set "iklanSelesai" = "true",
+          redirect ke dashboard.html
+       Popup blocker tidak menghentikan alur.
+       ========================================================= */
+    function jalankanIklanLogin() {
+      // 1. Tandai iklan belum selesai
+      try { localStorage.setItem("iklanSelesai", "false"); } catch (e) {}
+
+      // 2. Coba buka smartlink di tab baru (abaikan jika diblokir)
+      try {
+        window.open(SMARTLINK_URL, "_blank", "noopener");
+      } catch (e) {
+        // Popup blocker / browser menolak → tetap lanjut
+      }
+
+      // 3. Tampilkan overlay loading
+      const overlay = document.getElementById("iklanOverlay");
+      const countdownEl = document.getElementById("iklanCountdown");
+      overlay.classList.add("show");
+
+      // Nonaktifkan tombol login selama proses
+      const btnLogin = document.getElementById("btnLogin");
+      btnLogin.disabled = true;
+      btnLogin.classList.add("loading");
+      btnLogin.querySelector(".btn-text").textContent = "Memproses...";
+
+      // 4. Countdown 5 → 1
+      let sisa = 5;
+      countdownEl.textContent = String(sisa);
+
+      const timer = setInterval(function () {
+        sisa -= 1;
+        if (sisa > 0) {
+          countdownEl.textContent = String(sisa);
+          // efek pulse
+          countdownEl.classList.remove("pulse");
+          void countdownEl.offsetWidth; // reflow untuk restart animasi
+          countdownEl.classList.add("pulse");
+        } else {
+          clearInterval(timer);
+          countdownEl.textContent = "0";
+          // 5. Tandai iklan selesai & redirect otomatis
+          try { localStorage.setItem("iklanSelesai", "true"); } catch (e) {}
+          window.location.href = "dashboard.html";
+        }
+      }, 1000);
+    }
+
+    /* =========================================================
        FUNGSI login()
        Alur: panggil api read users → cari ID → cek sandi →
-       sukses simpan localStorage + redirect dashboard.html
+       sukses simpan localStorage + jalankan iklan + redirect
        ========================================================= */
     async function login() {
       sembunyiError();
@@ -532,7 +558,7 @@
           return String(uid).trim().toLowerCase() === idInput.toLowerCase();
         });
 
-        // ID tidak terdaftar
+        // ID tidak terdaftar — TIDAK memicu iklan
         if (!user) {
           setLoading(false);
           alert("ID tidak terdaftar");
@@ -543,12 +569,11 @@
         // Ambil nama untuk pesan WA
         const namaUser = user.nama || user.name || "-";
 
-        // Cek password
+        // Cek password — jika SALAH, TIDAK memicu iklan
         const passDb = String(user.password !== undefined ? user.password : "").trim();
         if (passDb !== sandiInput) {
           setLoading(false);
           tampilError("Sandi salah. Anda akan diarahkan ke WhatsApp Owner untuk ganti password.");
-          // Buka WA otomatis dengan pesan ganti password
           bukaWA(namaUser, idInput);
           return;
         }
@@ -560,7 +585,8 @@
           return;
         }
 
-        // Login sukses → simpan user ke localStorage
+        // ===== LOGIN SUKSES =====
+        // 1. Simpan session user di localStorage
         const sessionUser = {
           id: user.id !== undefined ? user.id : "",
           user_id: user.user_id !== undefined ? user.user_id : idInput,
@@ -572,8 +598,9 @@
         };
         localStorage.setItem("user", JSON.stringify(sessionUser));
 
-        // Redirect ke dashboard
-        window.location.href = "dashboard.html";
+        // 2. Jalankan iklan login (set iklanSelesai=false, buka smartlink,
+        //    overlay loading 5 detik, lalu redirect otomatis)
+        jalankanIklanLogin();
 
       } catch (err) {
         setLoading(false);
@@ -583,6 +610,7 @@
 
     /* =========================================================
        AUTO-LOGIN: jika localStorage sudah ada user → redirect
+       (tetap seperti sebelumnya, tidak terpengaruh iklan)
        ========================================================= */
     (function cekAutoLogin() {
       try {

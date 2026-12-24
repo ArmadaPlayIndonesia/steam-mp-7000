@@ -414,6 +414,33 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .pengeluaran-per-cabang .pc-item .pc-total{font-weight:800;color:#1565C0;font-size:15px}
 .pengeluaran-per-cabang .pc-item .pc-count{font-size:11px;color:var(--text2);margin-top:2px}
 
+/* ===== IDLE TIMEOUT WARNING ===== */
+#idleWarning{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:150;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+#idleWarning.show{display:flex}
+#idleWarning .idle-box{
+  background:#fff;border-radius:16px;max-width:420px;width:100%;
+  padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);
+  text-align:center;border-top:6px solid #C9A227;
+}
+#idleWarning .idle-box .idle-ico{
+  font-size:44px;display:block;margin-bottom:10px;
+}
+#idleWarning .idle-box h3{
+  margin:0 0 8px;font-size:18px;color:var(--primary);
+}
+#idleWarning .idle-box p{
+  margin:0 0 12px;font-size:14.5px;color:var(--text2);line-height:1.5;
+}
+#idleWarning .idle-box .idle-count{
+  display:inline-block;background:#FFF3E0;color:#E65100;border:1px solid #FFCC80;
+  border-radius:999px;padding:6px 16px;font-size:16px;font-weight:800;
+  font-variant-numeric:tabular-nums;margin-bottom:14px;
+}
+#idleWarning .idle-box .btn{margin-top:0;min-height:48px;font-size:16px}
+
 button,.tabbtn,input,select,textarea{touch-action:manipulation}
 </style>
 </head>
@@ -620,6 +647,17 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
 <div id="toast"></div>
 <div id="modalContainer"></div>
 
+<!-- ===== IDLE TIMEOUT WARNING MODAL ===== -->
+<div id="idleWarning">
+  <div class="idle-box">
+    <span class="idle-ico">⏰</span>
+    <h3>Sesi Hampir Berakhir</h3>
+    <p>Sesi Anda akan berakhir otomatis karena tidak ada aktivitas. Klik tombol di bawah untuk tetap aktif.</p>
+    <div class="idle-count" id="idleCountdown">60 detik</div>
+    <button class="btn gold" onclick="idleStayActive()">🔄 Tetap Aktif</button>
+  </div>
+</div>
+
 <script>
 /* ═══════════════════════════════════════════════════════════════
    KONSTANTA GLOBAL
@@ -640,7 +678,14 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const MUTASI_ASAL_PREFIX = "MUTASI_ASAL:";
 const MUTASI_TUJUAN_PREFIX = "MUTASI_TUJUAN:";
 
-// Kategori pengeluaran
+// Idle timeout per role (menit)
+const IDLE_LIMIT_MINUTES = {
+  KEPALA_TOKO: 30,
+  KARYAWAN: 15,
+  ADMIN: 30,
+  OWNER: 15
+};
+
 const PENGELUARAN_KATEGORI = ["Beras", "Kopi", "Kanebo", "Lap", "Sikat", "Sabun", "Galon", "Pembayaran Wifi", "Lainnya (tulis manual)"];
 const PENGELUARAN_SATUAN = ["pcs", "kg", "liter", "botol", "pack", "lainnya"];
 
@@ -691,6 +736,17 @@ let LOG_SHOWN = PAGE_SIZE;
 let MUTASI_SHOWN = PAGE_SIZE;
 let PENGELUARAN_ALL = [];
 let PENGELUARAN_SHOWN = PAGE_SIZE;
+
+/* ═══════════════════════════════════════════════════════════════
+   IDLE TIMEOUT STATE
+   ═══════════════════════════════════════════════════════════════ */
+let IDLE_LIMIT_MS = 30 * 60 * 1000; // default 30 menit; diupdate saat initApp sesuai role
+let IDLE_LAST_ACTIVITY = Date.now();
+let IDLE_TIMER = null;             // setInterval cek tiap 30 detik
+let IDLE_WARNING_SHOWN = false;
+let IDLE_LOGOUT_DONE = false;
+let IDLE_MODAL_OPEN = false;       // true saat modal (form) terbuka → tunda logout
+let IDLE_COUNTDOWN_TIMER = null;
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITAS TANGGAL
@@ -858,7 +914,6 @@ function namaBarisLaporan(lap){
   return namaUser(lap.user_id);
 }
 
-/* ═══ MASTER FREELANCE ═══ */
 function isFreelanceUser(u){
   return String(u && u.role || "").toUpperCase() === ROLE_FREELANCE;
 }
@@ -905,6 +960,137 @@ function bukaModal(judul, htmlBody, onOk, okLabel="Simpan"){
     <button class="btn" id="mOk">${esc(okLabel)}</button></div></div></div>`;
   c.querySelector("#mCancel").onclick = ()=> c.innerHTML="";
   c.querySelector("#mOk").onclick = ()=>{ if(onOk() !== false) c.innerHTML=""; };
+  // IDLE: tandai modal terbuka → tunda logout
+  IDLE_MODAL_OPEN = true;
+  IDLE_LAST_ACTIVITY = Date.now(); // reset saat buka form
+  // Cek saat modal ditutup (via tombol Cancel / OK yang memanggil c.innerHTML="")
+  // Gunakan MutationObserver ringan agar saat modalContainer dikosongkan, IDLE_MODAL_OPEN = false
+  const target = c;
+  const obs = new MutationObserver(()=>{
+    if(target.innerHTML.trim() === ""){
+      IDLE_MODAL_OPEN = false;
+      IDLE_LAST_ACTIVITY = Date.now();
+      obs.disconnect();
+    }
+  });
+  obs.observe(target, {childList:true, subtree:true});
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   IDLE TIMEOUT — Core Logic
+   ═══════════════════════════════════════════════════════════════ */
+function getIdleLimitForRole(role){
+  const r = String(role||"").toUpperCase();
+  const menit = IDLE_LIMIT_MINUTES[r] || 30;
+  return menit * 60 * 1000;
+}
+function idleResetTimer(){
+  IDLE_LAST_ACTIVITY = Date.now();
+  if(IDLE_WARNING_SHOWN){
+    hideIdleWarning();
+  }
+}
+function hideIdleWarning(){
+  IDLE_WARNING_SHOWN = false;
+  const w = document.getElementById("idleWarning");
+  if(w) w.classList.remove("show");
+  if(IDLE_COUNTDOWN_TIMER){ clearInterval(IDLE_COUNTDOWN_TIMER); IDLE_COUNTDOWN_TIMER = null; }
+}
+function showIdleWarning(remainingSec){
+  IDLE_WARNING_SHOWN = true;
+  const w = document.getElementById("idleWarning");
+  const c = document.getElementById("idleCountdown");
+  if(w) w.classList.add("show");
+  if(c) c.textContent = Math.max(0, remainingSec) + " detik";
+  // Update countdown tiap detik
+  if(IDLE_COUNTDOWN_TIMER) clearInterval(IDLE_COUNTDOWN_TIMER);
+  IDLE_COUNTDOWN_TIMER = setInterval(()=>{
+    const sisa = Math.max(0, Math.ceil((IDLE_LIMIT_MS - (Date.now() - IDLE_LAST_ACTIVITY)) / 1000));
+    const cc = document.getElementById("idleCountdown");
+    if(cc) cc.textContent = sisa + " detik";
+    if(sisa <= 0){
+      clearInterval(IDLE_COUNTDOWN_TIMER); IDLE_COUNTDOWN_TIMER = null;
+    }
+  }, 1000);
+}
+function idleStayActive(){
+  idleResetTimer();
+  IDLE_LAST_ACTIVITY = Date.now();
+  // Force reset lagi untuk memastikan
+  if(IDLE_MODAL_OPEN) IDLE_MODAL_OPEN = true; // tetap tunda jika modal open
+}
+function doIdleLogout(){
+  if(IDLE_LOGOUT_DONE) return;
+  IDLE_LOGOUT_DONE = true;
+  try{
+    localStorage.removeItem("user");
+    localStorage.removeItem("iklanSelesai");
+  }catch(e){}
+  // Stop timer
+  if(IDLE_TIMER){ clearInterval(IDLE_TIMER); IDLE_TIMER = null; }
+  if(IDLE_COUNTDOWN_TIMER){ clearInterval(IDLE_COUNTDOWN_TIMER); IDLE_COUNTDOWN_TIMER = null; }
+  // Redirect ke index.html?reason=idle
+  location.replace("index.html?reason=idle");
+}
+function startIdleTimer(){
+  // Pastikan hanya satu timer yang jalan
+  if(IDLE_TIMER) clearInterval(IDLE_TIMER);
+  IDLE_LAST_ACTIVITY = Date.now();
+  // Cek tiap 30 detik
+  IDLE_TIMER = setInterval(()=>{
+    if(IDLE_LOGOUT_DONE) return;
+    // Kalau modal terbuka → reset timer (jangan logout di tengah form)
+    if(IDLE_MODAL_OPEN){
+      IDLE_LAST_ACTIVITY = Date.now();
+      hideIdleWarning();
+      return;
+    }
+    const idleMs = Date.now() - IDLE_LAST_ACTIVITY;
+    const sisa = IDLE_LIMIT_MS - idleMs;
+    const sisaDetik = Math.ceil(sisa / 1000);
+
+    // Peringatan saat sisa <= 60 detik
+    if(sisaDetik <= 60 && sisaDetik > 0){
+      if(!IDLE_WARNING_SHOWN) showIdleWarning(sisaDetik);
+    }
+    // Sisa <= 0 → logout
+    if(sisaDetik <= 0){
+      doIdleLogout();
+    }
+  }, 30 * 1000); // 30 detik
+
+  // Juga cek lebih sering untuk menampilkan warning di saat-saat terakhir (opsional tapi tidak memberatkan)
+  // Kami biarkan timer 30s saja agar ringan; warning akan muncul pada cek terakhir sebelum habis.
+  // Untuk pengalaman lebih halus, tambahkan juga cek tiap 1s khusus untuk peringatan:
+  if(window._IDLE_WARN_INTERVAL) clearInterval(window._IDLE_WARN_INTERVAL);
+  window._IDLE_WARN_INTERVAL = setInterval(()=>{
+    if(IDLE_LOGOUT_DONE) return;
+    if(IDLE_MODAL_OPEN){ IDLE_LAST_ACTIVITY = Date.now(); hideIdleWarning(); return; }
+    const idleMs = Date.now() - IDLE_LAST_ACTIVITY;
+    const sisaDetik = Math.ceil((IDLE_LIMIT_MS - idleMs) / 1000);
+    if(sisaDetik <= 60 && sisaDetik > 0 && !IDLE_WARNING_SHOWN){
+      showIdleWarning(sisaDetik);
+    }
+    if(sisaDetik <= 0){
+      doIdleLogout();
+    }
+  }, 1000);
+}
+function attachIdleListeners(){
+  const reset = ()=> idleResetTimer();
+  document.addEventListener("click", reset, {passive:true});
+  document.addEventListener("keydown", reset, {passive:true});
+  document.addEventListener("touchstart", reset, {passive:true});
+  document.addEventListener("scroll", reset, {passive:true, capture:true});
+  document.addEventListener("mousemove", reset, {passive:true});
+  // Saat tab kembali aktif
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.visibilityState === "visible"){
+      IDLE_LAST_ACTIVITY = Date.now();
+      hideIdleWarning();
+    }
+  });
+  window.addEventListener("focus", ()=>{ IDLE_LAST_ACTIVITY = Date.now(); hideIdleWarning(); });
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -970,7 +1156,16 @@ function cekSession(){
     return true;
   }catch(e){ location.replace("index.html"); return false; }
 }
-function logout(){ localStorage.removeItem("user"); location.replace("index.html"); }
+function logout(){
+  // Stop idle timer saat logout manual
+  if(IDLE_TIMER){ clearInterval(IDLE_TIMER); IDLE_TIMER = null; }
+  if(IDLE_COUNTDOWN_TIMER){ clearInterval(IDLE_COUNTDOWN_TIMER); IDLE_COUNTDOWN_TIMER = null; }
+  if(window._IDLE_WARN_INTERVAL){ clearInterval(window._IDLE_WARN_INTERVAL); window._IDLE_WARN_INTERVAL = null; }
+  IDLE_LOGOUT_DONE = true;
+  localStorage.removeItem("user");
+  localStorage.removeItem("iklanSelesai");
+  location.replace("index.html");
+}
 function roleUpper(){ return String(USER && USER.role || "").toUpperCase(); }
 function isAdmin(){ return USER && ["ADMIN","OWNER"].includes(roleUpper()); }
 function isOwner(){ return roleUpper()==="OWNER"; }
@@ -980,7 +1175,7 @@ function isKTJabatan(u){ const j = String((u && (u.jabatan||u.role))||"").toUppe
 function bolehHapusLaporan(){ return isAdmin(); }
 function bolehEditLaporan(){ return isAdmin() || isKT(); }
 function bolehKelolaMutasi(){ return isAdmin() || isKT(); }
-function bolehKelolaPengeluaran(){ return isAdmin(); } // Owner & Admin saja
+function bolehKelolaPengeluaran(){ return isAdmin(); }
 
 /* ═══════════════════════════════════════════════════════════════
    CACHE LAYER
@@ -1059,7 +1254,7 @@ async function ensurePengeluaranCache(force=false){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   TAB MANAGEMENT — Pengeluaran HANYA untuk OWNER & ADMIN
+   TAB MANAGEMENT
    ═══════════════════════════════════════════════════════════════ */
 function renderTabs(){
   const tabs = [{id:"dashboard", label:"📊 Dashboard"}];
@@ -1090,7 +1285,6 @@ function tabLabel(tabId){
   return map[tabId] || tabId;
 }
 function switchTab(tabId){
-  // Guard: Pengeluaran hanya untuk Owner/Admin
   if(tabId === "pengeluaran" && !isAdmin()){ toast("Tab Pengeluaran hanya untuk Owner & Admin", false); return; }
   CURRENT_TAB = tabId;
   document.querySelectorAll(".tab-panel").forEach(p=>p.classList.add("hidden"));
@@ -1195,10 +1389,9 @@ function perluDiselesaikan(m, tglISO){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   PENGELUARAN — helper
+   PENGELUARAN helper
    ═══════════════════════════════════════════════════════════════ */
 function getPengeluaranById(id){ return PENGELUARAN_CACHE.find(p=> String(p.id) === String(id)); }
-// Total pengeluaran untuk tanggal tertentu (YYYY-MM-DD)
 function totalPengeluaranHarian(tglISO, cabangId=""){
   const tgt = normTanggal(tglISO) || todayISO();
   return PENGELUARAN_CACHE.filter(p=>{
@@ -1207,7 +1400,6 @@ function totalPengeluaranHarian(tglISO, cabangId=""){
     return true;
   }).reduce((s,p)=> s + (Number(p.total)||0), 0);
 }
-// Total pengeluaran untuk bulan tertentu (YYYY-MM)
 function totalPengeluaranBulanan(bulanISO, cabangId=""){
   const bln = String(bulanISO || thisMonthISO()).slice(0,7);
   return PENGELUARAN_CACHE.filter(p=>{
@@ -1216,7 +1408,6 @@ function totalPengeluaranBulanan(bulanISO, cabangId=""){
     return true;
   }).reduce((s,p)=> s + (Number(p.total)||0), 0);
 }
-// Breakdown pengeluaran per cabang untuk bulan tertentu
 function pengeluaranPerCabangBulanan(bulanISO){
   const bln = String(bulanISO || thisMonthISO()).slice(0,7);
   const map = {};
@@ -1453,25 +1644,18 @@ function renderDashAdmin(area){
   const motorFreelanceHariIni = lapHariIni.filter(l=>isFreelanceRow(l)).reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const motorFreelanceBulanIni = lapBulanIni.filter(l=>isFreelanceRow(l)).reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
 
-  // Omzet kotor & jatah owner kotor
   const omzetHariIni = motorHariIni * HARGA_PER_MOTOR;
   const omzetBulanIni = motorBulanIni * HARGA_PER_MOTOR;
   const ownerKotorHariIni = motorHariIni * OWNER_PER_MOTOR;
   const ownerKotorBulanIni = motorBulanIni * OWNER_PER_MOTOR;
 
-  // Pengeluaran
   const pengeluaranHariIni = totalPengeluaranHarian(tgl);
   const pengeluaranBulanIni = totalPengeluaranBulanan(bln);
 
-  // Pendapatan owner BERSIH (setelah pengeluaran)
   const ownerBersihHariIni = ownerKotorHariIni - pengeluaranHariIni;
   const ownerBersihBulanIni = ownerKotorBulanIni - pengeluaranBulanIni;
 
   const perCabangBulanan = pengeluaranPerCabangBulanan(bln);
-  const perCabangHarian = CABANG_CACHE.map(c=>{
-    const total = totalPengeluaranHarian(tgl, c.id);
-    return { id:c.id, nama:c.nama, total };
-  }).filter(x=> x.total > 0).sort((a,b)=> b.total - a.total);
 
   const adaDataHariIni = lapHariIni.length > 0;
 
@@ -2996,7 +3180,6 @@ async function loadPengeluaran(force=false){
   if(!isAdmin()){ toast("Tab Pengeluaran hanya untuk Owner & Admin", false); return; }
   await Promise.all([ensureCabangCache(), ensureUserCache(), ensurePengeluaranCache(force)]);
 
-  // Setup dropdown cabang
   const selCabang = document.getElementById("filterPengeluaranCabang");
   if(selCabang){
     const cur = selCabang.value;
@@ -3005,7 +3188,6 @@ async function loadPengeluaran(force=false){
     selCabang.value = cur;
   }
 
-  // Default tanggal = hari ini
   const inpTanggal = document.getElementById("filterPengeluaranTanggal");
   if(!inpTanggal.value) inpTanggal.value = todayISO();
   const tglFilter = normTanggal(inpTanggal.value) || todayISO();
@@ -3014,14 +3196,12 @@ async function loadPengeluaran(force=false){
   const tgl = todayISO();
   const bln = thisMonthISO();
 
-  // Ringkasan
   const totalHarian = totalPengeluaranHarian(tglFilter);
   const totalBulanan = totalPengeluaranBulanan(bln);
   const perCabang = pengeluaranPerCabangBulanan(bln);
 
   renderPengeluaranRingkasan(totalHarian, totalBulanan, perCabang, tglFilter);
 
-  // Daftar pengeluaran pada tanggal filter
   let list = PENGELUARAN_CACHE.filter(p=> normTanggal(p.tanggal) === tglFilter);
   if(fCabang) list = list.filter(p=> String(p.cabang_id) === String(fCabang));
   list.sort((a,b)=> String(b.created_at||"").localeCompare(String(a.created_at||"")));
@@ -3226,7 +3406,6 @@ function bukaFormPengeluaran(id){
     }
   }, isEdit ? "Simpan Perubahan" : "Simpan");
 
-  // Attach formatter & hitung total otomatis
   setTimeout(()=>{
     attachMoneyInput(document.getElementById("pkHarga"));
     const elJumlah = document.getElementById("pkJumlah");
@@ -3241,7 +3420,6 @@ function bukaFormPengeluaran(id){
     elJumlah.addEventListener("input", hitungTotal);
     elHarga.addEventListener("input", hitungTotal);
     elHarga.addEventListener("blur", hitungTotal);
-    // Hitung awal
     hitungTotal();
   }, 20);
 }
@@ -3275,16 +3453,13 @@ async function hapusPengeluaran(id){
   }
 }
 
-// Klik cabang di pengeluaran per cabang → tampilkan rincian pengeluaran cabang itu
 function bukaRincianPengeluaranCabang(cabangId){
-  // Set filter cabang & tanggal = hari ini, lalu reload list
   const selCabang = document.getElementById("filterPengeluaranCabang");
   const inpTanggal = document.getElementById("filterPengeluaranTanggal");
   if(selCabang) selCabang.value = String(cabangId);
   if(inpTanggal) inpTanggal.value = todayISO();
   PENGELUARAN_SHOWN = PAGE_SIZE;
   loadPengeluaran();
-  // Scroll ke daftar
   setTimeout(()=>{
     document.getElementById("pengeluaranInfo")?.scrollIntoView({behavior:"smooth", block:"start"});
   }, 100);
@@ -3770,6 +3945,10 @@ async function bukaWA(){
         </div>
       </div>
     </div>`;
+  // IDLE: tandai modal terbuka → tunda logout
+  IDLE_MODAL_OPEN = true;
+  IDLE_LAST_ACTIVITY = Date.now();
+
   const overlay = document.getElementById("waOverlay");
   overlay.addEventListener("click", (e)=>{ if(e.target === overlay) tutupModalWA(); });
   const selKat = document.getElementById("waKategori");
@@ -3778,7 +3957,11 @@ async function bukaWA(){
   txtDet.addEventListener("input", ()=>{ waUpdateCounter(); waValidasi(); });
   waValidasi();
 }
-function tutupModalWA(){ document.getElementById("modalContainer").innerHTML = ""; }
+function tutupModalWA(){
+  document.getElementById("modalContainer").innerHTML = "";
+  IDLE_MODAL_OPEN = false;
+  IDLE_LAST_ACTIVITY = Date.now();
+}
 function waUpdateKategori(){
   const sel = document.getElementById("waKategori");
   const desc = document.getElementById("waKategoriDesc");
@@ -3880,6 +4063,14 @@ async function initApp(){
   await Promise.all([ensureCabangCache(), ensureUserCache()]);
   document.getElementById("hdrRole").textContent =
     (USER.jabatan || USER.role || "-") + (USER.cabang_id ? " • " + namaCabang(USER.cabang_id) : "");
+
+  // ═══ IDLE TIMEOUT ═══
+  // Set limit sesuai role user
+  IDLE_LIMIT_MS = getIdleLimitForRole(USER.role);
+  // Attach event listeners + start timer
+  attachIdleListeners();
+  startIdleTimer();
+
   renderTabs();
   switchTab("dashboard");
 }

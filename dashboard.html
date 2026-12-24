@@ -82,6 +82,8 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .stat .val.gold{color:var(--accent)}
 .stat .val.red{color:var(--primary)}
 .stat .val.green{color:var(--green)}
+.stat .val.neg{color:var(--red)}
+.stat.neg{background:#FFF5F5;border-color:#F5C6C3}
 
 .progress-wrap{margin-top:10px}
 .progress{height:14px;background:#eee;border-radius:999px;overflow:hidden}
@@ -96,6 +98,7 @@ main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
 .badge.gray{background:#eee;color:#616161}
 .badge.freelance{background:#EDE7F6;color:#4527A0;border:1px solid #B39DDB}
 .badge.mutasi{background:#FFF3E0;color:#E65100;border:1px solid #FFCC80}
+.badge.pengeluaran{background:#E3F2FD;color:#1565C0;border:1px solid #90CAF9}
 
 .rank-list{display:flex;flex-direction:column;gap:8px}
 .rank-item{
@@ -140,7 +143,7 @@ input[type=text],input[type=number],input[type=password],input[type=date],input[
   font-size:16px;background:#fff;color:var(--text);outline:none;font-family:inherit;
   -webkit-appearance:none;appearance:none;
 }
-textarea{min-height:120px;resize:vertical;line-height:1.5}
+textarea{min-height:100px;resize:vertical;line-height:1.5}
 select{
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23616161' d='M6 8L0 0h12z'/></svg>");
   background-repeat:no-repeat;background-position:right 14px center;background-size:11px;
@@ -169,6 +172,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .btn.dark{background:#333;box-shadow:none}
 .btn.green{background:#2E7D32;box-shadow:0 4px 14px rgba(46,125,50,.3)}
 .btn.orange{background:#E65100;box-shadow:0 4px 14px rgba(230,81,0,.3)}
+.btn.blue{background:#1565C0;box-shadow:0 4px 14px rgba(21,101,192,.3)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
 .item{
@@ -215,7 +219,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 }
 .mutasi-group-title.first{margin-top:0}
 
-/* Info wifi read-only (otomatis & wajib) */
 .wifi-info{
   display:flex;align-items:center;gap:8px;
   padding:8px 10px;border-radius:10px;font-size:12.5px;font-weight:700;
@@ -385,6 +388,32 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);vertical
 .mutasi-item .m-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .mutasi-item .m-catatan{font-size:12.5px;color:var(--text2);font-style:italic;margin-top:4px;padding:6px 10px;background:#fafafa;border-radius:8px}
 
+/* Pengeluaran */
+.pengeluaran-item{
+  display:flex;flex-direction:column;gap:6px;
+  padding:12px;border:1px solid #f0f0f0;border-radius:12px;margin-bottom:10px;background:#fff;
+  border-left:5px solid #1565C0;
+}
+.pengeluaran-item .p-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pengeluaran-item .p-title{font-weight:700;font-size:15px;word-break:break-word}
+.pengeluaran-item .p-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.pengeluaran-item .p-total{text-align:right;font-weight:800;color:#B71C1C;font-size:15px;flex:0 0 auto}
+.pengeluaran-item .p-detail{font-size:13px;color:var(--text);margin-top:4px}
+.pengeluaran-item .p-ket{font-size:12.5px;color:var(--text2);font-style:italic;margin-top:4px;padding:6px 10px;background:#fafafa;border-radius:8px}
+
+.pengeluaran-per-cabang{
+  display:flex;flex-direction:column;gap:8px;margin-top:8px;
+}
+.pengeluaran-per-cabang .pc-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border:1px solid #e3f2fd;border-radius:10px;background:#f5f9ff;
+  cursor:pointer;transition:.15s;
+}
+.pengeluaran-per-cabang .pc-item:hover{background:#e3f2fd}
+.pengeluaran-per-cabang .pc-item .pc-nama{flex:1;font-weight:700;font-size:14.5px;word-break:break-word}
+.pengeluaran-per-cabang .pc-item .pc-total{font-weight:800;color:#1565C0;font-size:15px}
+.pengeluaran-per-cabang .pc-item .pc-count{font-size:11px;color:var(--text2);margin-top:2px}
+
 button,.tabbtn,input,select,textarea{touch-action:manipulation}
 </style>
 </head>
@@ -500,6 +529,35 @@ button,.tabbtn,input,select,textarea{touch-action:manipulation}
     </div>
   </section>
 
+  <section id="tab-pengeluaran" class="tab-panel hidden">
+    <div class="card">
+      <h2>
+        <span class="ico">💸</span> Pengeluaran
+        <button class="btn small ghost" onclick="forceRefreshPengeluaran()" style="margin-left:auto;min-height:36px;padding:6px 12px;font-size:12px">🔄 Refresh</button>
+      </h2>
+      <div id="pengeluaranRingkasan"></div>
+      <button class="btn" id="btnTambahPengeluaran" onclick="bukaFormPengeluaran()">➕ Tambah Pengeluaran</button>
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label>Filter Cabang</label>
+          <select id="filterPengeluaranCabang" onchange="loadPengeluaran()">
+            <option value="">Semua Cabang</option>
+          </select>
+        </div>
+        <div>
+          <label>Filter Tanggal</label>
+          <input type="date" id="filterPengeluaranTanggal" onchange="onChangeTanggalPengeluaran()">
+        </div>
+      </div>
+      <div class="date-quick">
+        <button type="button" id="btnPengeluaranHariIni" onclick="setTanggalPengeluaran(0)">Hari Ini</button>
+        <button type="button" id="btnPengeluaranKemarin" onclick="setTanggalPengeluaran(1)">Kemarin</button>
+      </div>
+      <div id="pengeluaranInfo" class="list-info hidden"></div>
+      <div id="pengeluaranList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
   <section id="tab-manajemen" class="tab-panel hidden">
     <div class="card">
       <h2>
@@ -579,9 +637,12 @@ const FREELANCE_PREFIX = "FREELANCE:";
 const ROLE_FREELANCE = "FREELANCE";
 const PAGE_SIZE = 20;
 const CACHE_TTL_MS = 5 * 60 * 1000;
-
 const MUTASI_ASAL_PREFIX = "MUTASI_ASAL:";
 const MUTASI_TUJUAN_PREFIX = "MUTASI_TUJUAN:";
+
+// Kategori pengeluaran
+const PENGELUARAN_KATEGORI = ["Beras", "Kopi", "Kanebo", "Lap", "Sikat", "Sabun", "Galon", "Pembayaran Wifi", "Lainnya (tulis manual)"];
+const PENGELUARAN_SATUAN = ["pcs", "kg", "liter", "botol", "pack", "lainnya"];
 
 const WA_KATEGORI = [
   { value:"Kendala Slip Gaji",  desc:"Hitungan gaji tidak sesuai, gaji kurang, atau ada potongan yang tidak Anda kenali." },
@@ -615,6 +676,10 @@ let MUTASI_CACHE = [];
 let MUTASI_TS = 0;
 let MUTASI_FETCH_PROMISE = null;
 
+let PENGELUARAN_CACHE = [];
+let PENGELUARAN_TS = 0;
+let PENGELUARAN_FETCH_PROMISE = null;
+
 let RESET_MAP = {};
 let SIMPAN_LOCK = false;
 let CURRENT_TAB = "dashboard";
@@ -624,6 +689,8 @@ let RIWAYAT_SHOWN = PAGE_SIZE;
 let LOG_ALL = [];
 let LOG_SHOWN = PAGE_SIZE;
 let MUTASI_SHOWN = PAGE_SIZE;
+let PENGELUARAN_ALL = [];
+let PENGELUARAN_SHOWN = PAGE_SIZE;
 
 /* ═══════════════════════════════════════════════════════════════
    UTILITAS TANGGAL
@@ -721,6 +788,7 @@ function genId(){ return "L" + Date.now().toString(36) + Math.random().toString(
 function genLogId(){ return "G" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function genUserId(){ return "U" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function genMutasiId(){ return "M" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function genPengeluaranId(){ return "P" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
 function parseAngka(v){
   if(v === null || v === undefined) return 0;
@@ -912,9 +980,10 @@ function isKTJabatan(u){ const j = String((u && (u.jabatan||u.role))||"").toUppe
 function bolehHapusLaporan(){ return isAdmin(); }
 function bolehEditLaporan(){ return isAdmin() || isKT(); }
 function bolehKelolaMutasi(){ return isAdmin() || isKT(); }
+function bolehKelolaPengeluaran(){ return isAdmin(); } // Owner & Admin saja
 
 /* ═══════════════════════════════════════════════════════════════
-   CACHE LAYER — READ FULL
+   CACHE LAYER
    ═══════════════════════════════════════════════════════════════ */
 function isCacheValid(ts){ return ts && (Date.now() - ts) < CACHE_TTL_MS; }
 
@@ -976,14 +1045,33 @@ async function ensureMutasiCache(force=false){
   })();
   return MUTASI_FETCH_PROMISE;
 }
+async function ensurePengeluaranCache(force=false){
+  if(!force && PENGELUARAN_CACHE.length && isCacheValid(PENGELUARAN_TS)) return PENGELUARAN_CACHE;
+  if(PENGELUARAN_FETCH_PROMISE) return PENGELUARAN_FETCH_PROMISE;
+  PENGELUARAN_FETCH_PROMISE = (async ()=>{
+    const r = await api("read", { sheet:"pengeluaran" });
+    PENGELUARAN_CACHE = (r && Array.isArray(r.data)) ? r.data : [];
+    PENGELUARAN_TS = Date.now();
+    PENGELUARAN_FETCH_PROMISE = null;
+    return PENGELUARAN_CACHE;
+  })();
+  return PENGELUARAN_FETCH_PROMISE;
+}
 
 /* ═══════════════════════════════════════════════════════════════
-   TAB MANAGEMENT
+   TAB MANAGEMENT — Pengeluaran HANYA untuk OWNER & ADMIN
    ═══════════════════════════════════════════════════════════════ */
 function renderTabs(){
   const tabs = [{id:"dashboard", label:"📊 Dashboard"}];
   if(isKT()){ tabs.push({id:"input", label:"📝 Input Harian"}); tabs.push({id:"riwayat", label:"📅 Riwayat"}); tabs.push({id:"mutasi", label:"🔀 Mutasi"}); }
-  if(isAdmin()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); tabs.push({id:"gaji", label:"💰 Gaji"}); tabs.push({id:"mutasi", label:"🔀 Mutasi"}); tabs.push({id:"manajemen", label:"🏪 Manajemen"}); tabs.push({id:"log", label:"📜 Log"}); }
+  if(isAdmin()){
+    tabs.push({id:"riwayat", label:"📅 Riwayat"});
+    tabs.push({id:"gaji", label:"💰 Gaji"});
+    tabs.push({id:"mutasi", label:"🔀 Mutasi"});
+    tabs.push({id:"pengeluaran", label:"💸 Pengeluaran"});
+    tabs.push({id:"manajemen", label:"🏪 Manajemen"});
+    tabs.push({id:"log", label:"📜 Log"});
+  }
   if(isKaryawan()){ tabs.push({id:"riwayat", label:"📅 Riwayat"}); }
   const bar = document.getElementById("tabbar");
   bar.innerHTML = "";
@@ -997,10 +1085,13 @@ function renderTabs(){
 }
 function tabLabel(tabId){
   const map = {dashboard:"Dashboard", input:"Input Harian", riwayat:"Riwayat",
-               gaji:"Gaji", manajemen:"Manajemen", log:"Log Aktivitas", mutasi:"Mutasi"};
+               gaji:"Gaji", manajemen:"Manajemen", log:"Log Aktivitas", mutasi:"Mutasi",
+               pengeluaran:"Pengeluaran"};
   return map[tabId] || tabId;
 }
 function switchTab(tabId){
+  // Guard: Pengeluaran hanya untuk Owner/Admin
+  if(tabId === "pengeluaran" && !isAdmin()){ toast("Tab Pengeluaran hanya untuk Owner & Admin", false); return; }
   CURRENT_TAB = tabId;
   document.querySelectorAll(".tab-panel").forEach(p=>p.classList.add("hidden"));
   const target = document.getElementById("tab-"+tabId);
@@ -1011,6 +1102,7 @@ function switchTab(tabId){
   if(tabId==="riwayat") loadRiwayat();
   if(tabId==="gaji") loadGaji();
   if(tabId==="mutasi") loadMutasi();
+  if(tabId==="pengeluaran") loadPengeluaran();
   if(tabId==="manajemen") loadManajemen();
   if(tabId==="log") loadLog();
   const aktif = document.querySelector(".tabbtn.active");
@@ -1100,6 +1192,43 @@ function perluDiselesaikan(m, tglISO){
   const selesai = normTanggal(m.tanggal_selesai);
   const tgl = normTanggal(tglISO) || todayISO();
   return !!selesai && selesai < tgl;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PENGELUARAN — helper
+   ═══════════════════════════════════════════════════════════════ */
+function getPengeluaranById(id){ return PENGELUARAN_CACHE.find(p=> String(p.id) === String(id)); }
+// Total pengeluaran untuk tanggal tertentu (YYYY-MM-DD)
+function totalPengeluaranHarian(tglISO, cabangId=""){
+  const tgt = normTanggal(tglISO) || todayISO();
+  return PENGELUARAN_CACHE.filter(p=>{
+    if(normTanggal(p.tanggal) !== tgt) return false;
+    if(cabangId && String(p.cabang_id) !== String(cabangId)) return false;
+    return true;
+  }).reduce((s,p)=> s + (Number(p.total)||0), 0);
+}
+// Total pengeluaran untuk bulan tertentu (YYYY-MM)
+function totalPengeluaranBulanan(bulanISO, cabangId=""){
+  const bln = String(bulanISO || thisMonthISO()).slice(0,7);
+  return PENGELUARAN_CACHE.filter(p=>{
+    if(!normTanggal(p.tanggal).startsWith(bln)) return false;
+    if(cabangId && String(p.cabang_id) !== String(cabangId)) return false;
+    return true;
+  }).reduce((s,p)=> s + (Number(p.total)||0), 0);
+}
+// Breakdown pengeluaran per cabang untuk bulan tertentu
+function pengeluaranPerCabangBulanan(bulanISO){
+  const bln = String(bulanISO || thisMonthISO()).slice(0,7);
+  const map = {};
+  CABANG_CACHE.forEach(c=>{ map[String(c.id)] = { cabang_id:c.id, nama:c.nama, total:0, count:0 }; });
+  PENGELUARAN_CACHE.forEach(p=>{
+    if(!normTanggal(p.tanggal).startsWith(bln)) return;
+    const cid = String(p.cabang_id);
+    if(!map[cid]) map[cid] = { cabang_id:cid, nama:namaCabang(cid), total:0, count:0 };
+    map[cid].total += Number(p.total)||0;
+    map[cid].count += 1;
+  });
+  return Object.values(map).sort((a,b)=> b.total - a.total);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1243,7 +1372,8 @@ async function loadDashboard(){
   await Promise.all([
     ensureCabangCache(),
     ensureUserCache(),
-    ensureLaporanCache()
+    ensureLaporanCache(),
+    ensurePengeluaranCache()
   ]);
   if(isKT()) return renderDashKT(area);
   if(isAdmin()) return renderDashAdmin(area);
@@ -1322,11 +1452,29 @@ function renderDashAdmin(area){
   const motorBulanIni = lapBulanIni.reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const motorFreelanceHariIni = lapHariIni.filter(l=>isFreelanceRow(l)).reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
   const motorFreelanceBulanIni = lapBulanIni.filter(l=>isFreelanceRow(l)).reduce((s,l)=>s+(Number(l.motor_dicuci)||0),0);
-  const ownerHariIni = motorHariIni * OWNER_PER_MOTOR;
-  const ownerBulanIni = motorBulanIni * OWNER_PER_MOTOR;
+
+  // Omzet kotor & jatah owner kotor
   const omzetHariIni = motorHariIni * HARGA_PER_MOTOR;
   const omzetBulanIni = motorBulanIni * HARGA_PER_MOTOR;
+  const ownerKotorHariIni = motorHariIni * OWNER_PER_MOTOR;
+  const ownerKotorBulanIni = motorBulanIni * OWNER_PER_MOTOR;
+
+  // Pengeluaran
+  const pengeluaranHariIni = totalPengeluaranHarian(tgl);
+  const pengeluaranBulanIni = totalPengeluaranBulanan(bln);
+
+  // Pendapatan owner BERSIH (setelah pengeluaran)
+  const ownerBersihHariIni = ownerKotorHariIni - pengeluaranHariIni;
+  const ownerBersihBulanIni = ownerKotorBulanIni - pengeluaranBulanIni;
+
+  const perCabangBulanan = pengeluaranPerCabangBulanan(bln);
+  const perCabangHarian = CABANG_CACHE.map(c=>{
+    const total = totalPengeluaranHarian(tgl, c.id);
+    return { id:c.id, nama:c.nama, total };
+  }).filter(x=> x.total > 0).sort((a,b)=> b.total - a.total);
+
   const adaDataHariIni = lapHariIni.length > 0;
+
   area.innerHTML = `
     <div class="card">
       <h2><span class="ico">📊</span> Ringkasan Hari Ini</h2>
@@ -1334,7 +1482,12 @@ function renderDashAdmin(area){
       <div class="stats">
         <div class="stat"><div class="label">Motor Semua Cabang</div><div class="val red">${motorHariIni}</div>${motorFreelanceHariIni>0?`<div class="muted" style="font-size:11px;margin-top:3px">termasuk ${motorFreelanceHariIni} freelance</div>`:""}</div>
         <div class="stat"><div class="label">Omzet Kotor</div><div class="val">${rupiah(omzetHariIni)}</div></div>
-        <div class="stat"><div class="label">Pendapatan Owner</div><div class="val gold">${rupiah(ownerHariIni)}</div></div>
+        <div class="stat"><div class="label">Jatah Owner Kotor</div><div class="val gold">${rupiah(ownerKotorHariIni)}</div></div>
+        <div class="stat"><div class="label">Pengeluaran</div><div class="val" style="color:#1565C0">${rupiah(pengeluaranHariIni)}</div></div>
+        <div class="stat ${ownerBersihHariIni < 0 ? 'neg' : ''}">
+          <div class="label">Pendapatan Owner BERSIH</div>
+          <div class="val ${ownerBersihHariIni < 0 ? 'neg' : 'gold'}">${ownerBersihHariIni < 0 ? '−' + rupiah(Math.abs(ownerBersihHariIni)) : rupiah(ownerBersihHariIni)}</div>
+        </div>
         <div class="stat"><div class="label">Laporan Masuk</div><div class="val green">${lapHariIni.length}</div></div>
       </div>` : `
       <div class="empty"><span class="ico">📭</span>Belum ada input hari ini</div>`}
@@ -1344,8 +1497,27 @@ function renderDashAdmin(area){
       <div class="stats">
         <div class="stat"><div class="label">Motor Bulan Ini</div><div class="val red">${motorBulanIni}</div>${motorFreelanceBulanIni>0?`<div class="muted" style="font-size:11px;margin-top:3px">termasuk ${motorFreelanceBulanIni} freelance</div>`:""}</div>
         <div class="stat"><div class="label">Omzet Kotor</div><div class="val">${rupiah(omzetBulanIni)}</div></div>
-        <div class="stat"><div class="label">Pendapatan Owner</div><div class="val gold">${rupiah(ownerBulanIni)}</div></div>
+        <div class="stat"><div class="label">Jatah Owner Kotor</div><div class="val gold">${rupiah(ownerKotorBulanIni)}</div></div>
+        <div class="stat"><div class="label">Pengeluaran</div><div class="val" style="color:#1565C0">${rupiah(pengeluaranBulanIni)}</div></div>
+        <div class="stat ${ownerBersihBulanIni < 0 ? 'neg' : ''}">
+          <div class="label">Pendapatan Owner BERSIH</div>
+          <div class="val ${ownerBersihBulanIni < 0 ? 'neg' : 'gold'}">${ownerBersihBulanIni < 0 ? '−' + rupiah(Math.abs(ownerBersihBulanIni)) : rupiah(ownerBersihBulanIni)}</div>
+        </div>
         <div class="stat"><div class="label">Hari Aktif</div><div class="val green">${new Set(lapBulanIni.map(l=>normTanggal(l.tanggal))).size} hari</div></div>
+      </div>
+      <div style="margin-top:12px">
+        <h3 style="margin-top:8px">Pengeluaran per Cabang (Bulan Ini)</h3>
+        ${perCabangBulanan.filter(p=>p.total > 0).length === 0
+          ? `<div class="muted" style="font-size:13px">Belum ada pengeluaran bulan ini</div>`
+          : `<div class="pengeluaran-per-cabang">${perCabangBulanan.filter(p=>p.total>0).map(p=>`
+              <div class="pc-item" onclick="bukaRincianPengeluaranCabang('${esc(p.cabang_id)}')">
+                <div style="flex:1;min-width:0">
+                  <div class="pc-nama">${esc(p.nama)}</div>
+                  <div class="pc-count">${p.count} transaksi</div>
+                </div>
+                <div class="pc-total">${rupiah(p.total)}</div>
+              </div>`).join("")}</div>`
+        }
       </div>
     </div>
     <div class="card">
@@ -1468,7 +1640,6 @@ async function renderInputForm(){
     }
   }
 
-  // Render grup karyawan normal
   let htmlNormal = "";
   if(karyawanNormal.length === 0){
     htmlNormal = `<div class="empty" style="padding:20px 12px"><span class="ico">👥</span>Belum ada karyawan tetap di cabang ini</div>`;
@@ -1476,7 +1647,6 @@ async function renderInputForm(){
     htmlNormal = karyawanNormal.map(u=> renderEmpCard(u, sudahNormal.has(String(u.user_id)), 'NORMAL')).join("");
   }
 
-  // Render grup mutasi asal
   let htmlMutasiAsal = "";
   if(mutasiAsalAktif.length > 0){
     htmlMutasiAsal = `<div class="mutasi-group-title">🔀 Mutasi — Porsi Cabang Asal</div>` +
@@ -1486,7 +1656,6 @@ async function renderInputForm(){
       }).join("");
   }
 
-  // Render grup mutasi tujuan
   let htmlMutasiTujuan = "";
   if(mutasiTujuanAktif.length > 0){
     htmlMutasiTujuan = `<div class="mutasi-group-title">🔀 Mutasi — Porsi Cabang Tujuan (WAJIB)</div>` +
@@ -1516,7 +1685,6 @@ async function renderInputForm(){
   updateTombolSimpanState();
 }
 
-// Render card karyawan — TANPA checkbox wifi (read-only info)
 function renderEmpCard(u, sudah, jenisPorsi){
   const isKTUser = isKTJabatan(u);
   const roleLabel = isKTUser ? "KEPALA TOKO" : (u.jabatan || u.role || "Karyawan");
@@ -1524,7 +1692,6 @@ function renderEmpCard(u, sudah, jenisPorsi){
   const jenisAttr = jenisPorsi;
   const dataUid = String(u.user_id);
 
-  // Info wifi read-only sesuai jenis porsi
   let infoWifi = '';
   if(jenisPorsi === 'MUTASI_ASAL'){
     infoWifi = `<div class="wifi-info wifi-zero"><span class="wifi-icon">🔒</span> Wifi: Rp 0 — sudah dipotong di cabang tujuan</div>`;
@@ -1534,7 +1701,6 @@ function renderEmpCard(u, sudah, jenisPorsi){
     infoWifi = `<div class="wifi-info wifi-normal"><span class="wifi-icon">🔒</span> Wifi: Rp 1.000 (wajib, otomatis)</div>`;
   }
 
-  // Label WAJIB untuk mutasi tujuan
   const wajibLabel = jenisPorsi === 'MUTASI_TUJUAN'
     ? `<span class="badge mutasi" style="font-size:10px;padding:2px 7px;margin-bottom:6px">WAJIB — Mutasi dari ${esc(namaCabang(mutasiAsalUntukUser(u.user_id)))}</span>`
     : '';
@@ -1578,7 +1744,6 @@ function renderEmpCard(u, sudah, jenisPorsi){
   </div>`;
 }
 
-// Helper: cari cabang asal mutasi aktif untuk user
 function mutasiAsalUntukUser(user_id){
   const m = getMutasiAktifPadaTanggal(todayISO()).find(x=> String(x.user_id) === String(user_id));
   return m ? m.cabang_asal_id : "";
@@ -1812,7 +1977,6 @@ async function simpanInput(){
       }
     }
 
-    // FREELANCE
     const freeList = [];
     const freeBaruUntukDidaftarkan = [];
     for(let i=0; i<FREE_LIST.length; i++){
@@ -1869,14 +2033,11 @@ async function simpanInput(){
       }else if(h.jenis === 'MUTASI_TUJUAN'){
         bonus = hitungBonus(u.jabatan||u.role, tembus);
       }else if(h.jenis === 'MUTASI_ASAL'){
-        bonus = 0; // Mutasi asal tidak dapat bonus dari cabang asal
+        bonus = 0;
       }
       const adaDataOrang = h.motor > 0 || h.tipsManual > 0 || h.kasbon !== 0;
       if(!adaDataOrang) continue;
 
-      // ═══ WIFI: otomatis 1000, kecuali porsi MUTASI_ASAL = 0 ═══
-      // Untuk porsi MUTASI_ASAL → wifi = 0 (sudah dipotong di cabang tujuan)
-      // Untuk porsi lain (NORMAL, MUTASI_TUJUAN) → wifi = 1000 (wajib, tanpa checkbox)
       const wifiValue = (h.jenis === 'MUTASI_ASAL') ? 0 : Number(WIFI_PER_HARI);
 
       rows.push({
@@ -1897,7 +2058,7 @@ async function simpanInput(){
         tips: Number(f.tips),
         bonus: 0,
         kasbon: Number(f.kasbon),
-        wifi: Number(WIFI_PER_HARI), // freelance tetap kena wifi 1000
+        wifi: Number(WIFI_PER_HARI),
         hadir: true, tembus_target: tembus,
         created_at: now, updated_at: now
       });
@@ -2097,7 +2258,6 @@ async function editLaporan(id){
   const namaLabel = free ? namaFreelance(lap) : namaUser(uidAsli);
   const jenisLabel = free ? 'Freelance' : mutAsal ? 'Mutasi Asal' : mutTujuan ? 'Mutasi Tujuan' : '';
 
-  // Info wifi di modal edit
   let infoWifi = '';
   if(mutAsal){
     infoWifi = `<div class="wifi-info wifi-zero" style="margin-top:10px"><span class="wifi-icon">🔒</span> Wifi: Rp 0 — sudah dipotong di cabang tujuan (tidak bisa diubah)</div>`;
@@ -2125,7 +2285,6 @@ async function editLaporan(id){
     if(motor < 0){ toast("Motor tidak boleh negatif", false); return false; }
     if(kasbon > MAX_KASBON){ toast("Kasbon maksimal Rp20.000", false); return false; }
 
-    // Wifi diupdate otomatis: MUTASI_ASAL = 0, lainnya = 1000
     const wifiBaru = mutAsal ? 0 : Number(WIFI_PER_HARI);
 
     const perubahan = [];
@@ -2243,7 +2402,6 @@ async function loadGaji(force=false){
       freeMap[key].hari  += 1;
       return;
     }
-    // Mutasi ASAL/TUJUAN → tetap dihitung ke karyawan asli
     const uid = isMutasiRow(l) ? String(userIdAsli(l)) : String(l.user_id);
     if(!map[uid]) return;
     const resetTs = map[uid].reset_at;
@@ -2411,7 +2569,7 @@ async function bukaResetGaji(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MUTASI — load & tampilkan
+   MUTASI
    ═══════════════════════════════════════════════════════════════ */
 function setMutasiBulan(offset){
   const d = new Date(); d.setMonth(d.getMonth() - offset);
@@ -2559,7 +2717,6 @@ function renderMutasiItem(m){
   </div>`;
 }
 
-/* ═══ FORM AJUKAN MUTASI ═══ */
 async function bukaFormAjukanMutasi(){
   if(!bolehKelolaMutasi()){ toast("Hanya Kepala Toko / Admin / Owner yang bisa mengajukan mutasi", false); return; }
   await Promise.all([ensureCabangCache(), ensureUserCache(), ensureMutasiCache()]);
@@ -2704,7 +2861,6 @@ function onJenisMutasiChange(){
   }
 }
 
-/* ═══ AKSI MUTASI ═══ */
 async function terimaMutasi(id){
   await Promise.all([ensureMutasiCache(true), ensureUserCache(), ensureCabangCache()]);
   const m = getMutasiById(id);
@@ -2810,6 +2966,328 @@ async function batalkanMutasi(id){
   }else{
     toast("Gagal batal: "+((res&&res.error)||"error"), false);
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PENGELUARAN — Tab khusus OWNER & ADMIN
+   ═══════════════════════════════════════════════════════════════ */
+function setTanggalPengeluaran(offset){
+  const d = new Date(); d.setDate(d.getDate() - offset);
+  const iso = kunciTanggalLokal(d);
+  const inp = document.getElementById("filterPengeluaranTanggal");
+  if(inp) inp.value = iso;
+  onChangeTanggalPengeluaran();
+}
+function onChangeTanggalPengeluaran(){
+  PENGELUARAN_SHOWN = PAGE_SIZE;
+  updateQuickButtonsPengeluaran();
+  loadPengeluaran();
+}
+function updateQuickButtonsPengeluaran(){
+  const inp = document.getElementById("filterPengeluaranTanggal");
+  const cur = normTanggal(inp && inp.value);
+  const btnIni = document.getElementById("btnPengeluaranHariIni");
+  const btnKem = document.getElementById("btnPengeluaranKemarin");
+  if(btnIni) btnIni.classList.toggle("active", cur === todayISO());
+  if(btnKem) btnKem.classList.toggle("active", cur === kemarinISO());
+}
+
+async function loadPengeluaran(force=false){
+  if(!isAdmin()){ toast("Tab Pengeluaran hanya untuk Owner & Admin", false); return; }
+  await Promise.all([ensureCabangCache(), ensureUserCache(), ensurePengeluaranCache(force)]);
+
+  // Setup dropdown cabang
+  const selCabang = document.getElementById("filterPengeluaranCabang");
+  if(selCabang){
+    const cur = selCabang.value;
+    selCabang.innerHTML = `<option value="">Semua Cabang</option>` +
+      CABANG_CACHE.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("");
+    selCabang.value = cur;
+  }
+
+  // Default tanggal = hari ini
+  const inpTanggal = document.getElementById("filterPengeluaranTanggal");
+  if(!inpTanggal.value) inpTanggal.value = todayISO();
+  const tglFilter = normTanggal(inpTanggal.value) || todayISO();
+
+  const fCabang = selCabang ? selCabang.value : "";
+  const tgl = todayISO();
+  const bln = thisMonthISO();
+
+  // Ringkasan
+  const totalHarian = totalPengeluaranHarian(tglFilter);
+  const totalBulanan = totalPengeluaranBulanan(bln);
+  const perCabang = pengeluaranPerCabangBulanan(bln);
+
+  renderPengeluaranRingkasan(totalHarian, totalBulanan, perCabang, tglFilter);
+
+  // Daftar pengeluaran pada tanggal filter
+  let list = PENGELUARAN_CACHE.filter(p=> normTanggal(p.tanggal) === tglFilter);
+  if(fCabang) list = list.filter(p=> String(p.cabang_id) === String(fCabang));
+  list.sort((a,b)=> String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  PENGELUARAN_ALL = list;
+
+  updateQuickButtonsPengeluaran();
+
+  const infoEl = document.getElementById("pengeluaranInfo");
+  const jumlah = list.length;
+  infoEl.classList.remove("hidden");
+  infoEl.innerHTML = `<span>Menampilkan <b>${jumlah}</b> pengeluaran tanggal <b>${esc(fmtTanggalPanjang(tglFilter))}</b>${fCabang?' cabang '+esc(namaCabang(fCabang)):''} — total <b>${rupiah(list.reduce((s,p)=>s+(Number(p.total)||0),0))}</b></span>`;
+
+  const area = document.getElementById("pengeluaranList");
+  if(jumlah === 0){
+    area.innerHTML = `<div class="empty"><span class="ico">💸</span>Belum ada pengeluaran pada tanggal ini</div>`;
+    return;
+  }
+  renderPengeluaranSlice();
+}
+
+function renderPengeluaranRingkasan(totalHarian, totalBulanan, perCabang, tglFilter){
+  const el = document.getElementById("pengeluaranRingkasan");
+  if(!el) return;
+  const cabangDenganPengeluaran = perCabang.filter(p=> p.total > 0);
+  el.innerHTML = `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat">
+        <div class="label">Total Pengeluaran Harian</div>
+        <div class="val" style="color:#1565C0">${rupiah(totalHarian)}</div>
+        <div class="muted" style="font-size:11px;margin-top:4px">${esc(fmtTanggalPanjang(tglFilter))} — semua cabang</div>
+      </div>
+      <div class="stat">
+        <div class="label">Total Pengeluaran Bulanan</div>
+        <div class="val" style="color:#1565C0">${rupiah(totalBulanan)}</div>
+        <div class="muted" style="font-size:11px;margin-top:4px">${esc(fmtTanggalPanjang(thisMonthISO() + "-01"))} — semua cabang</div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;color:#1565C0;text-transform:uppercase;letter-spacing:.3px;margin-bottom:8px">📊 Pengeluaran per Cabang (Bulan Ini)</div>
+      ${cabangDenganPengeluaran.length === 0
+        ? `<div class="muted" style="font-size:13px">Belum ada pengeluaran bulan ini</div>`
+        : `<div class="pengeluaran-per-cabang">${cabangDenganPengeluaran.map(p=>`
+            <div class="pc-item" onclick="bukaRincianPengeluaranCabang('${esc(p.cabang_id)}')">
+              <div style="flex:1;min-width:0">
+                <div class="pc-nama">${esc(p.nama)}</div>
+                <div class="pc-count">${p.count} transaksi</div>
+              </div>
+              <div class="pc-total">${rupiah(p.total)}</div>
+            </div>`).join("")}</div>`
+      }
+    </div>
+  `;
+}
+
+function renderPengeluaranSlice(){
+  const area = document.getElementById("pengeluaranList");
+  const slice = PENGELUARAN_ALL.slice(0, PENGELUARAN_SHOWN);
+  let html = slice.map(p=> renderPengeluaranItem(p)).join("");
+  const sisa = PENGELUARAN_ALL.length - slice.length;
+  if(sisa > 0){
+    html += `<button class="load-more" onclick="loadMorePengeluaran()">Muat Lebih Banyak (${sisa} lagi)</button>`;
+  }
+  area.innerHTML = html;
+}
+function loadMorePengeluaran(){
+  PENGELUARAN_SHOWN += PAGE_SIZE;
+  renderPengeluaranSlice();
+}
+function forceRefreshPengeluaran(){ loadPengeluaran(true); }
+
+function renderPengeluaranItem(p){
+  const cabang = namaCabang(p.cabang_id);
+  const tgl = normTanggal(p.tanggal);
+  const jumlah = Number(p.jumlah)||0;
+  const satuan = String(p.satuan||"");
+  const harga = Number(p.harga_satuan)||0;
+  const total = Number(p.total)||0;
+  const namaItem = String(p.nama_item||p.kategori||"-");
+  const kategori = String(p.kategori||"-");
+
+  return `
+  <div class="pengeluaran-item">
+    <div class="p-head">
+      <div style="flex:1;min-width:0">
+        <div class="p-title">${esc(namaItem)}</div>
+        <div class="p-sub">${esc(cabang)} • ${fmtTanggal(tgl)} • ${esc(kategori)}</div>
+      </div>
+      <div class="p-total">${rupiah(total)}</div>
+    </div>
+    <div class="p-detail">
+      <b>${jumlah}</b> ${esc(satuan)} × ${rupiah(harga)}
+    </div>
+    ${p.keterangan ? `<div class="p-ket">📝 ${esc(p.keterangan)}</div>` : ``}
+    <div class="actions">
+      <button class="edit" onclick="bukaFormPengeluaran('${esc(p.id)}')">✏️ Edit</button>
+      <button class="del" onclick="hapusPengeluaran('${esc(p.id)}')">🗑️ Hapus</button>
+    </div>
+  </div>`;
+}
+
+function bukaFormPengeluaran(id){
+  if(!bolehKelolaPengeluaran()){ toast("Hanya Owner & Admin yang bisa mengelola pengeluaran", false); return; }
+  const editing = id ? getPengeluaranById(id) : null;
+  const isEdit = !!editing;
+
+  const optCabang = CABANG_CACHE.map(c=>`<option value="${esc(c.id)}" ${isEdit && String(c.id)===String(editing.cabang_id)?"selected":""}>${esc(c.nama)}</option>`).join("");
+  const optKategori = PENGELUARAN_KATEGORI.map(k=>`<option value="${esc(k)}" ${isEdit && String(editing.kategori)===k?"selected":""}>${esc(k)}</option>`).join("");
+  const optSatuan = PENGELUARAN_SATUAN.map(s=>`<option value="${esc(s)}" ${isEdit && String(editing.satuan)===s?"selected":""}>${esc(s)}</option>`).join("");
+
+  const isLainnya = isEdit && !PENGELUARAN_KATEGORI.slice(0,-1).includes(editing.kategori);
+
+  bukaModal(isEdit ? "Edit Pengeluaran" : "Tambah Pengeluaran", `
+    <label>Cabang <span style="color:#B71C1C">*</span></label>
+    <select id="pkCabang">${optCabang}</select>
+    <label>Tanggal <span style="color:#B71C1C">*</span></label>
+    <input type="date" id="pkTanggal" value="${esc(isEdit ? normTanggal(editing.tanggal) : todayISO())}">
+    <label>Kategori <span style="color:#B71C1C">*</span></label>
+    <select id="pkKategori" onchange="onKategoriPengeluaranChange()">
+      <option value="">— Pilih Kategori —</option>
+      ${optKategori}
+    </select>
+    <div id="pkNamaItemWrap" style="display:${isLainnya?'block':'none'}">
+      <label>Nama Item (manual) <span style="color:#B71C1C">*</span></label>
+      <input type="text" id="pkNamaItem" placeholder="contoh: Sapu Ijuk" value="${esc(isEdit && isLainnya ? editing.nama_item : '')}">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label>Jumlah <span style="color:#B71C1C">*</span></label>
+        <input type="text" id="pkJumlah" inputmode="numeric" value="${esc(isEdit ? (Number(editing.jumlah)||0) : '')}" placeholder="contoh: 5">
+      </div>
+      <div>
+        <label>Satuan <span style="color:#B71C1C">*</span></label>
+        <select id="pkSatuan">${optSatuan}</select>
+      </div>
+    </div>
+    <label>Harga Satuan (Rp) <span style="color:#B71C1C">*</span></label>
+    <input type="text" id="pkHarga" class="money" inputmode="numeric" value="${esc(isEdit ? fmtRibuan(Number(editing.harga_satuan)||0) : '')}" placeholder="contoh: 20.000">
+    <label>Total (otomatis)</label>
+    <div class="readonly-val" style="width:100%;min-height:44px;padding:10px 12px;border:1.5px dashed #90CAF9;border-radius:11px;font-size:16px;background:#F5F9FF;color:#1565C0;display:flex;align-items:center;font-weight:700" id="pkTotal">Rp 0</div>
+    <label>Keterangan (opsional)</label>
+    <textarea id="pkKeterangan" placeholder="contoh: Beli untuk stok mingguan">${esc(isEdit ? editing.keterangan : '')}</textarea>
+  `, async ()=>{
+    const cabang_id = document.getElementById("pkCabang").value;
+    const tanggal = normTanggal(document.getElementById("pkTanggal").value);
+    const kategori = document.getElementById("pkKategori").value;
+    const namaItemManual = document.getElementById("pkNamaItem").value.trim();
+    const jumlah = parseAngka(document.getElementById("pkJumlah").value) || 0;
+    const satuan = document.getElementById("pkSatuan").value;
+    const harga_satuan = parseAngka(document.getElementById("pkHarga").value) || 0;
+    const keterangan = document.getElementById("pkKeterangan").value.trim();
+
+    if(!cabang_id){ toast("Cabang wajib dipilih", false); return false; }
+    if(!tanggal){ toast("Tanggal wajib diisi", false); return false; }
+    if(!kategori){ toast("Kategori wajib dipilih", false); return false; }
+    const isLainnya = kategori === "Lainnya (tulis manual)";
+    const nama_item = isLainnya ? namaItemManual : kategori;
+    if(isLainnya && !namaItemManual){ toast("Nama item wajib diisi", false); return false; }
+    if(jumlah <= 0){ toast("Jumlah harus > 0", false); return false; }
+    if(harga_satuan <= 0){ toast("Harga satuan harus > 0", false); return false; }
+
+    const total = jumlah * harga_satuan;
+    const now = new Date().toISOString();
+    const row = {
+      id: isEdit ? editing.id : genPengeluaranId(),
+      tanggal: tanggal,
+      cabang_id: cabang_id,
+      kategori: kategori,
+      nama_item: nama_item,
+      jumlah: jumlah,
+      satuan: satuan,
+      harga_satuan: harga_satuan,
+      total: total,
+      keterangan: keterangan,
+      input_by: USER.user_id,
+      created_at: isEdit ? (editing.created_at || now) : now,
+      updated_at: now
+    };
+
+    let res;
+    if(isEdit){
+      res = await api("update", { sheet:"pengeluaran", data: row });
+    }else{
+      res = await api("insert", { sheet:"pengeluaran", data: row });
+    }
+    if(res && (res.status === "ok" || res.success === true)){
+      toast(isEdit ? "Pengeluaran diperbarui" : "Pengeluaran ditambahkan");
+      if(isEdit){
+        const idx = PENGELUARAN_CACHE.findIndex(x=> String(x.id) === String(editing.id));
+        if(idx >= 0) Object.assign(PENGELUARAN_CACHE[idx], row);
+      }else{
+        PENGELUARAN_CACHE.push(row);
+      }
+      PENGELUARAN_TS = Date.now();
+      catatLog(isEdit ? "EDIT_PENGELUARAN" : "TAMBAH_PENGELUARAN",
+        `${isEdit ? 'Edit' : 'Tambah'} pengeluaran ${nama_item} — ${namaCabang(cabang_id)} — ${jumlah} ${satuan} × ${rupiah(harga_satuan)} = ${rupiah(total)}`,
+        isEdit ? "KUNING" : "HIJAU", false).catch(()=>{});
+      await loadPengeluaran();
+      return true;
+    }else{
+      toast("Gagal: "+((res&&res.error)||"error"), false);
+      return false;
+    }
+  }, isEdit ? "Simpan Perubahan" : "Simpan");
+
+  // Attach formatter & hitung total otomatis
+  setTimeout(()=>{
+    attachMoneyInput(document.getElementById("pkHarga"));
+    const elJumlah = document.getElementById("pkJumlah");
+    const elHarga = document.getElementById("pkHarga");
+    const elTotal = document.getElementById("pkTotal");
+    function hitungTotal(){
+      const j = parseAngka(elJumlah.value) || 0;
+      const h = parseAngka(elHarga.value) || 0;
+      elTotal.textContent = rupiah(j * h);
+    }
+    elJumlah.addEventListener("input", ()=> elJumlah.value = elJumlah.value.replace(/[^0-9]/g, ""));
+    elJumlah.addEventListener("input", hitungTotal);
+    elHarga.addEventListener("input", hitungTotal);
+    elHarga.addEventListener("blur", hitungTotal);
+    // Hitung awal
+    hitungTotal();
+  }, 20);
+}
+
+function onKategoriPengeluaranChange(){
+  const kategori = document.getElementById("pkKategori")?.value;
+  const wrap = document.getElementById("pkNamaItemWrap");
+  if(!wrap) return;
+  wrap.style.display = (kategori === "Lainnya (tulis manual)") ? 'block' : 'none';
+}
+
+async function hapusPengeluaran(id){
+  if(!bolehKelolaPengeluaran()){ toast("Hanya Owner & Admin yang bisa menghapus pengeluaran", false); return; }
+  await ensurePengeluaranCache();
+  const p = getPengeluaranById(id);
+  if(!p){ toast("Data tidak ditemukan", false); return; }
+  const ok = await konfirmasi(`Yakin hapus pengeluaran "${p.nama_item}" (${rupiah(p.total)}) tanggal ${fmtTanggal(p.tanggal)}?`);
+  if(!ok) return;
+  const res = await api("delete", { sheet:"pengeluaran", id });
+  if(res && (res.status==="ok" || res.success===true)){
+    toast("Pengeluaran dihapus");
+    const idx = PENGELUARAN_CACHE.findIndex(x=> String(x.id) === String(id));
+    if(idx >= 0) PENGELUARAN_CACHE.splice(idx, 1);
+    PENGELUARAN_TS = Date.now();
+    catatLog("HAPUS_PENGELUARAN",
+      `Hapus pengeluaran ${p.nama_item} — ${namaCabang(p.cabang_id)} — ${rupiah(p.total)} tanggal ${fmtTanggal(p.tanggal)}`,
+      "MERAH", false).catch(()=>{});
+    await loadPengeluaran();
+  }else{
+    toast("Gagal hapus: "+((res&&res.error)||"error"), false);
+  }
+}
+
+// Klik cabang di pengeluaran per cabang → tampilkan rincian pengeluaran cabang itu
+function bukaRincianPengeluaranCabang(cabangId){
+  // Set filter cabang & tanggal = hari ini, lalu reload list
+  const selCabang = document.getElementById("filterPengeluaranCabang");
+  const inpTanggal = document.getElementById("filterPengeluaranTanggal");
+  if(selCabang) selCabang.value = String(cabangId);
+  if(inpTanggal) inpTanggal.value = todayISO();
+  PENGELUARAN_SHOWN = PAGE_SIZE;
+  loadPengeluaran();
+  // Scroll ke daftar
+  setTimeout(()=>{
+    document.getElementById("pengeluaranInfo")?.scrollIntoView({behavior:"smooth", block:"start"});
+  }, 100);
 }
 
 /* ═══════════════════════════════════════════════════════════════

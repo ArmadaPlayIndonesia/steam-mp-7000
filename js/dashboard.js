@@ -714,23 +714,29 @@
     const cabangId = user.cabang_id || user.cabang || '';
     const cabangTeks = cabangId ? namaCabang(cabangId) : '';
     return (
-      '<div class="dash-header" style="padding:16px 0 8px;">' +
-      '<h2 style="margin:0;font-size:20px;">Halo, ' + esc(nama) + '</h2>' +
-      '<div style="color:#666;font-size:13px;margin-top:4px;">' +
+      '<div class="dash-header">' +
+      '<h2>Halo, ' + esc(nama) + '</h2>' +
+      '<div class="dash-user-meta">' +
       esc(jabatan) + (cabangTeks ? ' • ' + esc(cabangTeks) : '') +
       '</div>' +
       '</div>'
     );
   }
 
-  /** Render kartu statistik sederhana. */
+  /** Render ringkasan metrik dengan penekanan warna hanya untuk status. */
   function renderKartu(label, nilai, warna, catatan) {
-    const w = warna || '#333';
+    const tone = warna === '#c0392b'
+      ? ' is-negative'
+      : (warna === '#e67e22' || warna === '#f1c40f')
+        ? ' is-warning'
+        : warna === '#27ae60'
+          ? ' is-positive'
+          : '';
     return (
-      '<div class="dash-kartu" style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;background:#fff;">' +
-      '<div style="font-size:12px;color:#888;">' + esc(label) + '</div>' +
-      '<div style="font-size:18px;font-weight:700;color:' + w + ';margin-top:4px;">' + esc(nilai) + '</div>' +
-      (catatan ? '<div style="font-size:11px;color:#999;margin-top:2px;">' + esc(catatan) + '</div>' : '') +
+      '<div class="dash-kartu">' +
+      '<span class="dash-kartu-label">' + esc(label) + '</span>' +
+      '<strong class="dash-kartu-value' + tone + '">' + esc(nilai) + '</strong>' +
+      (catatan ? '<small class="dash-kartu-note">' + esc(catatan) + '</small>' : '') +
       '</div>'
     );
   }
@@ -738,24 +744,19 @@
   /** Render progress bar target harian. */
   function renderProgressBar(progress, tembus) {
     const p = Math.max(0, Math.min(100, progress || 0));
-    const color = tembus ? '#f1c40f' : '#3498db';
     return (
-      '<div style="margin-top:8px;">' +
-      '<div style="background:#eee;border-radius:6px;height:14px;overflow:hidden;">' +
-      '<div style="width:' + p + '%;background:' + color + ';height:100%;transition:width .3s;"></div>' +
+      '<div class="dash-progress">' +
+      '<div class="dash-progress-track">' +
+      '<div class="dash-progress-fill' + (tembus ? ' is-complete' : '') + '" style="width:' + p + '%;"></div>' +
       '</div>' +
-      '<div style="font-size:11px;color:#666;margin-top:4px;text-align:right;">' + p + '%</div>' +
+      '<div class="dash-progress-label">' + p + '% dari target</div>' +
       '</div>'
     );
   }
 
-  /** Render badge emas TEMBUS TARGET. */
+  /** Render status target tercapai. */
   function renderBadgeTembus() {
-    return (
-      '<span class="badge-tembus" style="display:inline-block;background:linear-gradient(135deg,#f1c40f,#e67e22);' +
-      'color:#fff;font-weight:700;font-size:11px;padding:3px 8px;border-radius:12px;margin-left:6px;">' +
-      '🏆 TEMBUS TARGET</span>'
-    );
+    return '<span class="dash-target-badge">Target tercapai</span>';
   }
 
   /** Render ringkasan hari ini sesuai role. */
@@ -770,7 +771,7 @@
         ? '<span style="color:#27ae60;font-weight:600;">Hadir</span>'
         : '<span style="color:#c0392b;font-weight:600;">Tidak Hadir</span>';
       isi =
-        '<div class="dash-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">' +
+        '<div class="dash-grid">' +
         renderKartu('Motor Dicuci', formatAngka(r.motor), '#2c3e50') +
         renderKartu('Gaji Bersih Hari Ini', formatRupiah(r.gaji.total), r.gaji.total < 0 ? '#c0392b' : '#27ae60') +
         renderKartu('Unit Mobil', formatAngka(r.mobil), '#2980b9') +
@@ -782,7 +783,7 @@
         ? renderBadgeTembus()
         : (r.target > 0 ? '<span style="color:#e67e22;font-size:12px;margin-left:6px;">' + r.kurang + ' motor lagi</span>' : '');
       isi =
-        '<div class="dash-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">' +
+        '<div class="dash-grid">' +
         renderKartu('Motor Cabang Hari Ini', formatAngka(r.motor) + status, '#2c3e50') +
         renderKartu('Target Harian', formatAngka(r.target), '#7f8c8d') +
         renderKartu('Unit Mobil Cabang', formatAngka(r.mobil), '#2980b9') +
@@ -794,7 +795,7 @@
       const r = data.adminOwnerHariIni;
       const bersihWarna = r.ownerBersih < 0 ? '#c0392b' : '#27ae60';
       isi =
-        '<div class="dash-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">' +
+        '<div class="dash-grid">' +
         renderKartu('Motor Semua Cabang', formatAngka(r.motor), '#2c3e50') +
         renderKartu('Unit Mobil Semua Cabang', formatAngka(r.mobil), '#2980b9') +
         renderKartu('Pendapatan Owner Kotor', formatRupiah(r.ownerKotor), '#2c3e50') +
@@ -804,8 +805,8 @@
     }
 
     return (
-      '<section class="dash-section" style="margin-top:16px;">' +
-      '<h3 style="margin:0 0 4px;font-size:15px;color:#2c3e50;">Hari Ini (' + esc(labelTanggal(tanggal)) + ')</h3>' +
+      '<section class="dash-section">' +
+      '<h3>Hari Ini (' + esc(labelTanggal(tanggal)) + ')</h3>' +
       isi +
       '</section>'
     );
@@ -820,7 +821,7 @@
     if (role === 'karyawan') {
       const r = data.karyawanBulanIni;
       isi =
-        '<div class="dash-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">' +
+        '<div class="dash-grid">' +
         renderKartu('Motor Bulan Ini', formatAngka(r.motor), '#2c3e50') +
         renderKartu('Unit Mobil Bulan Ini', formatAngka(r.mobil), '#2980b9') +
         renderKartu('Total Gaji Bulan Ini', formatRupiah(r.totalGaji), r.totalGaji < 0 ? '#c0392b' : '#27ae60') +
@@ -828,7 +829,7 @@
     } else if (role === 'kepala toko' || role === 'kepalatoko' || role === 'kt') {
       const r = data.kepalaTokoBulanIni;
       isi =
-        '<div class="dash-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">' +
+        '<div class="dash-grid">' +
         renderKartu('Motor Cabang Bulan Ini', formatAngka(r.motor), '#2c3e50') +
         renderKartu('Hari Tembus Target', formatAngka(r.hariTembus), '#f1c40f') +
         renderKartu('Unit Mobil Bulan Ini', formatAngka(r.mobil), '#2980b9') +
@@ -839,7 +840,7 @@
       const r = data.adminOwnerBulanIni;
       const bersihWarna = r.ownerBersih < 0 ? '#c0392b' : '#27ae60';
       isi =
-        '<div class="dash-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">' +
+        '<div class="dash-grid">' +
         renderKartu('Motor Semua Cabang', formatAngka(r.motor), '#2c3e50') +
         renderKartu('Unit Mobil', formatAngka(r.mobil), '#2980b9') +
         renderKartu('Omzet Kotor', formatRupiah(r.omzetKotor), '#2c3e50') +
@@ -850,8 +851,8 @@
     }
 
     return (
-      '<section class="dash-section" style="margin-top:16px;">' +
-      '<h3 style="margin:0 0 4px;font-size:15px;color:#2c3e50;">Bulan Ini (' + esc(labelBulan(bulan)) + ')</h3>' +
+      '<section class="dash-section">' +
+      '<h3>Bulan Ini (' + esc(labelBulan(bulan)) + ')</h3>' +
       isi +
       '</section>'
     );
@@ -870,24 +871,23 @@
         const tembus = c.target > 0 && c.motor >= c.target;
         const badge = tembus ? renderBadgeTembus() : '';
         isi +=
-          '<div class="dash-cabang-row" style="display:flex;align-items:center;justify-content:space-between;' +
-          'padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px;">' +
-          '<div style="display:flex;align-items:center;gap:8px;">' +
-          '<span style="font-weight:700;color:#2c3e50;min-width:24px;">#' + peringkat + '</span>' +
-          '<span>' + esc(c.nama) + '</span>' +
+          '<div class="dash-cabang-row">' +
+          '<div class="dash-cabang-info">' +
+          '<span class="dash-cabang-rank">#' + peringkat + '</span>' +
+          '<span class="dash-cabang-name">' + esc(c.nama) + '</span>' +
           badge +
           '</div>' +
-          '<div style="text-align:right;color:#555;">' +
-          '<span style="font-weight:600;">' + formatAngka(c.motor) + ' motor</span>' +
-          '<span style="color:#999;font-size:11px;"> / target ' + formatAngka(c.target) + '</span>' +
+          '<div class="dash-cabang-summary">' +
+          '<span class="dash-cabang-motor">' + formatAngka(c.motor) + ' motor</span>' +
+          '<span class="dash-cabang-target"> / target ' + formatAngka(c.target) + '</span>' +
           '</div>' +
           '</div>';
       });
       isi += '</div>';
     }
     return (
-      '<section class="dash-section" style="margin-top:16px;">' +
-      '<h3 style="margin:0 0 4px;font-size:15px;color:#2c3e50;">Cabang Terbaik Hari Ini</h3>' +
+      '<section class="dash-section">' +
+      '<h3>Cabang Terbaik Hari Ini</h3>' +
       isi +
       '</section>'
     );
@@ -903,28 +903,23 @@
       isi = '<div style="margin-top:8px;">';
       info.daftar.forEach(function (c, idx) {
         const peringkat = idx + 1;
-        const badge = '<span style="display:inline-block;background:linear-gradient(135deg,#f1c40f,#e67e22);' +
-          'color:#fff;font-weight:700;font-size:11px;padding:2px 7px;border-radius:10px;margin-left:6px;">' +
-          '🏆 #' + peringkat + '</span>';
         isi +=
-          '<div class="dash-cabang-row" style="display:flex;align-items:center;justify-content:space-between;' +
-          'padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px;">' +
-          '<div>' +
-          '<span style="font-weight:700;color:#2c3e50;min-width:24px;">#' + peringkat + '</span> ' +
-          '<span>' + esc(c.nama) + '</span>' +
-          badge +
+          '<div class="dash-cabang-row">' +
+          '<div class="dash-cabang-info">' +
+          '<span class="dash-cabang-rank">#' + peringkat + '</span>' +
+          '<span class="dash-cabang-name">' + esc(c.nama) + '</span>' +
           '</div>' +
-          '<div style="text-align:right;color:#555;">' +
-          '<span style="font-weight:600;">' + formatAngka(c.motor) + ' motor</span>' +
-          '<div style="font-size:11px;color:#999;">Total motor tertinggi bulan ini</div>' +
+          '<div class="dash-cabang-summary">' +
+          '<span class="dash-cabang-motor">' + formatAngka(c.motor) + ' motor</span>' +
+          '<span class="dash-cabang-target">Total motor tertinggi bulan ini</span>' +
           '</div>' +
           '</div>';
       });
       isi += '</div>';
     }
     return (
-      '<section class="dash-section" style="margin-top:16px;">' +
-      '<h3 style="margin:0 0 4px;font-size:15px;color:#2c3e50;">Cabang Terbaik Bulan Ini</h3>' +
+      '<section class="dash-section">' +
+      '<h3>Cabang Terbaik Bulan Ini</h3>' +
       isi +
       '</section>'
     );
@@ -941,7 +936,7 @@
     }
     const user = data.user;
     const html =
-      '<div class="dashboard-wrapper" style="padding:4px 0;">' +
+      '<div class="dashboard-wrapper">' +
       renderHeader(user) +
       renderHariIni(user, data) +
       renderBulanIni(user, data) +
@@ -986,19 +981,19 @@
   function buildDashboardData(raw, user) {
     const laporan = normalizeLaporanList(raw.laporan);
     const pengeluaran = raw.pengeluaran || [];
-    const hariIniISO = hariIniISO();
-    const bulanIni = bulanDariISO(hariIniISO);
+    const tanggalHariIni = hariIniISO();
+    const bulanIni = bulanDariISO(tanggalHariIni);
 
     // Filter laporan hari ini & bulan ini
-    const laporanHariIni = filterTanggal(laporan, hariIniISO);
+    const laporanHariIni = filterTanggal(laporan, tanggalHariIni);
     const laporanBulanIni = filterBulan(laporan, bulanIni);
-    const pengeluaranHariIni = filterPengeluaranTanggal(pengeluaran, hariIniISO);
+    const pengeluaranHariIni = filterPengeluaranTanggal(pengeluaran, tanggalHariIni);
     const pengeluaranBulanIni = filterPengeluaranBulan(pengeluaran, bulanIni);
 
     const role = String(user.role || '').toLowerCase();
     const data = {
       user: user,
-      hariIniISO: hariIniISO,
+      hariIniISO: tanggalHariIni,
       bulanIni: bulanIni,
       rawLaporan: laporan,
       rawPengeluaran: pengeluaran

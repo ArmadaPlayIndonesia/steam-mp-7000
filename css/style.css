@@ -2103,67 +2103,70 @@ table tbody tr:hover,
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 16px 20px 36px;
+  padding: 18px 20px 36px;
 }
 
 .dash-header {
-  padding: 4px 0 14px;
-  border-bottom: 1px solid var(--border);
+  padding: 4px 0 8px;
 }
 
 .dash-header h2 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: 20px;
+  color: var(--primary);
+  font-size: 22px;
 }
 
 .dash-user-meta {
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
 }
 
 .dash-section {
-  margin-top: 18px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .dash-section h3 {
-  margin: 0 0 6px;
-  color: var(--text-primary);
+  margin: 0 0 8px;
+  color: var(--primary);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .dash-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 28px;
-  margin-top: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
 }
 
 .dash-kartu {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 4px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
+  min-height: 78px;
+  padding: 12px 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .dash-kartu-label {
   color: var(--text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
 .dash-kartu-value {
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 650;
-  text-align: right;
-  white-space: nowrap;
+  margin-top: 4px;
+  color: var(--primary);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .dash-kartu-value.is-positive { color: var(--success); }
@@ -2171,7 +2174,7 @@ table tbody tr:hover,
 .dash-kartu-value.is-warning { color: #8A5A00; }
 
 .dash-kartu-note {
-  grid-column: 1 / -1;
+  margin-top: 3px;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
@@ -2207,7 +2210,8 @@ table tbody tr:hover,
 
 .dash-target-badge {
   display: inline-block;
-  padding: 2px 7px;
+  margin-left: 6px;
+  padding: 3px 8px;
   color: var(--success);
   background: var(--success-bg);
   border-radius: var(--radius-sm);
@@ -2221,9 +2225,16 @@ table tbody tr:hover,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  margin-top: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
+}
+
+.dash-cabang-row:first-of-type {
+  margin-top: 0;
 }
 
 .dash-cabang-info {
@@ -2234,8 +2245,15 @@ table tbody tr:hover,
 }
 
 .dash-cabang-rank {
-  min-width: 24px;
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 26px;
+  height: 26px;
+  color: var(--primary);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 50%;
   font-weight: 600;
 }
 
@@ -2258,8 +2276,9 @@ table tbody tr:hover,
 
 @media (max-width: 600px) {
   .dashboard-wrapper { padding: 12px 14px 28px; }
-  .dash-grid { grid-template-columns: 1fr; }
+  .dash-grid { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
   .dash-section { margin-top: 16px; }
   .dash-cabang-row { gap: 8px; }
   .dash-cabang-info { gap: 5px; }
+  .dash-cabang-target { display: block; }
 }

@@ -772,9 +772,9 @@
         : '<span style="color:#c0392b;font-weight:600;">Tidak Hadir</span>';
       isi =
         '<div class="dash-grid">' +
-        renderKartu('Motor Dicuci', formatAngka(r.motor), '#2c3e50') +
-        renderKartu('Gaji Bersih Hari Ini', formatRupiah(r.gaji.total), r.gaji.total < 0 ? '#c0392b' : '#27ae60') +
-        renderKartu('Unit Mobil', formatAngka(r.mobil), '#2980b9') +
+        renderKartu('Motor', formatAngka(r.motor), '#2c3e50') +
+        renderKartu('Gaji bersih', formatRupiah(r.gaji.total), r.gaji.total < 0 ? '#c0392b' : '#27ae60') +
+        renderKartu('Mobil', formatAngka(r.mobil), '#2980b9') +
         renderKartu('Kehadiran', r.hadir ? 'Hadir' : 'Tidak Hadir', r.hadir ? '#27ae60' : '#c0392b') +
         '</div>';
     } else if (role === 'kepala toko' || role === 'kepalatoko' || role === 'kt') {
@@ -784,10 +784,10 @@
         : (r.target > 0 ? '<span style="color:#e67e22;font-size:12px;margin-left:6px;">' + r.kurang + ' motor lagi</span>' : '');
       isi =
         '<div class="dash-grid">' +
-        renderKartu('Motor Cabang Hari Ini', formatAngka(r.motor) + status, '#2c3e50') +
-        renderKartu('Target Harian', formatAngka(r.target), '#7f8c8d') +
-        renderKartu('Unit Mobil Cabang', formatAngka(r.mobil), '#2980b9') +
-        renderKartu('Gaji Bersih KT Hari Ini', formatRupiah(r.totalGajiKT), '#27ae60') +
+        renderKartu('Motor', formatAngka(r.motor) + status, '#2c3e50') +
+        renderKartu('Target', formatAngka(r.target), '#7f8c8d') +
+        renderKartu('Mobil', formatAngka(r.mobil), '#2980b9') +
+        renderKartu('Gaji bersih', formatRupiah(r.totalGajiKT), '#27ae60') +
         '</div>' +
         renderProgressBar(r.progress, r.tembus);
     } else {
@@ -796,11 +796,11 @@
       const bersihWarna = r.ownerBersih < 0 ? '#c0392b' : '#27ae60';
       isi =
         '<div class="dash-grid">' +
-        renderKartu('Motor Semua Cabang', formatAngka(r.motor), '#2c3e50') +
-        renderKartu('Unit Mobil Semua Cabang', formatAngka(r.mobil), '#2980b9') +
-        renderKartu('Pendapatan Owner Kotor', formatRupiah(r.ownerKotor), '#2c3e50') +
-        renderKartu('Pengeluaran Hari Ini', formatRupiah(r.pengeluaran), '#e67e22') +
-        renderKartu('Pendapatan Owner Bersih', formatRupiah(r.ownerBersih), bersihWarna) +
+        renderKartu('Motor (semua cabang)', formatAngka(r.motor), '#2c3e50') +
+        renderKartu('Mobil (semua cabang)', formatAngka(r.mobil), '#2980b9') +
+        renderKartu('Pendapatan owner kotor', formatRupiah(r.ownerKotor), '#2c3e50') +
+        renderKartu('Pengeluaran', formatRupiah(r.pengeluaran), '#e67e22') +
+        renderKartu('Pendapatan owner bersih', formatRupiah(r.ownerBersih), bersihWarna) +
         '</div>';
     }
 
@@ -822,18 +822,18 @@
       const r = data.karyawanBulanIni;
       isi =
         '<div class="dash-grid">' +
-        renderKartu('Motor Bulan Ini', formatAngka(r.motor), '#2c3e50') +
-        renderKartu('Unit Mobil Bulan Ini', formatAngka(r.mobil), '#2980b9') +
-        renderKartu('Total Gaji Bulan Ini', formatRupiah(r.totalGaji), r.totalGaji < 0 ? '#c0392b' : '#27ae60') +
+        renderKartu('Motor', formatAngka(r.motor), '#2c3e50') +
+        renderKartu('Mobil', formatAngka(r.mobil), '#2980b9') +
+        renderKartu('Gaji bersih', formatRupiah(r.totalGaji), r.totalGaji < 0 ? '#c0392b' : '#27ae60') +
         '</div>';
     } else if (role === 'kepala toko' || role === 'kepalatoko' || role === 'kt') {
       const r = data.kepalaTokoBulanIni;
       isi =
         '<div class="dash-grid">' +
-        renderKartu('Motor Cabang Bulan Ini', formatAngka(r.motor), '#2c3e50') +
-        renderKartu('Hari Tembus Target', formatAngka(r.hariTembus), '#f1c40f') +
-        renderKartu('Unit Mobil Bulan Ini', formatAngka(r.mobil), '#2980b9') +
-        renderKartu('Total Gaji Bersih KT Bulan Ini', formatRupiah(r.totalGajiKT), '#27ae60') +
+        renderKartu('Motor', formatAngka(r.motor), '#2c3e50') +
+        renderKartu('Target tercapai', formatAngka(r.hariTembus), '#f1c40f') +
+        renderKartu('Mobil', formatAngka(r.mobil), '#2980b9') +
+        renderKartu('Gaji bersih', formatRupiah(r.totalGajiKT), '#27ae60') +
         '</div>';
     } else {
       // Admin / Owner
@@ -841,12 +841,12 @@
       const bersihWarna = r.ownerBersih < 0 ? '#c0392b' : '#27ae60';
       isi =
         '<div class="dash-grid">' +
-        renderKartu('Motor Semua Cabang', formatAngka(r.motor), '#2c3e50') +
+        renderKartu('Motor (semua cabang)', formatAngka(r.motor), '#2c3e50') +
         renderKartu('Unit Mobil', formatAngka(r.mobil), '#2980b9') +
         renderKartu('Omzet Kotor', formatRupiah(r.omzetKotor), '#2c3e50') +
-        renderKartu('Pendapatan Owner Kotor', formatRupiah(r.ownerKotor), '#2c3e50') +
-        renderKartu('Pengeluaran Bulan Ini', formatRupiah(r.pengeluaran), '#e67e22') +
-        renderKartu('Pendapatan Owner Bersih', formatRupiah(r.ownerBersih), bersihWarna) +
+        renderKartu('Pendapatan owner kotor', formatRupiah(r.ownerKotor), '#2c3e50') +
+        renderKartu('Pengeluaran', formatRupiah(r.pengeluaran), '#e67e22') +
+        renderKartu('Pendapatan owner bersih', formatRupiah(r.ownerBersih), bersihWarna) +
         '</div>';
     }
 

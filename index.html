@@ -2,648 +2,399 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#B71C1C" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Steam MP 7000 — Login</title>
-  <style>
-    /* ===== RESET & DASAR ===== */
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html {
-      -webkit-text-size-adjust: 100%;
-      text-size-adjust: 100%;
-    }
-    html, body {
-      min-height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: #FAFAFA;
-      color: #212121;
-      font-size: 16px;
-      line-height: 1.45;
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      min-height: 100dvh;
-      padding: 24px 16px 96px;
-      overflow-x: hidden;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    /* ===== HEADER / LOGO ===== */
-    .brand { text-align: center; margin-bottom: 20px; width: 100%; max-width: 400px; }
-    .brand .logo-badge {
-      width: 64px; height: 64px; margin: 0 auto 10px;
-      border-radius: 18px;
-      background: linear-gradient(145deg, #B71C1C, #8E1414);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 30px; color: #C9A227;
-      box-shadow: 0 6px 18px rgba(183, 28, 28, 0.28);
-      flex-shrink: 0;
-    }
-    .brand h1 {
-      font-size: 22px; font-weight: 700; color: #B71C1C;
-      letter-spacing: 0.3px; line-height: 1.25; word-break: break-word;
-    }
-    .brand p { font-size: 13.5px; color: #616161; margin-top: 4px; line-height: 1.35; }
-
-    /* ===== CARD LOGIN ===== */
-    .card {
-      width: 100%; max-width: 400px;
-      background: #FFFFFF; border-radius: 16px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      padding: 22px 18px 22px;
-      animation: fadeUp 0.45s ease;
-      flex-shrink: 0;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ===== FORM ===== */
-    .field { margin-bottom: 16px; }
-    .field label {
-      display: block; font-size: 13.5px; font-weight: 600;
-      color: #616161; margin-bottom: 6px;
-    }
-    .input-wrap { position: relative; display: flex; align-items: center; }
-    .field input {
-      width: 100%; min-height: 48px; padding: 12px 14px;
-      font-size: 16px;
-      border: 1.5px solid #E0E0E0; border-radius: 12px;
-      background: #FAFAFA; color: #212121; outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-      -webkit-appearance: none; appearance: none;
-    }
-    .field input:focus {
-      border-color: #B71C1C; background: #FFFFFF;
-      box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.10);
-    }
-    .field input::placeholder { color: #9E9E9E; }
-    .input-wrap input { padding-right: 56px; }
-
-    .btn-eye {
-      position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
-      width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-      display: flex; align-items: center; justify-content: center;
-      background: transparent; border: none; cursor: pointer;
-      font-size: 20px; line-height: 1; color: #616161;
-      border-radius: 10px;
-      transition: background 0.15s, color 0.15s;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .btn-eye:active { background: #F0F0F0; }
-    .btn-eye:focus { outline: none; color: #B71C1C; }
-
-    /* ===== TOMBOL UTAMA ===== */
-    .btn-login {
-      width: 100%; min-height: 50px; padding: 14px; margin-top: 8px;
-      font-size: 16px; font-weight: 700; color: #FFFFFF;
-      background: linear-gradient(145deg, #B71C1C, #9A1717);
-      border: none; border-radius: 12px; cursor: pointer;
-      letter-spacing: 0.4px;
-      box-shadow: 0 4px 14px rgba(183, 28, 28, 0.30);
-      transition: transform 0.12s, box-shadow 0.2s, opacity 0.2s;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .btn-login:active { transform: scale(0.98); box-shadow: 0 2px 8px rgba(183, 28, 28, 0.25); }
-    .btn-login:disabled { opacity: 0.7; cursor: not-allowed; }
-    .btn-login .gold { color: #C9A227; }
-
-    .spinner {
-      width: 16px; height: 16px;
-      border: 2px solid rgba(255,255,255,0.35);
-      border-top-color: #FFFFFF; border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      display: none; flex-shrink: 0;
-    }
-    .btn-login.loading .spinner { display: inline-block; }
-    .btn-login.loading .btn-text { opacity: 0.85; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ===== PESAN ERROR ===== */
-    .error-msg {
-      display: none; margin-top: 14px; padding: 11px 13px;
-      font-size: 13.5px; color: #B71C1C;
-      background: #FDECEC; border: 1px solid #F5C6C6;
-      border-radius: 10px; line-height: 1.45;
-      word-break: break-word;
-    }
-    .error-msg.show { display: block; }
-
-    /* ===== FOOTER KECIL ===== */
-    .footer-note {
-      margin-top: 18px; text-align: center;
-      font-size: 12px; color: #9E9E9E;
-      width: 100%; max-width: 400px;
-    }
-
-    /* ===== FLOATING WA ===== */
-    .fab-wa {
-      position: fixed; right: 14px; bottom: 14px;
-      width: 52px; height: 52px; border-radius: 50%;
-      background: #25D366; border: none; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 5px 16px rgba(37, 211, 102, 0.45);
-      transition: transform 0.15s; z-index: 50;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .fab-wa:active { transform: scale(0.92); }
-    .fab-wa svg { width: 28px; height: 28px; fill: #FFFFFF; }
-
-    /* ===== MODAL ===== */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
-      display: none; align-items: center; justify-content: center;
-      padding: 16px; z-index: 100; animation: fadeIn 0.2s ease;
-    }
-    .modal-overlay.show { display: flex; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-    .modal-box {
-      width: 100%; max-width: 330px;
-      background: #FFFFFF; border-radius: 16px;
-      padding: 22px 18px 16px;
-      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.25);
-      text-align: center; animation: popIn 0.25s ease;
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.92); }
-      to { opacity: 1; transform: scale(1); }
-    }
-    .modal-box h3 { font-size: 16.5px; color: #212121; margin-bottom: 8px; line-height: 1.3; }
-    .modal-box p { font-size: 13.5px; color: #616161; line-height: 1.5; margin-bottom: 18px; }
-    .modal-actions { display: flex; gap: 10px; }
-    .modal-actions button {
-      flex: 1; min-height: 46px; padding: 11px;
-      font-size: 14.5px; font-weight: 600;
-      border-radius: 10px; border: none; cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .modal-actions button:active { transform: scale(0.97); }
-    .btn-batal { background: #F0F0F0; color: #616161; }
-    .btn-ya {
-      background: #25D366; color: #FFFFFF;
-      box-shadow: 0 3px 10px rgba(37, 211, 102, 0.35);
-    }
-
-    /* ===== OVERLAY IKLAN LOADING ===== */
-    .iklan-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(250, 250, 250, 0.96);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 200;
-      animation: fadeIn 0.25s ease;
-    }
-    .iklan-overlay.show { display: flex; }
-
-    .iklan-box {
-      width: 100%;
-      max-width: 320px;
-      background: #FFFFFF;
-      border-radius: 16px;
-      padding: 26px 22px 24px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-      text-align: center;
-      animation: popIn 0.3s ease;
-    }
-    .iklan-spinner {
-      width: 48px;
-      height: 48px;
-      margin: 0 auto 16px;
-      border: 4px solid #F0E6E6;
-      border-top-color: #B71C1C;
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-    }
-    .iklan-box h3 {
-      font-size: 17px;
-      font-weight: 700;
-      color: #B71C1C;
-      margin-bottom: 6px;
-      letter-spacing: 0.2px;
-    }
-    .iklan-box p {
-      font-size: 13.5px;
-      color: #616161;
-      line-height: 1.5;
-      margin-bottom: 14px;
-    }
-    .iklan-countdown {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 52px;
-      height: 52px;
-      margin: 0 auto;
-      border-radius: 50%;
-      background: linear-gradient(145deg, #B71C1C, #9A1717);
-      color: #C9A227;
-      font-size: 24px;
-      font-weight: 800;
-      box-shadow: 0 4px 12px rgba(183, 28, 28, 0.30);
-      transition: transform 0.2s;
-    }
-    .iklan-countdown.pulse {
-      animation: pulseCount 0.9s ease;
-    }
-    @keyframes pulseCount {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.12); }
-      100% { transform: scale(1); }
-    }
-
-    /* ===== MEDIA QUERY: layar sangat sempit ===== */
-    @media (max-width: 340px) {
-      body { padding: 16px 10px 88px; }
-      .card { padding: 18px 14px 18px; }
-      .brand h1 { font-size: 20px; }
-      .brand .logo-badge { width: 56px; height: 56px; font-size: 26px; }
-    }
-
-    /* ===== MEDIA QUERY: layar lebar ===== */
-    @media (min-width: 600px) {
-      body { justify-content: center; padding: 32px 24px 96px; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/config.js"></script>
+  <script src="js/core.js"></script>
 </head>
-<body>
+<body class="login-page">
 
-  <!-- ===== BRAND / JUDUL ===== -->
-  <div class="brand">
-    <div class="logo-badge">🏍️</div>
-    <h1>Steam MP 7000</h1>
-    <p>Sistem Laporan Cuci Motor</p>
+  <!-- Banner idle -->
+  <div id="idleBanner" class="idle-banner" style="display:none;">
+    Sesi berakhir karena tidak aktif. Silakan login kembali.
   </div>
 
-  <!-- ===== CARD LOGIN ===== -->
-  <div class="card">
-    <form id="loginForm" autocomplete="off" onsubmit="return false;">
-      <div class="field">
-        <label for="inputId">ID Pengguna</label>
-        <div class="input-wrap">
-          <input type="text" id="inputId" placeholder="Masukkan ID Anda"
-                 autocapitalize="off" spellcheck="false" autocomplete="username" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="inputSandi">Sandi</label>
-        <div class="input-wrap">
-          <input type="password" id="inputSandi" placeholder="Masukkan sandi"
-                 autocomplete="current-password" />
-          <button type="button" class="btn-eye" id="btnEye"
-                  onclick="lihatSandi()" aria-label="Lihat sandi">👁</button>
-        </div>
-      </div>
-
-      <button type="button" class="btn-login" id="btnLogin" onclick="login()">
-        <span class="spinner"></span>
-        <span class="btn-text">Login</span>
-      </button>
-
-      <div class="error-msg" id="errorMsg"></div>
-    </form>
-  </div>
-
-  <div class="footer-note">© Steam MP 7000 — Akses Terbatas</div>
-
-  <!-- ===== FLOATING WA ===== -->
-  <button class="fab-wa" onclick="showModalWA()" aria-label="Chat WhatsApp Owner">
-    <svg viewBox="0 0 32 32">
-      <path d="M16.004 3.2c-7.06 0-12.8 5.74-12.8 12.8 0 2.26.6 4.47 1.73 6.42L3.2 28.8l6.56-1.72a12.76 12.76 0 0 0 6.24 1.6h.01c7.05 0 12.79-5.74 12.79-12.8 0-3.42-1.33-6.63-3.75-9.05a12.7 12.7 0 0 0-9.05-3.63zm0 23.1h-.01a10.6 10.6 0 0 1-5.4-1.48l-.39-.23-4.02 1.05 1.08-3.92-.25-.4a10.57 10.57 0 0 1-1.62-5.63c0-5.86 4.77-10.63 10.63-10.63 2.84 0 5.5 1.11 7.5 3.12a10.55 10.55 0 0 1 3.11 7.52c0 5.86-4.77 10.6-10.63 10.6zm5.83-7.96c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.5-.16-.72.16-.21.32-.83 1.04-1.02 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66 0 1.57 1.15 3.09 1.31 3.3.16.21 2.26 3.45 5.48 4.84.77.33 1.36.53 1.83.68.77.24 1.47.21 2.02.13.62-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37z"/>
-    </svg>
-  </button>
-
-  <!-- ===== MODAL WA ===== -->
-  <div class="modal-overlay" id="modalWA" onclick="tutupModalWA(event)">
-    <div class="modal-box" onclick="event.stopPropagation()">
-      <h3>Ajukan pertanyaan ke Owner?</h3>
-      <p>Anda akan diarahkan ke WhatsApp Owner untuk bertanya atau meminta bantuan.</p>
-      <div class="modal-actions">
-        <button class="btn-batal" onclick="tutupModalWA()">Batal</button>
-        <button class="btn-ya" onclick="chatOwnerLangsung()">Ya, Chat WA</button>
-      </div>
+  <!-- Overlay loading cari sponsor -->
+  <div id="sponsorOverlay" class="sponsor-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Mencari sponsor">
+    <div class="sponsor-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="sponsor-title">Mencari sponsor...</div>
+      <div class="sponsor-count" id="sponsorCount">5</div>
+      <div class="sponsor-note">Mohon tunggu, halaman akan terbuka otomatis.</div>
     </div>
   </div>
 
-  <!-- ===== OVERLAY IKLAN LOADING ===== -->
-  <div class="iklan-overlay" id="iklanOverlay">
-    <div class="iklan-box">
-      <div class="iklan-spinner"></div>
-      <h3>Mencari sponsor...</h3>
-      <p>Mohon tunggu, Anda akan diarahkan ke dashboard setelah proses selesai.</p>
-      <div class="iklan-countdown" id="iklanCountdown">5</div>
+  <!-- Konten login -->
+  <main class="login-wrap">
+    <header class="login-header">
+      <h1 class="login-title">Steam MP 7000</h1>
+      <p class="login-subtitle">Sistem Laporan Cuci Motor</p>
+    </header>
+
+    <form id="loginForm" class="login-card" autocomplete="off" novalidate>
+      <label class="field">
+        <span class="field-label">ID Pengguna</span>
+        <input
+          type="text"
+          id="inputId"
+          class="field-input"
+          placeholder="Masukkan ID"
+          inputmode="text"
+          autocapitalize="characters"
+          autocomplete="username"
+          required
+        />
+      </label>
+
+      <label class="field">
+        <span class="field-label">Password</span>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="inputPassword"
+            class="field-input"
+            placeholder="Masukkan Password"
+            autocomplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            id="togglePassword"
+            class="toggle-password"
+            aria-label="Lihat Sandi"
+            title="Lihat Sandi"
+          >
+            <svg id="eyeIcon" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </label>
+
+      <button type="submit" id="btnLogin" class="btn-login">
+        Login
+      </button>
+    </form>
+
+    <footer class="login-footer">
+      <span>© Steam MP 7000</span>
+    </footer>
+  </main>
+
+  <!-- Tombol WA floating -->
+  <button id="waFloat" class="wa-float" aria-label="Chat Owner" title="Chat Owner">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.52 3.48A11.86 11.86 0 0012.05 0C5.5 0 .18 5.32.18 11.87c0 2.09.55 4.13 1.6 5.93L0 24l6.37-1.67a11.8 11.8 0 005.68 1.45h.01c6.55 0 11.87-5.32 11.87-11.87 0-3.17-1.23-6.15-3.41-8.43zM12.06 21.5h-.01a9.8 9.8 0 01-5-1.37l-.36-.21-3.78.99 1.01-3.68-.23-.38a9.8 9.8 0 01-1.5-5.24c0-5.43 4.42-9.85 9.86-9.85 2.63 0 5.1 1.03 6.96 2.89a9.78 9.78 0 012.88 6.97c0 5.44-4.42 9.85-9.83 9.85zm5.4-7.37c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.95 1.16-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.22 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.28.17-1.41-.07-.13-.27-.2-.57-.35z"/>
+    </svg>
+  </button>
+
+  <!-- Modal WA -->
+  <div id="waModal" class="wa-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Ajukan pertanyaan ke Owner">
+    <div class="wa-modal-box">
+      <div class="wa-modal-title">Ajukan pertanyaan ke Owner?</div>
+      <div class="wa-modal-actions">
+        <button type="button" id="waCancel" class="btn-modal btn-cancel">Batal</button>
+        <button type="button" id="waConfirm" class="btn-modal btn-confirm">Ya, Chat WA</button>
+      </div>
     </div>
   </div>
 
   <script>
-    /* =========================================================
-       KONSTANTA GAS_URL — DEPLOYMENT VERSI 3 (17 Des 2026)
-       ========================================================= */
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbzuRNzW5MITrabBNsoNUKxVdznxGJE9smK_6LEFYyutonSiqB9jdBRJPUnMMsvOY76t/exec";
+  (function () {
+    "use strict";
 
-    /* Nomor WA Owner (format internasional tanpa +) */
-    const WA_OWNER = "6281525742110";
+    /* ============================================================
+       KONSTANTA & HELPER
+       ============================================================ */
+    var CFG = (typeof APP_CONFIG !== "undefined" && APP_CONFIG) ? APP_CONFIG : {};
+    var SMARTLINK_URL = CFG.SMARTLINK_URL || "https://asiafilm.org/4/889fe1eb0835f801ca6423b45df8336d";
+    var WA_OWNER_NUMBER = CFG.WA_OWNER_NUMBER || "6281525742110";
+    var GAS_URL = CFG.GAS_URL || "";
 
-    /* =========================================================
-       KONSTANTA SMARTLINK_URL — IKLAN LOGIN
-       ========================================================= */
-    const SMARTLINK_URL = "https://asiafilm.org/4/889fe1eb0835f801ca6423b45df8336d";
+    var $ = function (id) { return document.getElementById(id); };
 
-    /* =========================================================
-       FUNGSI api(action, data)
-       Fetch POST text/plain, body JSON, return JSON
-       ========================================================= */
-    async function api(action, data = {}) {
-      const res = await fetch(GAS_URL, {
+    /* ============================================================
+       API CALL (pakai Core.api jika ada; fallback fetch)
+       ============================================================ */
+    function api(action, payload) {
+      payload = payload || {};
+      if (typeof Core !== "undefined" && Core && typeof Core.api === "function") {
+        return Core.api(action, payload);
+      }
+      // Fallback: fetch langsung ke GAS
+      if (!GAS_URL) {
+        return Promise.reject(new Error("GAS_URL belum dikonfigurasi di config.js"));
+      }
+      var body = Object.assign({ action: action }, payload);
+      return fetch(GAS_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action, data })
+        body: JSON.stringify(body)
+      }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
       });
-      const text = await res.text();
+    }
+
+    /* ============================================================
+       AMBIL DATA USERS (normalisasi respons)
+       ============================================================ */
+    function readUsers() {
+      return api("read", { sheet: "users" }).then(function (res) {
+        // Normalisasi: bisa { data: [...] }, { rows: [...] }, atau array langsung
+        var rows = res;
+        if (res && typeof res === "object" && !Array.isArray(res)) {
+          if (Array.isArray(res.data)) rows = res.data;
+          else if (Array.isArray(res.rows)) rows = res.rows;
+          else if (Array.isArray(res.result)) rows = res.result;
+          else if (res.data && Array.isArray(res.data.data)) rows = res.data.data;
+        }
+        if (!Array.isArray(rows)) rows = [];
+        return rows;
+      });
+    }
+
+    /* ============================================================
+       BANNER IDLE (?reason=idle)
+       ============================================================ */
+    (function showIdleBanner() {
       try {
-        return JSON.parse(text);
-      } catch (e) {
-        throw new Error("Respons server tidak valid: " + text.slice(0, 120));
-      }
-    }
-
-    /* =========================================================
-       FUNGSI lihatSandi()
-       Toggle type password <-> text (peek ketikan)
-       ========================================================= */
-    function lihatSandi() {
-      const input = document.getElementById("inputSandi");
-      const btn = document.getElementById("btnEye");
-      if (input.type === "password") {
-        input.type = "text";
-        btn.textContent = "🙈";
-        btn.setAttribute("aria-label", "Sembunyikan sandi");
-      } else {
-        input.type = "password";
-        btn.textContent = "👁";
-        btn.setAttribute("aria-label", "Lihat sandi");
-      }
-    }
-
-    /* =========================================================
-       FUNGSI bukaWA(nama, id)
-       Buka WhatsApp Owner dengan pesan permintaan ganti password
-       ========================================================= */
-    function bukaWA(nama, id) {
-      const pesan =
-        "Halo Owner, saya " + (nama || "-") +
-        " dengan ID " + (id || "-") +
-        " ingin mengajukan permintaan GANTI PASSWORD karena lupa/salah password. " +
-        "Mohon dibantu. Terima kasih.";
-      const url = "https://wa.me/" + WA_OWNER + "?text=" + encodeURIComponent(pesan);
-      window.open(url, "_blank");
-    }
-
-    /* =========================================================
-       FUNGSI showModalWA()
-       Tampilkan modal konfirmasi chat Owner
-       ========================================================= */
-    function showModalWA() {
-      document.getElementById("modalWA").classList.add("show");
-    }
-
-    /* Tutup modal WA (bisa klik overlay atau tombol Batal) */
-    function tutupModalWA(e) {
-      if (e && e.target !== e.currentTarget) return;
-      document.getElementById("modalWA").classList.remove("show");
-    }
-
-    /* Chat Owner langsung dari modal (tanpa data user) */
-    function chatOwnerLangsung() {
-      const pesan = "Halo Owner, saya ingin bertanya mengenai aplikasi Steam MP 7000. Terima kasih.";
-      const url = "https://wa.me/" + WA_OWNER + "?text=" + encodeURIComponent(pesan);
-      window.open(url, "_blank");
-      tutupModalWA();
-    }
-
-    /* =========================================================
-       FUNGSI tampilError(msg) — tampilkan pesan error di card
-       ========================================================= */
-    function tampilError(msg) {
-      const el = document.getElementById("errorMsg");
-      el.textContent = msg;
-      el.classList.add("show");
-    }
-
-    /* Sembunyikan pesan error */
-    function sembunyiError() {
-      const el = document.getElementById("errorMsg");
-      el.classList.remove("show");
-      el.textContent = "";
-    }
-
-    /* =========================================================
-       FUNGSI setLoading(aktif) — ubah state tombol login
-       ========================================================= */
-    function setLoading(aktif) {
-      const btn = document.getElementById("btnLogin");
-      const txt = btn.querySelector(".btn-text");
-      if (aktif) {
-        btn.classList.add("loading");
-        btn.disabled = true;
-        txt.textContent = "Memproses...";
-      } else {
-        btn.classList.remove("loading");
-        btn.disabled = false;
-        txt.textContent = "Login";
-      }
-    }
-
-    /* =========================================================
-       FUNGSI jalankanIklanLogin()
-       Alur iklan saat password BENAR:
-       1. Set localStorage "iklanSelesai" = "false"
-       2. Coba buka SMARTLINK_URL di tab baru
-       3. Tampilkan overlay loading + countdown 5 detik
-       4. Setelah 5 detik: set "iklanSelesai" = "true",
-          redirect ke dashboard.html
-       Popup blocker tidak menghentikan alur.
-       ========================================================= */
-    function jalankanIklanLogin() {
-      // 1. Tandai iklan belum selesai
-      try { localStorage.setItem("iklanSelesai", "false"); } catch (e) {}
-
-      // 2. Coba buka smartlink di tab baru (abaikan jika diblokir)
-      try {
-        window.open(SMARTLINK_URL, "_blank", "noopener");
-      } catch (e) {
-        // Popup blocker / browser menolak → tetap lanjut
-      }
-
-      // 3. Tampilkan overlay loading
-      const overlay = document.getElementById("iklanOverlay");
-      const countdownEl = document.getElementById("iklanCountdown");
-      overlay.classList.add("show");
-
-      // Nonaktifkan tombol login selama proses
-      const btnLogin = document.getElementById("btnLogin");
-      btnLogin.disabled = true;
-      btnLogin.classList.add("loading");
-      btnLogin.querySelector(".btn-text").textContent = "Memproses...";
-
-      // 4. Countdown 5 → 1
-      let sisa = 5;
-      countdownEl.textContent = String(sisa);
-
-      const timer = setInterval(function () {
-        sisa -= 1;
-        if (sisa > 0) {
-          countdownEl.textContent = String(sisa);
-          // efek pulse
-          countdownEl.classList.remove("pulse");
-          void countdownEl.offsetWidth; // reflow untuk restart animasi
-          countdownEl.classList.add("pulse");
-        } else {
-          clearInterval(timer);
-          countdownEl.textContent = "0";
-          // 5. Tandai iklan selesai & redirect otomatis
-          try { localStorage.setItem("iklanSelesai", "true"); } catch (e) {}
-          window.location.href = "dashboard.html";
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("reason") === "idle") {
+          var el = $("idleBanner");
+          if (el) el.style.display = "block";
         }
-      }, 1000);
-    }
-
-    /* =========================================================
-       FUNGSI login()
-       Alur: panggil api read users → cari ID → cek sandi →
-       sukses simpan localStorage + jalankan iklan + redirect
-       ========================================================= */
-    async function login() {
-      sembunyiError();
-
-      const idInput = document.getElementById("inputId").value.trim();
-      const sandiInput = document.getElementById("inputSandi").value;
-
-      // Validasi input kosong
-      if (!idInput) { tampilError("ID pengguna wajib diisi."); return; }
-      if (!sandiInput) { tampilError("Sandi wajib diisi."); return; }
-
-      setLoading(true);
-
-      try {
-        // Panggil API read sheet users
-        const resp = await api("read", { sheet: "users" });
-
-        // Normalisasi respons: array langsung atau { data: [...] }
-        let rows = [];
-        if (Array.isArray(resp)) rows = resp;
-        else if (resp && Array.isArray(resp.data)) rows = resp.data;
-        else if (resp && Array.isArray(resp.rows)) rows = resp.rows;
-        else if (resp && resp.success && Array.isArray(resp.result)) rows = resp.result;
-
-        if (!rows || rows.length === 0) {
-          throw new Error("Data pengguna tidak ditemukan di server.");
-        }
-
-        // Cari user dengan user_id === ID yang diketik (case-insensitive)
-        const user = rows.find(function (r) {
-          const uid = (r.user_id !== undefined ? r.user_id : r.userId !== undefined ? r.userId : r.id);
-          return String(uid).trim().toLowerCase() === idInput.toLowerCase();
-        });
-
-        // ID tidak terdaftar — TIDAK memicu iklan
-        if (!user) {
-          setLoading(false);
-          alert("ID tidak terdaftar");
-          tampilError("ID tidak terdaftar. Periksa kembali ID Anda.");
-          return;
-        }
-
-        // Ambil nama untuk pesan WA
-        const namaUser = user.nama || user.name || "-";
-
-        // Cek password — jika SALAH, TIDAK memicu iklan
-        const passDb = String(user.password !== undefined ? user.password : "").trim();
-        if (passDb !== sandiInput) {
-          setLoading(false);
-          tampilError("Sandi salah. Anda akan diarahkan ke WhatsApp Owner untuk ganti password.");
-          bukaWA(namaUser, idInput);
-          return;
-        }
-
-        // Cek status aktif (jika ada kolom aktif)
-        if (user.aktif !== undefined && String(user.aktif).toLowerCase() === "tidak") {
-          setLoading(false);
-          tampilError("Akun Anda tidak aktif. Hubungi Owner.");
-          return;
-        }
-
-        // ===== LOGIN SUKSES =====
-        // 1. Simpan session user di localStorage
-        const sessionUser = {
-          id: user.id !== undefined ? user.id : "",
-          user_id: user.user_id !== undefined ? user.user_id : idInput,
-          nama: namaUser,
-          role: user.role || "",
-          cabang_id: user.cabang_id !== undefined ? user.cabang_id : "",
-          jabatan: user.jabatan || "",
-          aktif: user.aktif !== undefined ? user.aktif : "ya"
-        };
-        localStorage.setItem("user", JSON.stringify(sessionUser));
-
-        // 2. Jalankan iklan login (set iklanSelesai=false, buka smartlink,
-        //    overlay loading 5 detik, lalu redirect otomatis)
-        jalankanIklanLogin();
-
-      } catch (err) {
-        setLoading(false);
-        tampilError("Gagal memproses login: " + (err.message || "Terjadi kesalahan."));
-      }
-    }
-
-    /* =========================================================
-       AUTO-LOGIN: jika localStorage sudah ada user → redirect
-       (tetap seperti sebelumnya, tidak terpengaruh iklan)
-       ========================================================= */
-    (function cekAutoLogin() {
-      try {
-        const saved = localStorage.getItem("user");
-        if (saved) {
-          const u = JSON.parse(saved);
-          if (u && (u.user_id || u.id)) {
-            window.location.href = "dashboard.html";
-          }
-        }
-      } catch (e) {
-        localStorage.removeItem("user");
-      }
+      } catch (e) { /* noop */ }
     })();
 
-    /* =========================================================
-       Tutup modal dengan tombol Escape (desktop)
-       ========================================================= */
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") tutupModalWA();
-    });
+    /* ============================================================
+       AUTO-LOGIN
+       ============================================================ */
+    (function autoLogin() {
+      var userStr = null, iklan = null;
+      try {
+        userStr = localStorage.getItem("user");
+        iklan = localStorage.getItem("iklanSelesai");
+      } catch (e) { return; }
 
-    /* Enter di input → submit login */
-    document.addEventListener("DOMContentLoaded", function () {
-      const idEl = document.getElementById("inputId");
-      const sandiEl = document.getElementById("inputSandi");
-      if (idEl) idEl.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); document.getElementById("inputSandi").focus(); }
+      if (userStr && iklan === "true") {
+        // Sudah login & iklan selesai → langsung ke dashboard
+        window.location.replace("dashboard.html");
+        return;
+      }
+      // Jika user ada tapi iklan belum "true" → tetap di halaman login
+    })();
+
+    /* ============================================================
+       TOGGLE LIHAT SANDI
+       ============================================================ */
+    (function setupTogglePassword() {
+      var input = $("inputPassword");
+      var btn = $("togglePassword");
+      var icon = $("eyeIcon");
+      if (!input || !btn) return;
+
+      var shown = false;
+      btn.addEventListener("click", function () {
+        shown = !shown;
+        input.type = shown ? "text" : "password";
+        btn.setAttribute("aria-label", shown ? "Sembunyikan Sandi" : "Lihat Sandi");
+        btn.setAttribute("title", shown ? "Sembunyikan Sandi" : "Lihat Sandi");
+        if (icon) {
+          icon.innerHTML = shown
+            ? '<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+            : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+        }
       });
-      if (sandiEl) sandiEl.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); login(); }
+    })();
+
+    /* ============================================================
+       OVERLAY SPONSOR + COUNTDOWN
+       ============================================================ */
+    function showSponsorOverlay() {
+      return new Promise(function (resolve) {
+        var overlay = $("sponsorOverlay");
+        var countEl = $("sponsorCount");
+        if (!overlay || !countEl) {
+          // Fallback: tetap tunggu 5 detik
+          setTimeout(resolve, 5000);
+          return;
+        }
+        overlay.style.display = "flex";
+        var n = 5;
+        countEl.textContent = String(n);
+
+        var timer = setInterval(function () {
+          n -= 1;
+          if (n <= 0) {
+            clearInterval(timer);
+            countEl.textContent = "0";
+            resolve();
+          } else {
+            countEl.textContent = String(n);
+          }
+        }, 1000);
       });
-    });
+    }
+
+    function openSponsorTab() {
+      try {
+        var w = window.open(SMARTLINK_URL, "_blank", "noopener");
+        // Jika diblokir, w akan null — tidak error, lanjut saja
+        if (w) { try { w.opener = null; } catch (e) {} }
+      } catch (e) {
+        // Popup diblokir / error → abaikan, alur tetap lanjut
+      }
+    }
+
+    /* ============================================================
+       LOGIN FLOW
+       ============================================================ */
+    var isProcessing = false;
+
+    function setLoading(loading) {
+      var btn = $("btnLogin");
+      if (!btn) return;
+      if (loading) {
+        btn.disabled = true;
+        btn.dataset.originalText = btn.textContent;
+        btn.textContent = "Memproses...";
+      } else {
+        btn.disabled = false;
+        if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
+        else btn.textContent = "Login";
+      }
+    }
+
+    function openWhatsAppForgot(nama, id) {
+      var namaDisplay = (nama && String(nama).trim()) ? String(nama).trim() : String(id || "").trim();
+      var pesan =
+        "Halo Owner, saya " + namaDisplay + " dengan ID " + id +
+        " ingin mengajukan permintaan GANTI PASSWORD karena lupa/salah password. Mohon dibantu. Terima kasih.";
+      var url = "https://wa.me/" + WA_OWNER_NUMBER + "?text=" + encodeURIComponent(pesan);
+      try {
+        window.open(url, "_blank", "noopener");
+      } catch (e) {
+        window.location.href = url;
+      }
+    }
+
+    function handleLoginSubmit(evt) {
+      evt.preventDefault();
+      if (isProcessing) return;
+
+      var idVal = ($("inputId") && $("inputId").value || "").trim();
+      var passVal = ($("inputPassword") && $("inputPassword").value || "");
+
+      if (!idVal) {
+        alert("ID tidak terdaftar");
+        return;
+      }
+      if (!passVal) {
+        alert("Password wajib diisi");
+        return;
+      }
+
+      isProcessing = true;
+      setLoading(true);
+
+      readUsers()
+        .then(function (users) {
+          // Cari user dengan user_id === ID (case-sensitive sesuai aturan)
+          var found = null;
+          for (var i = 0; i < users.length; i++) {
+            var u = users[i] || {};
+            var uid = (u.user_id !== undefined && u.user_id !== null) ? String(u.user_id) : "";
+            if (uid === idVal) { found = u; break; }
+          }
+
+          if (!found) {
+            alert("ID tidak terdaftar");
+            isProcessing = false;
+            setLoading(false);
+            return null; // stop
+          }
+
+          var storedPass = (found.password !== undefined && found.password !== null) ? String(found.password) : "";
+          if (storedPass !== passVal) {
+            // Password salah → WA owner, TANPA iklan/loading
+            openWhatsAppForgot(found.nama, idVal);
+            isProcessing = false;
+            setLoading(false);
+            return null; // stop
+          }
+
+          // Password BENAR → simpan sesi
+          var userObj = {
+            id: found.id,
+            user_id: found.user_id,
+            nama: found.nama,
+            role: found.role,
+            cabang_id: found.cabang_id,
+            jabatan: found.jabatan,
+            aktif: found.aktif
+          };
+          try {
+            localStorage.setItem("user", JSON.stringify(userObj));
+            localStorage.setItem("iklanSelesai", "false");
+          } catch (e) { /* noop */ }
+
+          // Buka sponsor di tab baru
+          openSponsorTab();
+
+          // Tampilkan overlay + countdown 5 detik, lalu redirect
+          return showSponsorOverlay().then(function () {
+            try { localStorage.setItem("iklanSelesai", "true"); } catch (e) {}
+            window.location.replace("dashboard.html");
+          });
+        })
+        .catch(function (err) {
+          console.error("Login error:", err);
+          alert("Gagal memproses login. Periksa koneksi lalu coba lagi.");
+          isProcessing = false;
+          setLoading(false);
+        });
+    }
+
+    var form = $("loginForm");
+    if (form) form.addEventListener("submit", handleLoginSubmit);
+
+    /* ============================================================
+       TOMBOL WA FLOATING + MODAL
+       ============================================================ */
+    (function setupWaFloat() {
+      var floatBtn = $("waFloat");
+      var modal = $("waModal");
+      var cancelBtn = $("waCancel");
+      var confirmBtn = $("waConfirm");
+      if (!floatBtn || !modal) return;
+
+      floatBtn.addEventListener("click", function () {
+        modal.style.display = "flex";
+      });
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", function () {
+          modal.style.display = "none";
+        });
+      }
+      if (confirmBtn) {
+        confirmBtn.addEventListener("click", function () {
+          modal.style.display = "none";
+          var url = "https://wa.me/" + WA_OWNER_NUMBER;
+          try { window.open(url, "_blank", "noopener"); }
+          catch (e) { window.location.href = url; }
+        });
+      }
+      // Klik backdrop untuk tutup
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) modal.style.display = "none";
+      });
+    })();
+
+  })();
   </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* ============================================================
  * js/core.js — Fungsi Inti (API, Cache, Tanggal, Rupiah, Modal, Toast)
- * Steam MP 7000
+ * Steam MP 7000 — versi perbaikan normalisasi tanggal
  * ============================================================ */
 
 (function () {
@@ -8,12 +8,7 @@
 
   const Core = {};
 
-  // ---------- Cache ----------
-  const _cache = {
-    cabang: null,
-    users: null,
-    lastFetch: { cabang: 0, users: 0 }
-  };
+  const _cache = { cabang: null, users: null, lastFetch: { cabang: 0, users: 0 } };
 
   function clearCache() {
     _cache.cabang = null;
@@ -25,7 +20,7 @@
   async function api(action, data) {
     const url = (window.APP_CONFIG && APP_CONFIG.GAS_URL) || "";
     if (!url) throw new Error("GAS_URL belum diset di config.js");
-    const payload = { action: action, data: data || {} };
+    const payload = { action, data: data || {} };
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
@@ -38,28 +33,25 @@
   }
 
   async function apiRead(sheet, filter) {
-    const data = { sheet: sheet };
+    const data = { sheet };
     if (filter && Object.keys(filter).length > 0) data.filter = filter;
     const res = await api("read", data);
     return (res && res.data) ? res.data : [];
   }
-
   async function apiInsert(sheet, row) {
-    const res = await api("insert", { sheet: sheet, row: row || {} });
+    const res = await api("insert", { sheet, row: row || {} });
     return res && res.data;
   }
-
   async function apiUpdate(sheet, id, row) {
-    const res = await api("update", { sheet: sheet, id: id, row: row || {} });
+    const res = await api("update", { sheet, id, row: row || {} });
     return res && res.data;
   }
-
   async function apiDelete(sheet, id) {
-    const res = await api("delete", { sheet: sheet, id: id });
+    const res = await api("delete", { sheet, id });
     return res && res.data;
   }
 
-  // ---------- Cache cabang/users ----------
+  // ---------- Cache ----------
   async function getCabang(force) {
     if (!force && _cache.cabang) return _cache.cabang;
     const data = await apiRead("cabang");
@@ -67,7 +59,6 @@
     _cache.lastFetch.cabang = Date.now();
     return _cache.cabang;
   }
-
   async function getUsers(force) {
     if (!force && _cache.users) return _cache.users;
     const data = await apiRead("users");
@@ -97,38 +88,89 @@
     return tanggalLokalISO(d);
   }
 
+  function bulanBerjalan() {
+    const d = new Date();
+    return {
+      tahun: d.getFullYear(),
+      bulan: d.getMonth() + 1,
+      prefix: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+    };
+  }
+
+  // Nama bulan Indonesia -> angka (1-12)
+  const BULAN_ID = {
+    jan: 1, januari: 1,
+    feb: 2, februari: 2,
+    mar: 3, maret: 3,
+    apr: 4, april: 4,
+    mei: 5, may: 5,
+    jun: 6, juni: 6,
+    jul: 7, juli: 7,
+    agu: 8, ags: 8, agt: 8, agustus: 8, aug: 8,
+    sep: 9, sept: 9, september: 9,
+    okt: 10, oktober: 10, oct: 10,
+    nov: 11, nop: 11, november: 11,
+    des: 12, desember: 12, dec: 12
+  };
+
   function normalisasiTanggal(val) {
     if (val === undefined || val === null || val === "") return "";
+
+    // Date object
     if (val instanceof Date) {
       if (isNaN(val.getTime())) return "";
       return tanggalLokalISO(val);
     }
+
+    // Serial number Google Sheets (hari sejak 1899-12-30)
+    if (typeof val === "number" && isFinite(val)) {
+      // 45292 = 2024-01-01 kira-kira; valid range 20000-60000
+      if (val > 20000 && val < 60000) {
+        const d = new Date(Date.UTC(1899, 11, 30) + val * 86400000);
+        // geser ke lokal
+        return tanggalLokalISO(d);
+      }
+    }
+
     const s = String(val).trim();
     if (!s) return "";
 
     // ISO YYYY-MM-DD...
-    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) {
+      return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+    }
 
-    // DD/MM/YYYY
+    // DD/MM/YYYY atau D/M/YYYY
     m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    if (m) {
+      return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+    }
 
     // DD-MM-YYYY
     m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
-    if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    if (m) {
+      return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+    }
 
-    // Coba Date parse
+    // "21 Des 2026" / "21 Desember 2026"
+    m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+    if (m) {
+      const blnKey = m[2].toLowerCase();
+      const bln = BULAN_ID[blnKey];
+      if (bln) {
+        return `${m[3]}-${String(bln).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+      }
+    }
+
+    // Fallback: Date.parse
     const d = new Date(s);
     if (!isNaN(d.getTime())) return tanggalLokalISO(d);
 
     return "";
   }
 
-  const NAMA_BULAN = [
-    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-    "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
-  ];
+  const NAMA_BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
   function formatTanggalIndo(iso) {
     const t = normalisasiTanggal(iso);
@@ -137,15 +179,6 @@
     const idx = Number(m) - 1;
     const bln = NAMA_BULAN[idx] || m;
     return `${Number(d)} ${bln} ${y}`;
-  }
-
-  function bulanBerjalan() {
-    const d = new Date();
-    return {
-      tahun: d.getFullYear(),
-      bulan: d.getMonth() + 1,
-      prefix: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-    };
   }
 
   // ---------- Angka & Rupiah ----------
@@ -171,8 +204,7 @@
       const neg = String(el.value).startsWith("-");
       const digits = String(el.value).replace(/[^\d]/g, "");
       if (!digits) { el.value = ""; return; }
-      const num = Number(digits);
-      el.value = (neg ? "-" : "") + num.toLocaleString("id-ID");
+      el.value = (neg ? "-" : "") + Number(digits).toLocaleString("id-ID");
     });
   }
 
@@ -189,24 +221,19 @@
     if (!root) {
       root = document.createElement("div");
       root.id = "toast-root";
-      root.style.cssText = "position:fixed;left:0;right:0;bottom:80px;z-index:99998;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 16px;";
       document.body.appendChild(root);
     }
     return root;
   }
-
   function showToast(msg, tipe, duration) {
     const root = pastikanToastRoot();
     const el = document.createElement("div");
-    const cls = tipe === "sukses" ? "toast toast-sukses"
+    el.className = tipe === "sukses" ? "toast toast-sukses"
       : tipe === "error" ? "toast toast-error"
-      : tipe === "warning" ? "toast toast-warning"
-      : "toast";
-    el.className = cls;
+      : tipe === "warning" ? "toast toast-warning" : "toast";
     el.textContent = String(msg || "");
-    el.style.cssText += "pointer-events:auto;";
     root.appendChild(el);
-    setTimeout(() => { el.remove(); }, duration || 2500);
+    setTimeout(() => el.remove(), duration || 2500);
   }
 
   // ---------- Confirm ----------
@@ -225,10 +252,7 @@
           </div>
         </div>`;
       document.body.appendChild(overlay);
-      function tutup(val) {
-        overlay.remove();
-        resolve(val);
-      }
+      const tutup = (val) => { overlay.remove(); resolve(val); };
       overlay.querySelector("[data-cc-tidak]").addEventListener("click", () => tutup(false));
       overlay.querySelector("[data-cc-ya]").addEventListener("click", () => tutup(true));
       overlay.addEventListener("click", (e) => { if (e.target === overlay) tutup(false); });
@@ -248,7 +272,6 @@
     }
     return overlay;
   }
-
   function closeModal() {
     const o = document.getElementById("core-modal-overlay");
     if (o) o.remove();
@@ -261,7 +284,6 @@
     const c = list.find((x) => String(x.id) === String(cabangId));
     return c ? c.nama : "-";
   }
-
   function getNamaUser(userId) {
     if (!userId) return "-";
     const list = _cache.users || [];
@@ -271,14 +293,12 @@
     if (s.toUpperCase().startsWith("FREELANCE:")) return s.slice("FREELANCE:".length).trim();
     return s;
   }
-
   function isRole(roleList) {
     const u = getUserSession();
     if (!u) return false;
     const r = String(u.role || "").toUpperCase();
     return (roleList || []).map((x) => String(x).toUpperCase()).includes(r);
   }
-
   function debounce(fn, delay) {
     let t = null;
     return function (...args) {

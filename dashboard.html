@@ -1,387 +1,225 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#B71C1C">
-<title>Steam MP 7000 — Dashboard</title>
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steam MP 7000 — Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<!-- ═══════════════════════════════════════════════════════════
-     HEADER
-     Semua isi diisi dari JS (auth.js / dashboard.js).
-     Elemen id hanya struktur, bukan hardcode data user.
-     ═══════════════════════════════════════════════════════════ -->
-<header class="app-header" id="app-header">
-  <div class="brand">
-    <span id="hdr-title">Steam MP 7000</span>
-    <small id="hdr-subtitle">—</small>
-  </div>
-  <div class="head-right">
-    <div class="userbox">
-      <b id="hdr-nama">—</b>
-      <span id="hdr-role">—</span>
+  <!-- HEADER -->
+  <header class="app-header" id="app-header">
+    <div>
+      <h1 class="app-title">Steam MP 7000</h1>
+      <div class="app-role" id="app-role-label">—</div>
     </div>
-    <button class="btn-logout" id="btn-logout" type="button">Keluar</button>
-  </div>
-</header>
+    <div class="user-info">
+      <div class="user-name" id="hdr-nama">—</div>
+      <div class="user-role" id="hdr-role-cabang">—</div>
+    </div>
+    <button type="button" class="btn-logout" id="btn-logout">Keluar</button>
+  </header>
 
-<!-- ═══════════════════════════════════════════════════════════
-     TAB NAVIGASI
-     Container kosong. Tab dirender dinamis oleh JS sesuai user.role.
-     Setiap tombol tab punya: data-tab="dashboard|input|riwayat|gaji|
-     mutasi|pengeluaran|manajemen|log".
-     ═══════════════════════════════════════════════════════════ -->
-<nav class="tabbar" id="tab-nav" aria-label="Navigasi tab"></nav>
+  <!-- TAB NAV -->
+  <nav class="tab-nav" id="tab-nav"></nav>
 
-<!-- ═══════════════════════════════════════════════════════════
-     KONTEN PER TAB
-     Semua hidden by default; JS yang menampilkan sesuai tab aktif.
-     ID harus persis: tab-<nama>.
-     ═══════════════════════════════════════════════════════════ -->
-<main id="main-content">
-  <section id="tab-dashboard" class="tab-content hidden" data-tab-content="dashboard"></section>
-  <section id="tab-input" class="tab-content hidden" data-tab-content="input"></section>
-  <section id="tab-riwayat" class="tab-content hidden" data-tab-content="riwayat"></section>
-  <section id="tab-gaji" class="tab-content hidden" data-tab-content="gaji"></section>
-  <section id="tab-mutasi" class="tab-content hidden" data-tab-content="mutasi"></section>
-  <section id="tab-pengeluaran" class="tab-content hidden" data-tab-content="pengeluaran"></section>
-  <section id="tab-manajemen" class="tab-content hidden" data-tab-content="manajemen"></section>
-  <section id="tab-log" class="tab-content hidden" data-tab-content="log"></section>
-</main>
+  <!-- TAB CONTENT -->
+  <main>
+    <div id="tab-dashboard" class="tab-content"></div>
+    <div id="tab-input" class="tab-content"></div>
+    <div id="tab-riwayat" class="tab-content"></div>
+    <div id="tab-gaji" class="tab-content"></div>
+    <div id="tab-mutasi" class="tab-content"></div>
+    <div id="tab-pengeluaran" class="tab-content"></div>
+    <div id="tab-manajemen" class="tab-content"></div>
+    <div id="tab-log" class="tab-content"></div>
+  </main>
 
-<!-- ═══════════════════════════════════════════════════════════
-     CONTAINER GLOBAL
-     - modal-root  : target render modal (showModal di core.js)
-     - toast-root  : target notifikasi toast
-     - idle-warning: modal peringatan idle timeout (opsional)
-     ═══════════════════════════════════════════════════════════ -->
-<div id="modal-root"></div>
-<div id="toast-root"></div>
+  <!-- Container modal & toast global -->
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
 
-<!-- ═══════════════════════════════════════════════════════════
-     SCRIPT INCLUDES
-     Urutan: config → core → auth → wa → semua modul tab.
-     Jangan ubah urutan.
-     ═══════════════════════════════════════════════════════════ -->
-<script src="js/config.js"></script>
-<script src="js/core.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/wa.js"></script>
-<script src="js/dashboard.js"></script>
-<script src="js/input.js"></script>
-<script src="js/riwayat.js"></script>
-<script src="js/gaji.js"></script>
-<script src="js/mutasi.js"></script>
-<script src="js/freelance.js"></script>
-<script src="js/pengeluaran.js"></script>
-<script src="js/manajemen.js"></script>
-<script src="js/log.js"></script>
+  <!-- Script berurutan -->
+  <script src="js/config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/wa.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/riwayat.js"></script>
+  <script src="js/gaji.js"></script>
+  <script src="js/mutasi.js"></script>
+  <script src="js/freelance.js"></script>
+  <script src="js/pengeluaran.js"></script>
+  <script src="js/manajemen.js"></script>
+  <script src="js/log.js"></script>
 
-<!-- ═══════════════════════════════════════════════════════════
-     INIT — minimal orchestration.
-     Tidak ada logika bisnis di sini. Semua logika di modul JS.
-     ═══════════════════════════════════════════════════════════ -->
-<script>
-(function(){
-  "use strict";
+  <script>
+    (function () {
+      "use strict";
 
-  /* ---------------------------------------------------------
-     Helper: label role untuk ditampilkan di header.
-     --------------------------------------------------------- */
-  function roleLabel(role){
-    const r = String(role || "").toUpperCase();
-    if(r === "OWNER")       return "Owner";
-    if(r === "ADMIN")       return "Admin";
-    if(r === "KEPALA_TOKO") return "Kepala Toko";
-    if(r === "KARYAWAN")    return "Karyawan";
-    return "Pengguna";
-  }
+      // ---------- Login wajib ----------
+      const user = Auth.requireLogin();
+      if (!user) return;
 
-  /* ---------------------------------------------------------
-     Helper: daftar tab sesuai role (dipanggil dinamis, bukan
-     hardcode HTML). Semua tab punya data-tab sesuai ID.
-     --------------------------------------------------------- */
-  function getTabsForRole(role){
-    const r = String(role || "").toUpperCase();
+      // ---------- Definisi tab per role ----------
+      const TABS_BY_ROLE = {
+        OWNER: [
+          { id: "dashboard", label: "📊 Dashboard" },
+          { id: "riwayat", label: "📅 Riwayat" },
+          { id: "gaji", label: "💰 Gaji" },
+          { id: "manajemen", label: "🏢 Manajemen" },
+          { id: "mutasi", label: "🔄 Mutasi" },
+          { id: "pengeluaran", label: "💸 Pengeluaran" },
+          { id: "log", label: "📋 Log" }
+        ],
+        ADMIN: [
+          { id: "dashboard", label: "📊 Dashboard" },
+          { id: "riwayat", label: "📅 Riwayat" },
+          { id: "gaji", label: "💰 Gaji" },
+          { id: "manajemen", label: "🏢 Manajemen" },
+          { id: "mutasi", label: "🔄 Mutasi" },
+          { id: "pengeluaran", label: "💸 Pengeluaran" },
+          { id: "log", label: "📋 Log" }
+        ],
+        KEPALA_TOKO: [
+          { id: "dashboard", label: "📊 Dashboard" },
+          { id: "input", label: "📝 Input Harian" },
+          { id: "riwayat", label: "📅 Riwayat" },
+          { id: "mutasi", label: "🔄 Mutasi" }
+        ],
+        KARYAWAN: [
+          { id: "dashboard", label: "📊 Dashboard" },
+          { id: "riwayat", label: "📅 Riwayat" },
+          { id: "mutasi", label: "🔄 Mutasi" }
+        ]
+      };
 
-    if(r === "OWNER" || r === "ADMIN"){
-      return [
-        { id:"dashboard",    label:"Dashboard" },
-        { id:"riwayat",      label:"Riwayat" },
-        { id:"gaji",         label:"Gaji" },
-        { id:"mutasi",       label:"Mutasi" },
-        { id:"pengeluaran",  label:"Pengeluaran" },
-        { id:"manajemen",    label:"Manajemen" },
-        { id:"log",          label:"Log" }
-      ];
-    }
-    if(r === "KEPALA_TOKO"){
-      return [
-        { id:"dashboard",    label:"Dashboard" },
-        { id:"input",        label:"Input Harian" },
-        { id:"riwayat",      label:"Riwayat" },
-        { id:"mutasi",       label:"Mutasi" }
-      ];
-    }
-    if(r === "KARYAWAN"){
-      return [
-        { id:"dashboard",    label:"Dashboard" },
-        { id:"riwayat",      label:"Riwayat" },
-        { id:"mutasi",       label:"Mutasi" }
-      ];
-    }
-    // Fallback
-    return [
-      { id:"dashboard", label:"Dashboard" }
-    ];
-  }
+      const role = String(user.role || "").toUpperCase();
+      const tabs = TABS_BY_ROLE[role] || TABS_BY_ROLE.KARYAWAN;
 
-  /* ---------------------------------------------------------
-     Helper: panggil fungsi modul jika ada (aman jika modul
-     belum tersedia / masih kosong).
-     --------------------------------------------------------- */
-  function safeCall(fnName, moduleName, args){
-    try{
-      const mod = window[moduleName];
-      if(mod && typeof mod[fnName] === "function"){
-        return mod[fnName].apply(mod, args || []);
-      }
-    }catch(err){
-      console.warn("safeCall(" + moduleName + "." + fnName + ") gagal:", err);
-    }
-    return undefined;
-  }
+      // ---------- Render header ----------
+      function renderHeader() {
+        const elRole = document.getElementById("app-role-label");
+        const elNama = document.getElementById("hdr-nama");
+        const elRoleCabang = document.getElementById("hdr-role-cabang");
 
-  /* ---------------------------------------------------------
-     Render header dari user yang login.
-     --------------------------------------------------------- */
-  function renderHeader(user){
-    const elTitle    = document.getElementById("hdr-title");
-    const elSubtitle = document.getElementById("hdr-subtitle");
-    const elNama     = document.getElementById("hdr-nama");
-    const elRole     = document.getElementById("hdr-role");
+        const roleLabel = (APP_CONFIG.ROLE_LABELS && APP_CONFIG.ROLE_LABELS[role]) || role;
+        elRole.textContent = roleLabel;
+        elNama.textContent = user.nama || "-";
 
-    if(elTitle)    elTitle.textContent    = "Steam MP 7000";
-    if(elSubtitle) elSubtitle.textContent = roleLabel(user && user.role);
-    if(elNama)     elNama.textContent     = (user && user.nama) ? user.nama : "—";
-
-    // Ringkasan: role/jabatan + cabang (jika ada namaCabang tersedia di core)
-    let roleText = (user && (user.jabatan || user.role)) ? (user.jabatan || user.role) : "—";
-    if(user && user.cabang_id){
-      let namaC = "Cabang " + user.cabang_id;
-      try{
-        if(window.Core && typeof window.Core.namaCabang === "function"){
-          const n = window.Core.namaCabang(user.cabang_id);
-          if(n) namaC = n;
+        let cabangTxt = "";
+        if (user.cabang_id) {
+          const namaCab = Core.getCabangName(user.cabang_id);
+          cabangTxt = namaCab && namaCab !== "-" ? namaCab : `Cabang ${user.cabang_id}`;
         }
-      }catch(_){}
-      roleText += " • " + namaC;
-    }
-    if(elRole) elRole.textContent = roleText;
-  }
+        elRoleCabang.textContent = user.jabatan
+          ? `${user.jabatan}${cabangTxt ? " • " + cabangTxt : ""}`
+          : (cabangTxt || roleLabel);
+      }
 
-  /* ---------------------------------------------------------
-     Render tab navigasi (dinamis sesuai role).
-     --------------------------------------------------------- */
-  function renderTabs(user){
-    const nav = document.getElementById("tab-nav");
-    if(!nav) return;
-    nav.innerHTML = "";
+      // ---------- Render tab nav ----------
+      function renderTabNav() {
+        const nav = document.getElementById("tab-nav");
+        nav.innerHTML = tabs.map((t) =>
+          `<button type="button" class="tab-btn" data-tab="${t.id}">${t.label}</button>`
+        ).join("");
 
-    const tabs = getTabsForRole(user && user.role);
-    tabs.forEach(function(t, i){
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tabbtn" + (i === 0 ? " active" : "");
-      btn.dataset.tab = t.id;
-      btn.textContent = t.label;
-      btn.addEventListener("click", function(){
-        switchTab(t.id);
+        nav.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+        });
+      }
+
+      // ---------- Switch tab + lazy init ----------
+      const _sudahInit = {};
+      function switchTab(tabId) {
+        // Sembunyikan semua tab content
+        document.querySelectorAll(".tab-content").forEach((el) => el.classList.remove("active"));
+        const target = document.getElementById("tab-" + tabId);
+        if (target) target.classList.add("active");
+
+        // Aktifkan tombol tab
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+        });
+
+        // Lazy init modul
+        if (!_sudahInit[tabId]) {
+          _sudahInit[tabId] = true;
+          initModulTab(tabId);
+        }
+      }
+
+      function initModulTab(tabId) {
+        try {
+          switch (tabId) {
+            case "dashboard":
+              if (window.Dashboard && Dashboard.initDashboard) Dashboard.initDashboard(user);
+              break;
+            case "input":
+              if (window.Input && Input.initInput) Input.initInput(user);
+              break;
+            case "riwayat":
+              if (window.Riwayat && Riwayat.initRiwayat) Riwayat.initRiwayat(user);
+              break;
+            case "gaji":
+              if (window.Gaji && Gaji.initGaji) Gaji.initGaji(user);
+              break;
+            case "mutasi":
+              if (window.Mutasi && Mutasi.initMutasi) Mutasi.initMutasi(user);
+              break;
+            case "pengeluaran":
+              if (window.Pengeluaran && Pengeluaran.initPengeluaran) Pengeluaran.initPengeluaran(user);
+              break;
+            case "manajemen":
+              if (window.Manajemen && Manajemen.initManajemen) Manajemen.initManajemen(user);
+              break;
+            case "log":
+              if (window.Log && Log.initLog) Log.initLog(user);
+              break;
+          }
+        } catch (err) {
+          console.error("Init tab " + tabId + " gagal:", err);
+          const el = document.getElementById("tab-" + tabId);
+          if (el) el.innerHTML = `<div class="empty-state">Gagal memuat tab: ${Core.escapeHtml(err.message || err)}</div>`;
+        }
+      }
+
+      // ---------- Tombol logout ----------
+      document.getElementById("btn-logout").addEventListener("click", async () => {
+        const ok = await Core.showConfirm("Yakin keluar dari aplikasi?", "Keluar");
+        if (!ok) return;
+        Auth.stopIdleTimer();
+        Auth.logoutManual();
       });
-      nav.appendChild(btn);
-    });
-  }
 
-  /* ---------------------------------------------------------
-     Switch tab: tampilkan panel tab, tandai tombol aktif,
-     lalu panggil fungsi init tab (lazy load, hanya sekali).
-     --------------------------------------------------------- */
-  const initedTabs = {};  // track tab yang sudah di-init
+      // ---------- Init ----------
+      function initApp() {
+        // Pastikan cache cabang/users dimuat untuk header (nama cabang)
+        Promise.all([Core.getCabang(true), Core.getUsers(true)])
+          .catch(() => {})
+          .finally(() => {
+            renderHeader();
+            renderTabNav();
 
-  function switchTab(tabId){
-    // Sembunyikan semua panel, tampilkan target
-    const panels = document.querySelectorAll(".tab-content");
-    panels.forEach(function(p){
-      p.classList.add("hidden");
-    });
-    const target = document.getElementById("tab-" + tabId);
-    if(target){
-      target.classList.remove("hidden");
-    }
+            // Tab default: Dashboard
+            switchTab("dashboard");
 
-    // Update tombol tab aktif
-    const btns = document.querySelectorAll("#tab-nav .tabbtn");
-    btns.forEach(function(b){
-      b.classList.toggle("active", b.dataset.tab === tabId);
-    });
+            // WA floating
+            if (window.WA && WA.initWA) WA.initWA(user);
 
-    // Scroll tombol aktif ke tengah (mobile-friendly)
-    try{
-      const aktif = document.querySelector("#tab-nav .tabbtn.active");
-      if(aktif && typeof aktif.scrollIntoView === "function"){
-        aktif.scrollIntoView({ behavior:"smooth", inline:"center", block:"nearest" });
+            // Idle timer
+            Auth.startIdleTimer(user);
+          });
       }
-    }catch(_){}
 
-    // Lazy init: panggil init tab saat pertama dibuka
-    if(!initedTabs[tabId]){
-      initedTabs[tabId] = true;
-      initTabModule(tabId);
-    }else{
-      // Opsional: refresh tab saat dibuka kembali (jika modul menyediakan .refresh)
-      refreshTabModule(tabId);
-    }
-  }
-
-  /* ---------------------------------------------------------
-     Panggil init modul per tab. Nama modul disesuaikan dengan
-     file JS yang ada di repo.
-     --------------------------------------------------------- */
-  function initTabModule(tabId){
-    const user = window.__currentUser || null;
-    switch(tabId){
-      case "dashboard":
-        safeCall("initDashboard", "Dashboard", [user]);
-        break;
-      case "input":
-        safeCall("initInput", "Input", [user]);
-        break;
-      case "riwayat":
-        safeCall("initRiwayat", "Riwayat", [user]);
-        break;
-      case "gaji":
-        safeCall("initGaji", "Gaji", [user]);
-        break;
-      case "mutasi":
-        safeCall("initMutasi", "Mutasi", [user]);
-        break;
-      case "pengeluaran":
-        safeCall("initPengeluaran", "Pengeluaran", [user]);
-        break;
-      case "manajemen":
-        safeCall("initManajemen", "Manajemen", [user]);
-        break;
-      case "log":
-        safeCall("initLog", "Log", [user]);
-        break;
-    }
-  }
-
-  function refreshTabModule(tabId){
-    const user = window.__currentUser || null;
-    switch(tabId){
-      case "dashboard":     safeCall("refreshDashboard",    "Dashboard",   [user]); break;
-      case "input":         safeCall("refreshInput",        "Input",       [user]); break;
-      case "riwayat":       safeCall("refreshRiwayat",      "Riwayat",     [user]); break;
-      case "gaji":          safeCall("refreshGaji",         "Gaji",        [user]); break;
-      case "mutasi":        safeCall("refreshMutasi",       "Mutasi",      [user]); break;
-      case "pengeluaran":   safeCall("refreshPengeluaran",  "Pengeluaran", [user]); break;
-      case "manajemen":     safeCall("refreshManajemen",    "Manajemen",   [user]); break;
-      case "log":           safeCall("refreshLog",          "Log",         [user]); break;
-    }
-  }
-
-  /* ---------------------------------------------------------
-     Handler tombol logout: panggil Auth.logoutManual() jika
-     tersedia, fallback ke hapus localStorage + redirect.
-     --------------------------------------------------------- */
-  function handleLogout(){
-    try{
-      if(window.Auth && typeof window.Auth.logoutManual === "function"){
-        window.Auth.logoutManual();
-        return;
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
       }
-      if(window.Auth && typeof window.Auth.logout === "function"){
-        window.Auth.logout();
-        return;
-      }
-    }catch(err){
-      console.warn("Logout error:", err);
-    }
-    // Fallback
-    try{
-      localStorage.removeItem("user");
-      localStorage.removeItem("iklanSelesai");
-    }catch(_){}
-    location.replace("index.html");
-  }
-
-  /* ---------------------------------------------------------
-     Ambil user yang login via Auth.requireLogin().
-     Jika tidak ada / gagal → arahkan kembali ke index.html.
-     --------------------------------------------------------- */
-  function getLoggedInUser(){
-    try{
-      if(window.Auth && typeof window.Auth.requireLogin === "function"){
-        const u = window.Auth.requireLogin();
-        if(u && (u.user_id || u.id)) return u;
-      }
-    }catch(err){
-      console.warn("Auth.requireLogin error:", err);
-    }
-    // Fallback: baca langsung dari localStorage
-    try{
-      const raw = localStorage.getItem("user");
-      if(raw){
-        const u = JSON.parse(raw);
-        if(u && (u.user_id || u.id)) return u;
-      }
-    }catch(_){}
-    return null;
-  }
-
-  /* ---------------------------------------------------------
-     INIT utama aplikasi.
-     --------------------------------------------------------- */
-  function initApp(){
-    // 1) Ambil user login. Jika tidak ada → redirect
-    const user = getLoggedInUser();
-    if(!user){
-      location.replace("index.html");
-      return;
-    }
-    window.__currentUser = user;
-
-    // 2) Render header & tab navigasi (dinamis)
-    renderHeader(user);
-    renderTabs(user);
-
-    // 3) Pasang tombol logout
-    const btnLogout = document.getElementById("btn-logout");
-    if(btnLogout){
-      btnLogout.addEventListener("click", handleLogout);
-    }
-
-    // 4) Init WA floating (jika modul WA tersedia)
-    safeCall("initWA", "WA", [user]);
-
-    // 5) Buka tab default = Dashboard
-    switchTab("dashboard");
-  }
-
-  /* ---------------------------------------------------------
-     Jalankan saat DOM siap.
-     --------------------------------------------------------- */
-  if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", initApp);
-  }else{
-    initApp();
-  }
-})();
-</script>
-
+    })();
+  </script>
 </body>
 </html>

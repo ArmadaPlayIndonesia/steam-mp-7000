@@ -1,5 +1,5 @@
 /* ============================================================
- * js/log.js — Tab Log Aktivitas (khusus OWNER & ADMIN)
+ * js/log.js — Tab Log Aktivitas (khusus OWNER & ADMIN) — perbaikan
  * Steam MP 7000
  * ============================================================ */
 
@@ -21,49 +21,37 @@
     try { return JSON.parse(localStorage.getItem("user") || "null"); }
     catch { return null; }
   }
-
   function esc(s) {
     if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
-    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[c]));
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-
   function tglISO(d) {
     if (window.Core && typeof Core.tanggalLokalISO === "function") return Core.tanggalLokalISO(d || new Date());
     const x = d || new Date();
-    const y = x.getFullYear();
-    const m = String(x.getMonth() + 1).padStart(2, "0");
-    const dd = String(x.getDate()).padStart(2, "0");
-    return `${y}-${m}-${dd}`;
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
   }
-
   function tglKemarin() {
     if (window.Core && typeof Core.tanggalKemarin === "function") return Core.tanggalKemarin();
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return tglISO(d);
+    const d = new Date(); d.setDate(d.getDate() - 1); return tglISO(d);
   }
-
   function normTgl(v) {
     if (window.Core && typeof Core.normalisasiTanggal === "function") return Core.normalisasiTanggal(v);
     if (!v) return "";
     if (v instanceof Date) return tglISO(v);
     const s = String(v);
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) return tglISO(d);
     return "";
   }
-
   function fmtTanggalIndo(iso) {
     if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
-    return iso;
+    return iso || "-";
   }
-
   function toast(msg, tipe) {
     if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
     else alert(msg);
   }
-
   function getNamaUser(userId) {
     if (window.Core && typeof Core.getNamaUser === "function") {
       const n = Core.getNamaUser(userId);
@@ -71,19 +59,23 @@
     }
     return userId || "-";
   }
-
+  function unwrapArray(res) {
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
+  }
   function waktuLokal(ts) {
     if (!ts) return "-";
     let d;
     if (typeof ts === "string") d = new Date(ts);
     else if (ts instanceof Date) d = ts;
-    else d = new Date(Number(ts));
+    else if (typeof ts === "number") d = new Date(ts);
+    else d = new Date(String(ts));
     if (isNaN(d.getTime())) return String(ts);
     const tgl = fmtTanggalIndo(tglISO(d));
     const jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     return `${tgl} ${jam}`;
   }
-
   function warnaClass(statusWarna, isAnomali) {
     const s = String(statusWarna || "").toUpperCase();
     if (isAnomali) return "badge badge-red";
@@ -92,7 +84,6 @@
     if (s === "HIJAU") return "badge badge-green";
     return "badge badge-gold";
   }
-
   function labelAksi(aksi) {
     const map = {
       INPUT_HARIAN: "Input Harian",
@@ -121,21 +112,19 @@
   }
 
   // ---------- Render ----------
-  function container() {
-    return document.getElementById("tab-log");
-  }
+  function container() { return document.getElementById("tab-log"); }
 
   function renderKerangka() {
     const c = container();
     if (!c) return;
     c.innerHTML = `
       <div class="page">
-        <div class="card">
+        <div class="card card-elevated">
           <div class="card-title">Log Aktivitas</div>
           <div class="form-row">
             <div class="field">
               <label for="log-filter-tanggal">Filter Tanggal</label>
-              <input type="date" id="log-filter-tanggal" class="input">
+              <input type="date" id="log-filter-tanggal" class="input" value="${esc(_state.tanggal)}">
             </div>
           </div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
@@ -151,20 +140,19 @@
       </div>`;
 
     const inputTgl = document.getElementById("log-filter-tanggal");
-    inputTgl.value = _state.tanggal;
     inputTgl.addEventListener("change", () => {
       _state.tanggal = inputTgl.value || tglISO();
-      loadLog();
+      muatLog();
     });
     document.getElementById("log-btn-hariini").addEventListener("click", () => {
       _state.tanggal = tglISO();
       inputTgl.value = _state.tanggal;
-      loadLog();
+      muatLog();
     });
     document.getElementById("log-btn-kemarin").addEventListener("click", () => {
       _state.tanggal = tglKemarin();
       inputTgl.value = _state.tanggal;
-      loadLog();
+      muatLog();
     });
     document.getElementById("log-btn-more").addEventListener("click", () => {
       _state.tampil += _state.perHalaman;
@@ -209,51 +197,30 @@
     moreWrap.style.display = total > tampil ? "block" : "none";
   }
 
-  // ---------- Load ----------
-  async function loadLog() {
+  // ---------- Muat log: ambil semua, filter di frontend ----------
+  async function muatLog() {
     const list = document.getElementById("log-list");
     if (list) list.innerHTML = `<div class="loading-inline">Memuat log...</div>`;
 
     try {
-      const filter = {};
-      if (_state.tanggal) filter.tanggal = _state.tanggal;
+      // JANGAN kirim filter tanggal ke backend (kolom di sheet = timestamp,
+      // bukan tanggal). Ambil semua lalu filter di frontend.
+      let data = unwrapArray(await Core.apiRead("log_aktivitas"));
 
-      // Coba kirim filter tanggal langsung; jika code.gs belum mendukung filter
-      // untuk timestamp, kita fallback filter di frontend.
-      let res = await Core.apiRead("log_aktivitas", filter);
-      let data = Array.isArray(res) ? res : (res && res.data) || [];
-
-      // Normalisasi: konversi timestamp & filter tanggal lokal (jaga-jaga)
       data = data.map((r) => {
         const ts = r.timestamp;
         let iso = "";
         if (ts instanceof Date) iso = tglISO(ts);
         else if (typeof ts === "string") iso = normTgl(ts);
         else if (typeof ts === "number") iso = tglISO(new Date(ts));
+        else iso = normTgl(ts);
         return { ...r, _tanggal: iso };
       });
 
       if (_state.tanggal) {
-        const hanyaTanggal = data.filter((r) => r._tanggal === _state.tanggal);
-        // kalau filter backend tidak menghasilkan apa-apa tapi data mentah ada,
-        // fallback ambil semua lalu filter frontend
-        if (hanyaTanggal.length === 0 && data.length > 0) {
-          const all = await Core.apiRead("log_aktivitas");
-          const allArr = Array.isArray(all) ? all : (all && all.data) || [];
-          data = allArr.map((r) => {
-            const ts = r.timestamp;
-            let iso = "";
-            if (ts instanceof Date) iso = tglISO(ts);
-            else if (typeof ts === "string") iso = normTgl(ts);
-            else if (typeof ts === "number") iso = tglISO(new Date(ts));
-            return { ...r, _tanggal: iso };
-          }).filter((r) => r._tanggal === _state.tanggal);
-        } else {
-          data = hanyaTanggal;
-        }
+        data = data.filter((r) => r._tanggal === _state.tanggal);
       }
 
-      // Urutkan terbaru di atas
       data.sort((a, b) => {
         const ta = new Date(a.timestamp).getTime();
         const tb = new Date(b.timestamp).getTime();
@@ -265,6 +232,7 @@
       _state.tampil = _state.perHalaman;
       renderList();
     } catch (err) {
+      console.error("Gagal muat log:", err);
       if (list) list.innerHTML = `<div class="empty-state">Gagal memuat log: ${esc(err.message || err)}</div>`;
     }
   }
@@ -281,11 +249,11 @@
     }
     if (!_state.tanggal) _state.tanggal = tglISO();
     renderKerangka();
-    loadLog();
+    muatLog();
   }
 
   Log.initLog = initLog;
-  Log.loadLog = loadLog;
+  Log.muatLog = muatLog;
   Log.renderList = renderList;
 
   window.Log = Log;

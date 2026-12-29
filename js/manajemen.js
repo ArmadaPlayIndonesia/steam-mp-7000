@@ -1,1353 +1,546 @@
 /* ============================================================
-   js/manajemen.js — Tab Manajemen (khusus OWNER & ADMIN)
-   Aplikasi Steam MP 7000
-   ------------------------------------------------------------
-   Tanggung jawab:
-   - Kelola Cabang (CRUD)
-   - Kelola User (CRUD, reset password, naik/turun jabatan, ubah ID)
-   - Kelola Freelance (delegasi ke Freelance.initMasterFreelance)
-   ------------------------------------------------------------
-   ATURAN:
-   - Hanya OWNER & ADMIN yang boleh mengakses.
-   - Tidak menduplikasi logika freelance.
-   - Semua perubahan memanggil Core.clearCache().
-   - Semua aksi tercatat di log dengan warna sesuai aturan.
-   ============================================================ */
+ * js/manajemen.js — Tab Manajemen (khusus OWNER & ADMIN)
+ * Steam MP 7000
+ * ============================================================ */
 
-(function (global) {
-  'use strict';
+(function () {
+  "use strict";
 
-  /* ------------------------------------------------------------
-     STATE LOKAL
-     ------------------------------------------------------------ */
-  var _container = null;      // container #tab-manajemen
-  var _user = null;           // user session aktif
-  var _cabangList = [];       // cache cabang (dari Core)
-  var _usersList = [];        // cache users (dari Core)
-  var _modalTerbuka = false;  // flag modal form
+  const Manajemen = {};
+  let _user = null;
 
-  /* ------------------------------------------------------------
-     HELPER: pastikan Core & Auth tersedia
-     ------------------------------------------------------------ */
-  function _core() {
-    return global.Core || {};
+  // ---------- Helper ----------
+  function getUser() {
+    if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
+    if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
+    try { return JSON.parse(localStorage.getItem("user") || "null"); }
+    catch { return null; }
   }
 
-  function _auth() {
-    return global.Auth || {};
+  function esc(s) {
+    if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
   }
 
-  /* ------------------------------------------------------------
-     HELPER: cek hak akses (OWNER / ADMIN)
-     ------------------------------------------------------------ */
-  function _bolehManajemen(user) {
-    if (!user) return false;
-    var role = String(user.role || '').toUpperCase();
-    return role === 'OWNER' || role === 'ADMIN';
+  function toast(msg, tipe) {
+    if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
+    else alert(msg);
   }
 
-  function _isOwner(user) {
-    return user && String(user.role || '').toUpperCase() === 'OWNER';
+  async function confirm(pesan, judul) {
+    if (window.Core && typeof Core.showConfirm === "function") return await Core.showConfirm(pesan, judul || "Konfirmasi");
+    return window.confirm(pesan);
   }
 
-  function _isAdmin(user) {
-    return user && String(user.role || '').toUpperCase() === 'ADMIN';
+  function setModal(flag) {
+    if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
 
-  /* ------------------------------------------------------------
-     HELPER: escape HTML sederhana
-     ------------------------------------------------------------ */
-  function _esc(v) {
-    if (v === null || v === undefined) return '';
-    return String(v)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function clearCache() {
+    if (window.Core && typeof Core.clearCache === "function") Core.clearCache();
   }
 
-  /* ------------------------------------------------------------
-     HELPER: format rupiah via Core
-     ------------------------------------------------------------ */
-  function _rupiah(v) {
-    var C = _core();
-    if (typeof C.formatRupiah === 'function') return C.formatRupiah(v);
-    var n = Number(v || 0);
-    return 'Rp ' + n.toLocaleString('id-ID');
+  function isOwner(u) { return (u?.role || "").toUpperCase() === "OWNER"; }
+  function isAdmin(u) { return (u?.role || "").toUpperCase() === "ADMIN"; }
+  function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
+
+  function uidBaru(prefix) {
+    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
   }
 
-  /* ------------------------------------------------------------
-     HELPER: toast & confirm via Core
-     ------------------------------------------------------------ */
-  function _toast(msg, tipe) {
-    var C = _core();
-    if (typeof C.showToast === 'function') {
-      C.showToast(msg, tipe || 'info');
-    } else {
-      // fallback minimal
-      if (tipe === 'error') console.error(msg);
-      else console.log(msg);
+  // ---------- Log aktivitas ----------
+  async function catatLog(aksi, detail, statusWarna) {
+    try {
+      const u = getUser();
+      await Core.apiInsert("log_aktivitas", {
+        id: uidBaru("log"),
+        timestamp: new Date().toISOString(),
+        user_id: u?.id || "",
+        aksi,
+        detail,
+        status_warna: statusWarna || "HIJAU",
+        is_anomali: false
+      });
+    } catch (e) {
+      console.warn("Gagal catat log:", e);
     }
   }
 
-  function _confirm(msg, cb) {
-    var C = _core();
-    if (typeof C.showConfirm === 'function') {
-      C.showConfirm(msg, cb);
-    } else {
-      // fallback: native confirm
-      if (global.confirm(msg)) cb();
-    }
+  // ---------- Data ----------
+  async function loadCabang(force) {
+    if (window.Core && typeof Core.getCabang === "function") return await Core.getCabang(force === true);
+    const res = await Core.apiRead("cabang");
+    return Array.isArray(res) ? res : (res && res.data) || [];
   }
 
-  /* ------------------------------------------------------------
-     HELPER: catat log via Core (fallback aman)
-     Format: Core.catatLog(pesan, warna) atau Core.logAktivitas
-     ------------------------------------------------------------ */
-  function _catatLog(pesan, warna) {
-    var C = _core();
-    var fn = C.catatLog || C.logAktivitas || C.tulisLog;
-    if (typeof fn === 'function') {
-      try {
-        fn.call(C, pesan, warna);
-      } catch (e) {
-        // jangan sampai log gagal menghentikan aksi utama
-        console.warn('[Manajemen] gagal catat log:', e);
-      }
-    }
+  async function loadUsers(force) {
+    if (window.Core && typeof Core.getUsers === "function") return await Core.getUsers(force === true);
+    const res = await Core.apiRead("users");
+    return Array.isArray(res) ? res : (res && res.data) || [];
   }
 
-  /* ------------------------------------------------------------
-     HELPER: buka/tutup modal (set flag Auth)
-     ------------------------------------------------------------ */
-  function _setModalTerbuka(v) {
-    _modalTerbuka = !!v;
-    var A = _auth();
-    if (typeof A.setModalTerbuka === 'function') {
-      A.setModalTerbuka(_modalTerbuka);
-    }
+  function namaCabangById(cabangList, id) {
+    if (id === undefined || id === null || id === "") return "-";
+    const c = (cabangList || []).find((x) => String(x.id) === String(id));
+    return c ? c.nama : "-";
   }
 
-  /* ------------------------------------------------------------
-     HELPER: modal generik (overlay + card)
-     ------------------------------------------------------------ */
-  function _buatModal(judul, isiHtml, onSimpan, opsi) {
-    opsi = opsi || {};
-    // hapus modal lama jika ada
-    var lama = document.getElementById('manajemen-modal');
-    if (lama) lama.parentNode.removeChild(lama);
+  // ---------- Render utama ----------
+  function renderKerangka() {
+    const c = document.getElementById("tab-manajemen");
+    if (!c) return;
+    c.innerHTML = `
+      <div class="page">
+        <div class="card" id="mg-cabang-card">
+          <div class="card-title">Manajemen Cabang</div>
+          <div id="mg-cabang-list"><div class="loading-inline">Memuat cabang...</div></div>
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="mg-btn-tambah-cabang">+ Tambah Cabang</button>
+          </div>
+        </div>
 
-    var overlay = document.createElement('div');
-    overlay.id = 'manajemen-modal';
-    overlay.className = 'modal-overlay';
-    overlay.style.cssText =
-      'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;' +
-      'display:flex;align-items:center;justify-content:center;padding:16px;';
+        <div class="card" id="mg-user-card" style="margin-top:12px;">
+          <div class="card-title">Manajemen User</div>
+          <div id="mg-user-list"><div class="loading-inline">Memuat user...</div></div>
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="mg-btn-tambah-user">+ Tambah User</button>
+          </div>
+        </div>
 
-    var card = document.createElement('div');
-    card.className = 'modal-card';
-    card.style.cssText =
-      'background:#fff;border-radius:12px;max-width:520px;width:100%;' +
-      'max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35);';
+        <div class="card" id="mg-freelance-card" style="margin-top:12px;">
+          <div class="card-title">Kelola Freelance</div>
+          <div id="mg-freelance-list"><div class="loading-inline">Memuat freelance...</div></div>
+        </div>
+      </div>`;
 
-    card.innerHTML =
-      '<div class="modal-header" style="display:flex;justify-content:space-between;' +
-      'align-items:center;padding:14px 18px;border-bottom:1px solid #eee;">' +
-      '<h3 style="margin:0;font-size:16px;">' + _esc(judul) + '</h3>' +
-      '<button type="button" class="btn-tutup-modal" aria-label="Tutup" ' +
-      'style="background:none;border:none;font-size:22px;cursor:pointer;line-height:1;">&times;</button>' +
-      '</div>' +
-      '<div class="modal-body" style="padding:16px 18px;">' + isiHtml + '</div>' +
-      '<div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;' +
-      'padding:12px 18px;border-top:1px solid #eee;">' +
-      '<button type="button" class="btn-batal-modal" style="padding:8px 14px;' +
-      'border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer;">Batal</button>' +
-      '<button type="button" class="btn-simpan-modal" style="padding:8px 14px;' +
-      'border:none;background:#1a73e8;color:#fff;border-radius:6px;cursor:pointer;">' +
-      _esc(opsi.labelSimpan || 'Simpan') + '</button>' +
-      '</div>';
-
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-
-    // tutup via tombol X / batal / klik overlay
-    function tutup() {
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      _setModalTerbuka(false);
-      if (typeof opsi.onTutup === 'function') opsi.onTutup();
-    }
-
-    card.querySelector('.btn-tutup-modal').addEventListener('click', tutup);
-    card.querySelector('.btn-batal-modal').addEventListener('click', tutup);
-    overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) tutup();
-    });
-
-    card.querySelector('.btn-simpan-modal').addEventListener('click', function () {
-      if (typeof onSimpan === 'function') {
-        var hasil = onSimpan(card);
-        // onSimpan boleh mengembalikan false untuk menahan modal
-        if (hasil === false) return;
-      }
-      tutup();
-    });
-
-    _setModalTerbuka(true);
-    return { overlay: overlay, card: card, tutup: tutup };
+    document.getElementById("mg-btn-tambah-cabang").addEventListener("click", () => bukaFormCabang(null));
+    document.getElementById("mg-btn-tambah-user").addEventListener("click", () => bukaFormUser(null));
   }
 
-  /* ------------------------------------------------------------
-     HELPER: tombol "Lihat Sandi" (icon mata)
-     ------------------------------------------------------------ */
-  function _pasangToggleSandi(inputEl) {
-    if (!inputEl) return;
-    var wrap = document.createElement('div');
-    wrap.style.cssText = 'position:relative;';
-    inputEl.parentNode.insertBefore(wrap, inputEl);
-    wrap.appendChild(inputEl);
-    inputEl.style.paddingRight = '40px';
-
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.title = 'Lihat / sembunyikan sandi';
-    btn.setAttribute('aria-label', 'Lihat sandi');
-    btn.textContent = '👁';
-    btn.style.cssText =
-      'position:absolute;right:6px;top:50%;transform:translateY(-50%);' +
-      'background:none;border:none;cursor:pointer;font-size:16px;' +
-      'padding:4px 6px;line-height:1;color:#555;';
-    wrap.appendChild(btn);
-
-    btn.addEventListener('click', function () {
-      if (inputEl.type === 'password') {
-        inputEl.type = 'text';
-        btn.textContent = '🙈';
-        btn.title = 'Sembunyikan sandi';
-      } else {
-        inputEl.type = 'password';
-        btn.textContent = '👁';
-        btn.title = 'Lihat sandi';
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------
-     HELPER: validasi user_id
-     Hanya huruf, angka, underscore; min 3 karakter.
-     ------------------------------------------------------------ */
-  function _validasiUserId(id) {
-    var s = String(id || '');
-    if (s.length < 3) return false;
-    return /^[A-Za-z0-9_]+$/.test(s);
-  }
-
-  /* ------------------------------------------------------------
-     HELPER: cek ID unik di _usersList (kecuali userId tertentu)
-     ------------------------------------------------------------ */
-  function _idUnik(id, kecualiUserId) {
-    var target = String(id || '').toLowerCase();
-    for (var i = 0; i < _usersList.length; i++) {
-      var u = _usersList[i];
-      var uid = String(u.user_id || '').toLowerCase();
-      var nama = String(u.nama || '').toLowerCase();
-      // cek terhadap user_id, dan juga nama? Aturan: ID unik (tidak boleh
-      // sama dengan user lain). Kita cek user_id dan nama agar aman.
-      if (kecualiUserId && String(u.user_id || '').toLowerCase() === String(kecualiUserId).toLowerCase()) {
-        continue;
-      }
-      if (uid === target) return false;
-      // juga cegah ID sama dengan nama user lain (hindari konflik login)
-      if (nama === target) return false;
-    }
-    return true;
-  }
-
-  /* ------------------------------------------------------------
-     HELPER: parsing baris sheet ke objek
-     Core.getUsers() / Core.getCabang() diharapkan mengembalikan array
-     objek. Namun kita siapkan normalisasi agar aman.
-     ------------------------------------------------------------ */
-  function _normalisasiCabang(arr) {
-    if (!Array.isArray(arr)) return [];
-    return arr.map(function (c) {
-      return {
-        id: c.id || c.id_cabang || c.cabang_id || c.row || c.rowIndex || '',
-        nama: c.nama || c.nama_cabang || c.cabang || '',
-        target_harian: Number(c.target_harian || c.target || 0),
-        bonus_kepala_toko: Number(c.bonus_kepala_toko || c.bonus_kt || 10000),
-        bonus_karyawan: Number(c.bonus_karyawan || c.bonus_kary || 5000)
-      };
-    });
-  }
-
-  function _normalisasiUser(arr) {
-    if (!Array.isArray(arr)) return [];
-    return arr.map(function (u) {
-      return {
-        id: u.id || u.user_id || u.username || u.row || '',
-        user_id: u.user_id || u.username || u.id || '',
-        nama: u.nama || u.nama_lengkap || '',
-        password: u.password || u.sandi || '',
-        role: String(u.role || '').toUpperCase(),
-        cabang: u.cabang || u.nama_cabang || u.cabang_id || '',
-        jabatan: u.jabatan || '',
-        aktif: (u.aktif === false || String(u.aktif).toLowerCase() === 'false' || u.aktif === 0 || String(u.aktif) === '0') ? false : true
-      };
-    });
-  }
-
-  /* ------------------------------------------------------------
-     LOAD DATA: cabang & users (pakai cache Core)
-     ------------------------------------------------------------ */
-  function _loadData() {
-    var C = _core();
-
-    var pCabang = (typeof C.getCabang === 'function')
-      ? Promise.resolve(C.getCabang())
-      : Promise.resolve([]);
-
-    var pUsers = (typeof C.getUsers === 'function')
-      ? Promise.resolve(C.getUsers())
-      : Promise.resolve([]);
-
-    return Promise.all([pCabang, pUsers]).then(function (hasil) {
-      _cabangList = _normalisasiCabang(hasil[0]);
-      _usersList = _normalisasiUser(hasil[1]);
-      return { cabang: _cabangList, users: _usersList };
-    });
-  }
-
-  /* ------------------------------------------------------------
-     REFRESH: panggil Core.clearCache() lalu load ulang
-     ------------------------------------------------------------ */
-  function _refreshData() {
-    var C = _core();
-    if (typeof C.clearCache === 'function') {
-      try { C.clearCache(); } catch (e) { console.warn(e); }
-    }
-    return _loadData();
-  }
-
-  /* ============================================================
-     A. FUNGSI UTAMA
-     ============================================================ */
-
-  /* ------------------------------------------------------------
-     initManajemen(user)
-     Siapkan container #tab-manajemen, load data, render UI.
-     ------------------------------------------------------------ */
-  function initManajemen(user) {
-    _user = user || (typeof _core().getUserSession === 'function' ? _core().getUserSession() : null);
-
-    if (!_bolehManajemen(_user)) {
-      // sembunyikan tab jika ada
-      var tab = document.getElementById('tab-manajemen');
-      if (tab) tab.innerHTML = '<div class="pesan-akses-ditolak" style="padding:16px;">' +
-        'Akses ditolak. Tab Manajemen hanya untuk OWNER & ADMIN.</div>';
+  // ---------- CABANG ----------
+  function renderCabangList(cabang) {
+    const wrap = document.getElementById("mg-cabang-list");
+    if (!wrap) return;
+    if (!cabang || cabang.length === 0) {
+      wrap.innerHTML = `<div class="empty-state">Belum ada cabang</div>`;
       return;
     }
+    wrap.innerHTML = cabang.map((c) => `
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div>
+            <b>${esc(c.nama)}</b>
+            <div style="font-size:13px;color:#616161;">
+              Target: ${esc(c.target_harian)} motor/hari • Bonus KT: ${Core.formatRupiah(c.bonus_kepala_toko)} • Karyawan: ${Core.formatRupiah(c.bonus_karyawan)}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" data-cabang-edit="${esc(c.id)}">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" data-cabang-hapus="${esc(c.id)}">Hapus</button>
+          </div>
+        </div>
+      </div>`).join("");
 
-    _container = document.getElementById('tab-manajemen');
-    if (!_container) {
-      console.warn('[Manajemen] container #tab-manajemen tidak ditemukan');
+    wrap.querySelectorAll("[data-cabang-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-cabang-edit");
+        const row = cabang.find((x) => String(x.id) === String(id));
+        if (row) bukaFormCabang(row);
+      });
+    });
+    wrap.querySelectorAll("[data-cabang-hapus]").forEach((btn) => {
+      btn.addEventListener("click", () => hapusCabang(btn.getAttribute("data-cabang-hapus"), cabang));
+    });
+  }
+
+  function modalCabangHTML(row) {
+    const isEdit = !!row;
+    return `
+      <div class="modal-overlay" id="mg-cabang-overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>${isEdit ? "Edit Cabang" : "Tambah Cabang"}</h3>
+          </div>
+          <div class="modal-body">
+            <div class="field">
+              <label for="mg-cabang-nama">Nama Cabang</label>
+              <input type="text" id="mg-cabang-nama" class="input" value="${esc(row?.nama || "")}" placeholder="Contoh: GROBOGAN">
+            </div>
+            <div class="field">
+              <label for="mg-cabang-target">Target Harian (motor)</label>
+              <input type="number" id="mg-cabang-target" class="input" min="0" value="${esc(row?.target_harian ?? 0)}">
+            </div>
+            <div class="field">
+              <label for="mg-cabang-bkt">Bonus Tembus Target — Kepala Toko (Rp)</label>
+              <input type="text" id="mg-cabang-bkt" class="input" inputmode="numeric" value="${esc(row?.bonus_kepala_toko ?? 10000)}">
+            </div>
+            <div class="field">
+              <label for="mg-cabang-bk">Bonus Tembus Target — Karyawan (Rp)</label>
+              <input type="text" id="mg-cabang-bk" class="input" inputmode="numeric" value="${esc(row?.bonus_karyawan ?? 5000)}">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="mg-cabang-batal">Batal</button>
+            <button type="button" class="btn btn-primary" id="mg-cabang-simpan">Simpan</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function bukaFormCabang(row) {
+    const lama = document.getElementById("mg-cabang-overlay");
+    if (lama) lama.remove();
+    const wrap = document.createElement("div");
+    wrap.innerHTML = modalCabangHTML(row);
+    document.body.appendChild(wrap.firstElementChild);
+    const overlay = document.getElementById("mg-cabang-overlay");
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) tutupModalCabang(); });
+    document.getElementById("mg-cabang-batal").addEventListener("click", tutupModalCabang);
+    document.getElementById("mg-cabang-simpan").addEventListener("click", () => simpanCabang(row));
+    setModal(true);
+  }
+
+  function tutupModalCabang() {
+    const o = document.getElementById("mg-cabang-overlay");
+    if (o) o.remove();
+    setModal(false);
+  }
+
+  async function simpanCabang(row) {
+    const nama = document.getElementById("mg-cabang-nama").value.trim();
+    const target = parseInt(document.getElementById("mg-cabang-target").value || "0", 10);
+    const bkt = Core.parseAngkaRibuan(document.getElementById("mg-cabang-bkt").value);
+    const bk = Core.parseAngkaRibuan(document.getElementById("mg-cabang-bk").value);
+
+    if (!nama) { toast("Nama cabang wajib diisi.", "error"); return; }
+    if (isNaN(target) || target < 0) { toast("Target harian tidak valid.", "error"); return; }
+
+    try {
+      if (row) {
+        await Core.apiUpdate("cabang", row.id, {
+          nama, target_harian: target,
+          bonus_kepala_toko: bkt, bonus_karyawan: bk,
+          updated_at: new Date().toISOString()
+        });
+        await catatLog("EDIT_CABANG", `Edit cabang ${nama}`, "KUNING");
+      } else {
+        await Core.apiInsert("cabang", {
+          id: uidBaru("cab"),
+          nama, target_harian: target,
+          bonus_kepala_toko: bkt, bonus_karyawan: bk
+        });
+        await catatLog("TAMBAH_CABANG", `Tambah cabang ${nama}`, "HIJAU");
+      }
+      clearCache();
+      tutupModalCabang();
+      toast("Cabang tersimpan.", "sukses");
+      await refreshCabang();
+    } catch (err) {
+      toast("Gagal simpan cabang: " + (err.message || err), "error");
+    }
+  }
+
+  async function hapusCabang(id, cabang) {
+    const row = (cabang || []).find((x) => String(x.id) === String(id));
+    if (!row) return;
+    const ok = await confirm(`Yakin hapus cabang ${row.nama}? Pastikan tidak ada user & laporan terkait.`, "Hapus Cabang");
+    if (!ok) return;
+    try {
+      const users = await loadUsers(true);
+      const adaUser = users.some((u) => String(u.cabang_id) === String(id));
+      if (adaUser) {
+        toast("Tidak bisa hapus: masih ada user di cabang ini. Pindahkan dulu.", "error");
+        return;
+      }
+      await Core.apiDelete("cabang", id);
+      await catatLog("HAPUS_CABANG", `Hapus cabang ${row.nama}`, "MERAH");
+      clearCache();
+      toast("Cabang dihapus.", "sukses");
+      await refreshCabang();
+    } catch (err) {
+      toast("Gagal hapus cabang: " + (err.message || err), "error");
+    }
+  }
+
+  async function refreshCabang() {
+    const cabang = await loadCabang(true);
+    renderCabangList(cabang);
+  }
+
+  // ---------- USER ----------
+  function renderUserList(users, cabang) {
+    const wrap = document.getElementById("mg-user-list");
+    if (!wrap) return;
+    if (!users || users.length === 0) {
+      wrap.innerHTML = `<div class="empty-state">Belum ada user</div>`;
       return;
     }
+    const sorted = [...users].sort((a, b) => {
+      const ra = (a.role || "").toUpperCase(), rb = (b.role || "").toUpperCase();
+      const order = { OWNER: 0, ADMIN: 1, KEPALA_TOKO: 2, KARYAWAN: 3, FREELANCE: 4 };
+      return (order[ra] ?? 9) - (order[rb] ?? 9);
+    });
 
-    // loading lokal
-    _container.innerHTML =
-      '<div class="loading-manajemen" style="padding:24px;text-align:center;color:#666;">' +
-      'Memuat data manajemen...</div>';
+    wrap.innerHTML = sorted.map((u) => {
+      const cab = u.cabang_id ? namaCabangById(cabang, u.cabang_id) : "-";
+      const aktif = String(u.aktif).toLowerCase() !== "false";
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div>
+              <b>${esc(u.nama)}</b>
+              <div style="font-size:13px;color:#616161;">
+                ID: <code>${esc(u.user_id)}</code> • ${esc(u.role)}${u.jabatan ? " (" + esc(u.jabatan) + ")" : ""} • Cabang: ${esc(cab)} • ${aktif ? "Aktif" : "Nonaktif"}
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-user-edit="${esc(u.id)}">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" data-user-hapus="${esc(u.id)}">Hapus</button>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
 
-    _loadData().then(function (data) {
-      renderManajemen(data, _user);
-    }).catch(function (err) {
-      console.error('[Manajemen] gagal load data:', err);
-      _container.innerHTML =
-        '<div class="pesan-error" style="padding:16px;color:#c62828;">' +
-        'Gagal memuat data manajemen. ' + _esc(err && err.message ? err.message : '') +
-        '</div>';
+    wrap.querySelectorAll("[data-user-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-user-edit");
+        const row = users.find((x) => String(x.id) === String(id));
+        if (row) bukaFormUser(row, cabang);
+      });
+    });
+    wrap.querySelectorAll("[data-user-hapus]").forEach((btn) => {
+      btn.addEventListener("click", () => hapusUser(btn.getAttribute("data-user-hapus"), users));
     });
   }
 
-  /* ------------------------------------------------------------
-     renderManajemen(data, user)
-     Tampilkan 3 seksi: Kelola Cabang, Kelola User, Kelola Freelance.
-     ------------------------------------------------------------ */
-  function renderManajemen(data, user) {
-    if (!_container) return;
-    user = user || _user;
+  function modalUserHTML(row, cabang) {
+    const isEdit = !!row;
+    const me = getUser();
+    const ownerMe = isOwner(me);
+    const cabOptions = (cabang || []).map((c) =>
+      `<option value="${esc(c.id)}" ${String(row?.cabang_id) === String(c.id) ? "selected" : ""}>${esc(c.nama)}</option>`
+    ).join("");
 
-    var html = '';
-    html += '<div class="manajemen-wrap" style="padding:16px;">';
-
-    // Header
-    html += '<div class="manajemen-header" style="display:flex;justify-content:space-between;' +
-      'align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">' +
-      '<h2 style="margin:0;font-size:20px;">Manajemen</h2>' +
-      '<div class="manajemen-user-info" style="font-size:13px;color:#666;">' +
-      'Login sebagai: <b>' + _esc(user && user.nama ? user.nama : '-') + '</b> ' +
-      '(' + _esc(user && user.role ? user.role : '-') + ')' +
-      '</div></div>';
-
-    // Seksi 1: Kelola Cabang
-    html += '<section id="manajemen-cabang" class="manajemen-section" ' +
-      'style="background:#fff;border:1px solid #e0e0e0;border-radius:10px;' +
-      'padding:16px;margin-bottom:16px;">' +
-      '<div class="seksi-head" style="display:flex;justify-content:space-between;' +
-      'align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">' +
-      '<h3 style="margin:0;font-size:16px;">Kelola Cabang</h3>' +
-      '<button type="button" id="btn-tambah-cabang" class="btn-primary" ' +
-      'style="padding:8px 14px;border:none;background:#1a73e8;color:#fff;' +
-      'border-radius:6px;cursor:pointer;">+ Tambah Cabang</button>' +
-      '</div>' +
-      '<div id="manajemen-cabang-list"></div>' +
-      '</section>';
-
-    // Seksi 2: Kelola User
-    html += '<section id="manajemen-user" class="manajemen-section" ' +
-      'style="background:#fff;border:1px solid #e0e0e0;border-radius:10px;' +
-      'padding:16px;margin-bottom:16px;">' +
-      '<div class="seksi-head" style="display:flex;justify-content:space-between;' +
-      'align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">' +
-      '<h3 style="margin:0;font-size:16px;">Kelola User</h3>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-      '<select id="filter-cabang-user" style="padding:8px;border:1px solid #ccc;' +
-      'border-radius:6px;"><option value="">Semua Cabang</option></select>' +
-      '<button type="button" id="btn-tambah-user" class="btn-primary" ' +
-      'style="padding:8px 14px;border:none;background:#1a73e8;color:#fff;' +
-      'border-radius:6px;cursor:pointer;">+ Tambah User</button>' +
-      '</div></div>' +
-      '<div id="manajemen-user-list"></div>' +
-      '</section>';
-
-    // Seksi 3: Kelola Freelance
-    html += '<section id="manajemen-freelance" class="manajemen-section" ' +
-      'style="background:#fff;border:1px solid #e0e0e0;border-radius:10px;' +
-      'padding:16px;margin-bottom:16px;">' +
-      '<div class="seksi-head" style="margin-bottom:12px;">' +
-      '<h3 style="margin:0;font-size:16px;">Kelola Freelance</h3>' +
-      '</div>' +
-      '<div id="manajemen-freelance-container"></div>' +
-      '</section>';
-
-    html += '</div>';
-
-    _container.innerHTML = html;
-
-    // render isi masing-masing
-    _renderCabangList();
-    _renderUserList();
-    _renderFreelance();
-    _pasangEventUtama();
+    return `
+      <div class="modal-overlay" id="mg-user-overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>${isEdit ? "Edit User" : "Tambah User"}</h3>
+          </div>
+          <div class="modal-body">
+            <div class="field">
+              <label for="mg-user-nama">Nama</label>
+              <input type="text" id="mg-user-nama" class="input" value="${esc(row?.nama || "")}">
+            </div>
+            <div class="field">
+              <label for="mg-user-userid">ID / Username Login</label>
+              <input type="text" id="mg-user-userid" class="input" value="${esc(row?.user_id || "")}" placeholder="huruf/angka/underscore, min 3">
+            </div>
+            <div class="field">
+              <label for="mg-user-pass">Password ${isEdit ? "(biarkan kosong jika tidak diubah)" : ""}</label>
+              <div class="password-wrap" style="display:flex;gap:6px;align-items:center;">
+                <input type="password" id="mg-user-pass" class="input" value="">
+                <button type="button" class="btn-eye btn btn-secondary btn-sm" id="mg-user-eye" aria-label="Lihat Sandi">👁</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="mg-user-role">Role</label>
+              <select id="mg-user-role" class="input">
+                <option value="OWNER" ${row?.role === "OWNER" ? "selected" : ""}>OWNER</option>
+                <option value="ADMIN" ${row?.role === "ADMIN" ? "selected" : ""}>ADMIN</option>
+                <option value="KEPALA_TOKO" ${row?.role === "KEPALA_TOKO" ? "selected" : ""}>KEPALA TOKO</option>
+                <option value="KARYAWAN" ${row?.role === "KARYAWAN" ? "selected" : ""}>KARYAWAN</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mg-user-cabang">Cabang (untuk KT/Karyawan)</label>
+              <select id="mg-user-cabang" class="input">
+                <option value="">-- Tidak ada --</option>
+                ${cabOptions}
+              </select>
+            </div>
+            <div class="field">
+              <label for="mg-user-jabatan">Jabatan</label>
+              <select id="mg-user-jabatan" class="input">
+                <option value="" ${!row?.jabatan ? "selected" : ""}>-- Tidak ada --</option>
+                <option value="KEPALA_TOKO" ${row?.jabatan === "KEPALA_TOKO" ? "selected" : ""}>KEPALA TOKO</option>
+                <option value="KARYAWAN" ${row?.jabatan === "KARYAWAN" ? "selected" : ""}>KARYAWAN</option>
+              </select>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="mg-user-aktif" ${String(row?.aktif).toLowerCase() !== "false" ? "checked" : ""}> Aktif</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="mg-user-batal">Batal</button>
+            <button type="button" class="btn btn-primary" id="mg-user-simpan">Simpan</button>
+          </div>
+        </div>
+      </div>`;
   }
 
-  /* ------------------------------------------------------------
-     Pasang event tombol utama setelah render
-     ------------------------------------------------------------ */
-  function _pasangEventUtama() {
-    var btnCabang = document.getElementById('btn-tambah-cabang');
-    if (btnCabang) btnCabang.addEventListener('click', function () { tambahCabang(); });
+  function bukaFormUser(row, cabang) {
+    const lama = document.getElementById("mg-user-overlay");
+    if (lama) lama.remove();
+    const wrap = document.createElement("div");
+    wrap.innerHTML = modalUserHTML(row, cabang);
+    document.body.appendChild(wrap.firstElementChild);
+    const overlay = document.getElementById("mg-user-overlay");
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) tutupModalUser(); });
+    document.getElementById("mg-user-batal").addEventListener("click", tutupModalUser);
+    document.getElementById("mg-user-simpan").addEventListener("click", () => simpanUser(row));
 
-    var btnUser = document.getElementById('btn-tambah-user');
-    if (btnUser) btnUser.addEventListener('click', function () { tambahUser(); });
-
-    var filter = document.getElementById('filter-cabang-user');
-    if (filter) {
-      // isi opsi cabang
-      var opts = '<option value="">Semua Cabang</option>';
-      for (var i = 0; i < _cabangList.length; i++) {
-        opts += '<option value="' + _esc(_cabangList[i].nama) + '">' +
-          _esc(_cabangList[i].nama) + '</option>';
-      }
-      filter.innerHTML = opts;
-      filter.addEventListener('change', function () { _renderUserList(); });
-    }
-  }
-
-  /* ============================================================
-     C. KELOLA CABANG
-     ============================================================ */
-
-  /* ------------------------------------------------------------
-     _renderCabangList()
-     Render tabel daftar cabang.
-     ------------------------------------------------------------ */
-  function _renderCabangList() {
-    var el = document.getElementById('manajemen-cabang-list');
-    if (!el) return;
-
-    if (!_cabangList.length) {
-      el.innerHTML = '<div style="padding:12px;color:#777;">Belum ada cabang.</div>';
-      return;
-    }
-
-    var html = '<div style="overflow-x:auto;">' +
-      '<table class="tabel-manajemen" style="width:100%;border-collapse:collapse;font-size:13px;">' +
-      '<thead><tr>' +
-      '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Nama Cabang</th>' +
-      '<th style="text-align:right;padding:8px;border-bottom:1px solid #ddd;">Target Harian</th>' +
-      '<th style="text-align:right;padding:8px;border-bottom:1px solid #ddd;">Bonus Kepala Toko</th>' +
-      '<th style="text-align:right;padding:8px;border-bottom:1px solid #ddd;">Bonus Karyawan</th>' +
-      '<th style="text-align:center;padding:8px;border-bottom:1px solid #ddd;">Aksi</th>' +
-      '</tr></thead><tbody>';
-
-    for (var i = 0; i < _cabangList.length; i++) {
-      var c = _cabangList[i];
-      html += '<tr>' +
-        '<td style="padding:8px;border-bottom:1px solid #f0f0f0;">' + _esc(c.nama) + '</td>' +
-        '<td style="padding:8px;border-bottom:1px solid #f0f0f0;text-align:right;">' + _rupiah(c.target_harian) + '</td>' +
-        '<td style="padding:8px;border-bottom:1px solid #f0f0f0;text-align:right;">' + _rupiah(c.bonus_kepala_toko) + '</td>' +
-        '<td style="padding:8px;border-bottom:1px solid #f0f0f0;text-align:right;">' + _rupiah(c.bonus_karyawan) + '</td>' +
-        '<td style="padding:8px;border-bottom:1px solid #f0f0f0;text-align:center;white-space:nowrap;">' +
-        '<button type="button" class="btn-edit-cabang" data-id="' + _esc(c.id) + '" ' +
-        'style="padding:4px 10px;margin-right:4px;border:1px solid #1a73e8;background:#fff;' +
-        'color:#1a73e8;border-radius:4px;cursor:pointer;">Edit</button>' +
-        '<button type="button" class="btn-hapus-cabang" data-id="' + _esc(c.id) + '" ' +
-        'style="padding:4px 10px;border:1px solid #c62828;background:#fff;color:#c62828;' +
-        'border-radius:4px;cursor:pointer;">Hapus</button>' +
-        '</td></tr>';
-    }
-
-    html += '</tbody></table></div>';
-    el.innerHTML = html;
-
-    // pasang event
-    var btnsEdit = el.querySelectorAll('.btn-edit-cabang');
-    for (var a = 0; a < btnsEdit.length; a++) {
-      btnsEdit[a].addEventListener('click', function () {
-        var id = this.getAttribute('data-id');
-        var row = _cariCabang(id);
-        editCabang(id, row);
+    const eye = document.getElementById("mg-user-eye");
+    const pass = document.getElementById("mg-user-pass");
+    if (eye && pass) {
+      eye.addEventListener("click", () => {
+        pass.type = pass.type === "password" ? "text" : "password";
       });
     }
-    var btnsHapus = el.querySelectorAll('.btn-hapus-cabang');
-    for (var b = 0; b < btnsHapus.length; b++) {
-      btnsHapus[b].addEventListener('click', function () {
-        var id = this.getAttribute('data-id');
-        hapusCabang(id);
-      });
-    }
+    setModal(true);
   }
 
-  function _cariCabang(id) {
-    for (var i = 0; i < _cabangList.length; i++) {
-      if (String(_cabangList[i].id) === String(id)) return _cabangList[i];
-    }
-    return null;
+  function tutupModalUser() {
+    const o = document.getElementById("mg-user-overlay");
+    if (o) o.remove();
+    setModal(false);
   }
 
-  function _cariUser(userId) {
-    for (var i = 0; i < _usersList.length; i++) {
-      if (String(_usersList[i].user_id).toLowerCase() === String(userId).toLowerCase()) {
-        return _usersList[i];
-      }
+  async function simpanUser(row) {
+    const me = getUser();
+    const ownerMe = isOwner(me);
+
+    const nama = document.getElementById("mg-user-nama").value.trim();
+    const userId = document.getElementById("mg-user-userid").value.trim();
+    const pass = document.getElementById("mg-user-pass").value;
+    const role = document.getElementById("mg-user-role").value;
+    const cabangId = document.getElementById("mg-user-cabang").value;
+    const jabatan = document.getElementById("mg-user-jabatan").value;
+    const aktif = document.getElementById("mg-user-aktif").checked;
+
+    if (!nama) { toast("Nama wajib diisi.", "error"); return; }
+    if (!/^[a-zA-Z0-9_]{3,}$/.test(userId)) {
+      toast("ID minimal 3 karakter, hanya huruf/angka/underscore.", "error"); return;
     }
-    return null;
-  }
+    if (!row && !pass) { toast("Password wajib diisi untuk user baru.", "error"); return; }
 
-  /* ------------------------------------------------------------
-     Form cabang (dipakai untuk tambah & edit)
-     ------------------------------------------------------------ */
-  function _formCabangHtml(data) {
-    data = data || {};
-    return '' +
-      '<div class="form-group" style="margin-bottom:12px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Nama Cabang *</label>' +
-      '<input type="text" id="inp-cabang-nama" value="' + _esc(data.nama || '') + '" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;" ' +
-      'placeholder="Contoh: Cabang Bandung">' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:12px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Target Harian</label>' +
-      '<input type="number" id="inp-cabang-target" value="' + _esc(data.target_harian || 0) + '" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;" ' +
-      'min="0">' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:12px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Bonus Kepala Toko</label>' +
-      '<input type="number" id="inp-cabang-bonus-kt" value="' + _esc(data.bonus_kepala_toko != null ? data.bonus_kepala_toko : 10000) + '" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;" ' +
-      'min="0">' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:12px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Bonus Karyawan</label>' +
-      '<input type="number" id="inp-cabang-bonus-kary" value="' + _esc(data.bonus_karyawan != null ? data.bonus_karyawan : 5000) + '" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;" ' +
-      'min="0">' +
-      '</div>';
-  }
+    try {
+      const users = await loadUsers(true);
+      const dupe = users.find((u) => String(u.user_id).toLowerCase() === userId.toLowerCase() && String(u.id) !== String(row?.id));
+      if (dupe) { toast("ID sudah dipakai user lain.", "error"); return; }
 
-  /* ------------------------------------------------------------
-     tambahCabang()
-     Form tambah cabang baru.
-     ------------------------------------------------------------ */
-  function tambahCabang() {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-
-    _buatModal('Tambah Cabang', _formCabangHtml({}), function (card) {
-      var nama = card.querySelector('#inp-cabang-nama').value.trim();
-      var target = Number(card.querySelector('#inp-cabang-target').value || 0);
-      var bonusKT = Number(card.querySelector('#inp-cabang-bonus-kt').value || 10000);
-      var bonusKary = Number(card.querySelector('#inp-cabang-bonus-kary').value || 5000);
-
-      if (!nama) { _toast('Nama cabang wajib diisi.', 'error'); return false; }
-
-      // cek unik
-      for (var i = 0; i < _cabangList.length; i++) {
-        if (String(_cabangList[i].nama).toLowerCase() === nama.toLowerCase()) {
-          _toast('Nama cabang sudah ada.', 'error');
-          return false;
-        }
-      }
-
-      var C = _core();
-      var payload = {
-        nama: nama,
-        target_harian: target,
-        bonus_kepala_toko: bonusKT,
-        bonus_karyawan: bonusKary
-      };
-
-      if (typeof C.apiInsert === 'function') {
-        Promise.resolve(C.apiInsert('cabang', payload)).then(function () {
-          _catatLog('TAMBAH_CABANG: ' + nama + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'HIJAU');
-          _toast('Cabang berhasil ditambahkan.', 'success');
-          _refreshData().then(function () {
-            _renderCabangList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal menambah cabang: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiInsert tidak tersedia.', 'error');
-        return false;
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------
-     editCabang(id, row)
-     Form edit cabang.
-     ------------------------------------------------------------ */
-  function editCabang(id, row) {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-    row = row || _cariCabang(id);
-    if (!row) { _toast('Data cabang tidak ditemukan.', 'error'); return; }
-
-    _buatModal('Edit Cabang', _formCabangHtml(row), function (card) {
-      var nama = card.querySelector('#inp-cabang-nama').value.trim();
-      var target = Number(card.querySelector('#inp-cabang-target').value || 0);
-      var bonusKT = Number(card.querySelector('#inp-cabang-bonus-kt').value || 10000);
-      var bonusKary = Number(card.querySelector('#inp-cabang-bonus-kary').value || 5000);
-
-      if (!nama) { _toast('Nama cabang wajib diisi.', 'error'); return false; }
-
-      // cek unik kecuali diri sendiri
-      for (var i = 0; i < _cabangList.length; i++) {
-        if (String(_cabangList[i].id) === String(id)) continue;
-        if (String(_cabangList[i].nama).toLowerCase() === nama.toLowerCase()) {
-          _toast('Nama cabang sudah dipakai cabang lain.', 'error');
-          return false;
-        }
-      }
-
-      var C = _core();
-      var payload = {
-        id: id,
-        nama: nama,
-        target_harian: target,
-        bonus_kepala_toko: bonusKT,
-        bonus_karyawan: bonusKary
-      };
-
-      if (typeof C.apiUpdate === 'function') {
-        Promise.resolve(C.apiUpdate('cabang', payload)).then(function () {
-          _catatLog('EDIT_CABANG: ' + nama + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'KUNING');
-          _toast('Cabang berhasil diupdate.', 'success');
-          _refreshData().then(function () {
-            _renderCabangList();
-            _renderUserList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal update cabang: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiUpdate tidak tersedia.', 'error');
-        return false;
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------
-     hapusCabang(id)
-     Konfirmasi, cegah jika masih ada user terkait.
-     ------------------------------------------------------------ */
-  function hapusCabang(id) {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-    var row = _cariCabang(id);
-    if (!row) { _toast('Data cabang tidak ditemukan.', 'error'); return; }
-
-    // cek user terkait
-    var userTerkait = [];
-    for (var i = 0; i < _usersList.length; i++) {
-      var u = _usersList[i];
-      if (String(u.cabang || '').toLowerCase() === String(row.nama || '').toLowerCase()) {
-        userTerkait.push(u.nama || u.user_id);
-      }
-    }
-    if (userTerkait.length > 0) {
-      _toast('Tidak bisa hapus cabang. Masih ada ' + userTerkait.length +
-        ' user terkait (' + userTerkait.slice(0, 3).join(', ') + (userTerkait.length > 3 ? ', ...' : '') +
-        '). Pindahkan user ke cabang lain dulu.', 'error');
-      return;
-    }
-
-    _confirm('Hapus cabang "' + row.nama + '"?', function () {
-      var C = _core();
-      if (typeof C.apiDelete === 'function') {
-        Promise.resolve(C.apiDelete('cabang', id)).then(function () {
-          _catatLog('HAPUS_CABANG: ' + row.nama + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'MERAH');
-          _toast('Cabang berhasil dihapus.', 'success');
-          _refreshData().then(function () {
-            _renderCabangList();
-            _renderUserList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal hapus cabang: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiDelete tidak tersedia.', 'error');
-      }
-    });
-  }
-
-  /* ============================================================
-     D. KELOLA USER
-     ============================================================ */
-
-  /* ------------------------------------------------------------
-     _renderUserList()
-     Kelompokkan user per cabang; Owner/Admin di atas.
-     ------------------------------------------------------------ */
-  function _renderUserList() {
-    var el = document.getElementById('manajemen-user-list');
-    if (!el) return;
-
-    var filterCabang = '';
-    var filterEl = document.getElementById('filter-cabang-user');
-    if (filterEl) filterCabang = filterEl.value;
-
-    // Kelompokkan
-    var ownerAdmin = [];
-    var perCabang = {};
-
-    for (var i = 0; i < _usersList.length; i++) {
-      var u = _usersList[i];
-      var role = String(u.role || '').toUpperCase();
-      if (role === 'OWNER' || role === 'ADMIN') {
-        ownerAdmin.push(u);
-      } else {
-        var cab = u.cabang || '(Tanpa Cabang)';
-        if (!perCabang[cab]) perCabang[cab] = [];
-        perCabang[cab].push(u);
-      }
-    }
-
-    var html = '';
-
-    function barisUser(u) {
-      var aksi = '';
-      aksi += '<button type="button" class="btn-edit-user" data-uid="' + _esc(u.user_id) + '" ' +
-        'style="padding:4px 8px;margin:2px;border:1px solid #1a73e8;background:#fff;color:#1a73e8;' +
-        'border-radius:4px;cursor:pointer;font-size:12px;">Edit</button>';
-      aksi += '<button type="button" class="btn-reset-pass" data-uid="' + _esc(u.user_id) + '" ' +
-        'style="padding:4px 8px;margin:2px;border:1px solid #f9a825;background:#fff;color:#f9a825;' +
-        'border-radius:4px;cursor:pointer;font-size:12px;">Reset Password</button>';
-      aksi += '<button type="button" class="btn-hapus-user" data-uid="' + _esc(u.user_id) + '" ' +
-        'style="padding:4px 8px;margin:2px;border:1px solid #c62828;background:#fff;color:#c62828;' +
-        'border-radius:4px;cursor:pointer;font-size:12px;">Hapus</button>';
-
-      // Naik/turun jabatan hanya untuk KT/Karyawan
-      var roleUp = String(u.role || '').toUpperCase();
-      if (roleUp === 'KEPALA_TOKO') {
-        aksi += '<button type="button" class="btn-turun-jabatan" data-uid="' + _esc(u.user_id) + '" ' +
-          'style="padding:4px 8px;margin:2px;border:1px solid #6a1b9a;background:#fff;color:#6a1b9a;' +
-          'border-radius:4px;cursor:pointer;font-size:12px;">Turun ke Karyawan</button>';
-      } else if (roleUp === 'KARYAWAN') {
-        aksi += '<button type="button" class="btn-naik-jabatan" data-uid="' + _esc(u.user_id) + '" ' +
-          'style="padding:4px 8px;margin:2px;border:1px solid #2e7d32;background:#fff;color:#2e7d32;' +
-          'border-radius:4px;cursor:pointer;font-size:12px;">Naik ke Kepala Toko</button>';
-      }
-
-      return '<tr>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">' + _esc(u.nama) + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">' + _esc(u.user_id) + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">' + _esc(u.role) + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">' + _esc(u.cabang || '-') + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">' + _esc(u.jabatan || '-') + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;">' + (u.aktif ? 'Ya' : 'Tidak') + '</td>' +
-        '<td style="padding:6px 8px;border-bottom:1px solid #f0f0f0;white-space:nowrap;">' + aksi + '</td>' +
-        '</tr>';
-    }
-
-    function tabelUsers(arr) {
-      if (!arr.length) return '<div style="padding:10px;color:#777;font-size:13px;">Tidak ada user.</div>';
-      var t = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">' +
-        '<thead><tr>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Nama</th>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">User ID</th>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Role</th>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Cabang</th>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Jabatan</th>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Aktif</th>' +
-        '<th style="text-align:left;padding:8px;border-bottom:1px solid #ddd;">Aksi</th>' +
-        '</tr></thead><tbody>';
-      for (var j = 0; j < arr.length; j++) t += barisUser(arr[j]);
-      t += '</tbody></table></div>';
-      return t;
-    }
-
-    // Owner/Admin di atas
-    if (!filterCabang) {
-      html += '<div style="margin-bottom:14px;">' +
-        '<h4 style="margin:0 0 6px;font-size:14px;color:#444;">Owner & Admin</h4>' +
-        tabelUsers(ownerAdmin) + '</div>';
-    }
-
-    // Per cabang
-    var cabangKeys = Object.keys(perCabang).sort();
-    if (filterCabang) {
-      if (perCabang[filterCabang]) {
-        html += '<div style="margin-bottom:14px;">' +
-          '<h4 style="margin:0 0 6px;font-size:14px;color:#444;">Cabang: ' + _esc(filterCabang) + '</h4>' +
-          tabelUsers(perCabang[filterCabang]) + '</div>';
-      } else {
-        html += '<div style="padding:10px;color:#777;">Tidak ada user di cabang ini.</div>';
-      }
-    } else {
-      for (var k = 0; k < cabangKeys.length; k++) {
-        html += '<div style="margin-bottom:14px;">' +
-          '<h4 style="margin:0 0 6px;font-size:14px;color:#444;">Cabang: ' + _esc(cabangKeys[k]) + '</h4>' +
-          tabelUsers(perCabang[cabangKeys[k]]) + '</div>';
-      }
-    }
-
-    el.innerHTML = html;
-
-    // pasang event
-    _pasangEventUser(el);
-  }
-
-  function _pasangEventUser(el) {
-    var btns;
-
-    btns = el.querySelectorAll('.btn-edit-user');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener('click', function () {
-        var uid = this.getAttribute('data-uid');
-        var u = _cariUser(uid);
-        editUser(uid, u);
-      });
-    }
-
-    btns = el.querySelectorAll('.btn-reset-pass');
-    for (var j = 0; j < btns.length; j++) {
-      btns[j].addEventListener('click', function () {
-        resetPasswordUser(this.getAttribute('data-uid'));
-      });
-    }
-
-    btns = el.querySelectorAll('.btn-hapus-user');
-    for (var k = 0; k < btns.length; k++) {
-      btns[k].addEventListener('click', function () {
-        hapusUser(this.getAttribute('data-uid'));
-      });
-    }
-
-    btns = el.querySelectorAll('.btn-turun-jabatan');
-    for (var a = 0; a < btns.length; a++) {
-      btns[a].addEventListener('click', function () {
-        ubahJabatan(this.getAttribute('data-uid'), 'KARYAWAN');
-      });
-    }
-
-    btns = el.querySelectorAll('.btn-naik-jabatan');
-    for (var b = 0; b < btns.length; b++) {
-      btns[b].addEventListener('click', function () {
-        ubahJabatan(this.getAttribute('data-uid'), 'KEPALA_TOKO');
-      });
-    }
-  }
-
-  /* ------------------------------------------------------------
-     Form user (tambah / edit)
-     ------------------------------------------------------------ */
-  function _formUserHtml(data, mode) {
-    data = data || {};
-    var isEdit = mode === 'edit';
-    var role = String(data.role || 'KARYAWAN').toUpperCase();
-
-    // opsi cabang
-    var opsiCabang = '<option value="">-- Pilih Cabang --</option>';
-    for (var i = 0; i < _cabangList.length; i++) {
-      var c = _cabangList[i];
-      var sel = (String(data.cabang || '').toLowerCase() === String(c.nama).toLowerCase()) ? ' selected' : '';
-      opsiCabang += '<option value="' + _esc(c.nama) + '"' + sel + '>' + _esc(c.nama) + '</option>';
-    }
-
-    // opsi role
-    var roleOpts = ['OWNER', 'ADMIN', 'KEPALA_TOKO', 'KARYAWAN'];
-    var opsiRole = '';
-    for (var r = 0; r < roleOpts.length; r++) {
-      var rv = roleOpts[r];
-      var s = (rv === role) ? ' selected' : '';
-      opsiRole += '<option value="' + rv + '"' + s + '>' + rv + '</option>';
-    }
-
-    // opsi jabatan
-    var jabOpts = ['KEPALA_TOKO', 'KARYAWAN'];
-    var opsiJab = '<option value="">-- Pilih Jabatan --</option>';
-    for (var j = 0; j < jabOpts.length; j++) {
-      var jv = jabOpts[j];
-      var sj = (String(data.jabatan || '').toUpperCase() === jv) ? ' selected' : '';
-      opsiJab += '<option value="' + jv + '"' + sj + '>' + jv + '</option>';
-    }
-
-    var html = '' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Nama *</label>' +
-      '<input type="text" id="inp-user-nama" value="' + _esc(data.nama || '') + '" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">User ID * (huruf/angka/underscore, min 3)</label>' +
-      '<input type="text" id="inp-user-id" value="' + _esc(data.user_id || '') + '" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Password ' + (isEdit ? '(kosongkan jika tidak diubah)' : '*') + '</label>' +
-      '<input type="password" id="inp-user-pass" value="" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Role *</label>' +
-      '<select id="inp-user-role" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      opsiRole + '</select>' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Cabang (wajib untuk KT/Karyawan)</label>' +
-      '<select id="inp-user-cabang" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      opsiCabang + '</select>' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Jabatan (KT/Karyawan)</label>' +
-      '<select id="inp-user-jabatan" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      opsiJab + '</select>' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:flex;align-items:center;gap:6px;font-size:13px;">' +
-      '<input type="checkbox" id="inp-user-aktif" ' + (data.aktif !== false ? 'checked' : '') + '> Aktif</label>' +
-      '</div>';
-
-    return html;
-  }
-
-  /* ------------------------------------------------------------
-     Pasang toggle sandi setelah modal user dirender
-     ------------------------------------------------------------ */
-  function _pasangToggleSandiModal(card) {
-    var inp = card.querySelector('#inp-user-pass');
-    if (inp) _pasangToggleSandi(inp);
-  }
-
-  /* ------------------------------------------------------------
-     tambahUser()
-     ------------------------------------------------------------ */
-  function tambahUser() {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-
-    _buatModal('Tambah User', _formUserHtml({}, 'tambah'), function (card) {
-      var nama = card.querySelector('#inp-user-nama').value.trim();
-      var userId = card.querySelector('#inp-user-id').value.trim();
-      var pass = card.querySelector('#inp-user-pass').value;
-      var role = card.querySelector('#inp-user-role').value;
-      var cabang = card.querySelector('#inp-user-cabang').value;
-      var jabatan = card.querySelector('#inp-user-jabatan').value;
-      var aktif = card.querySelector('#inp-user-aktif').checked;
-
-      if (!nama) { _toast('Nama wajib diisi.', 'error'); return false; }
-      if (!userId) { _toast('User ID wajib diisi.', 'error'); return false; }
-      if (!_validasiUserId(userId)) { _toast('User ID hanya huruf, angka, underscore; min 3 karakter.', 'error'); return false; }
-      if (!_idUnik(userId)) { _toast('User ID sudah digunakan.', 'error'); return false; }
-      if (!pass) { _toast('Password wajib diisi.', 'error'); return false; }
-
-      // role selain owner/admin wajib cabang
-      var roleUp = String(role).toUpperCase();
-      if ((roleUp === 'KEPALA_TOKO' || roleUp === 'KARYAWAN') && !cabang) {
-        _toast('Cabang wajib diisi untuk Kepala Toko / Karyawan.', 'error');
-        return false;
-      }
-      // non-owner tidak boleh buat owner
-      if (roleUp === 'OWNER' && !_isOwner(_user)) {
-        _toast('Hanya OWNER yang bisa membuat user OWNER.', 'error');
-        return false;
-      }
-      // admin tidak boleh buat owner/admin? aturan: admin bisa kelola karyawan & KT, tidak bisa owner/sesama admin
-      if (roleUp === 'ADMIN' && !_isOwner(_user)) {
-        _toast('Hanya OWNER yang bisa membuat user ADMIN.', 'error');
-        return false;
-      }
-
-      var payload = {
-        nama: nama,
-        user_id: userId,
-        password: pass,
-        role: roleUp,
-        cabang: (roleUp === 'OWNER' || roleUp === 'ADMIN') ? '' : cabang,
-        jabatan: (roleUp === 'KEPALA_TOKO' || roleUp === 'KARYAWAN') ? (jabatan || roleUp) : '',
-        aktif: !!aktif
-      };
-
-      var C = _core();
-      if (typeof C.apiInsert === 'function') {
-        Promise.resolve(C.apiInsert('users', payload)).then(function () {
-          _catatLog('TAMBAH_USER: ' + userId + ' (' + roleUp + ') oleh ' + (_user && _user.nama ? _user.nama : '-'), 'HIJAU');
-          _toast('User berhasil ditambahkan.', 'success');
-          _refreshData().then(function () {
-            _renderUserList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal menambah user: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiInsert tidak tersedia.', 'error');
-        return false;
-      }
-
-      // pasang toggle sandi setelah modal muncul (card tersedia)
-      // Catatan: karena onSimpan dipanggil setelah modal siap, kita pasang di luar
-      return true;
-    }, {
-      onTutup: function () {}
-    });
-
-    // setelah _buatModal, pasang toggle sandi
-    var modal = document.getElementById('manajemen-modal');
-    if (modal) _pasangToggleSandiModal(modal);
-  }
-
-  /* ------------------------------------------------------------
-     editUser(id, row)
-     Aturan edit ID:
-     - OWNER bisa edit semua.
-     - ADMIN tidak bisa edit ID Owner/sesama Admin.
-     - ID baru harus unik & valid.
-     - Jika ID berubah, catat log UBAH_ID dan hapus session user tsb.
-     ------------------------------------------------------------ */
-  function editUser(id, row) {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-    row = row || _cariUser(id);
-    if (!row) { _toast('Data user tidak ditemukan.', 'error'); return; }
-
-    // cek hak edit user target
-    var targetRole = String(row.role || '').toUpperCase();
-    if (!_isOwner(_user)) {
-      if (targetRole === 'OWNER') { _toast('ADMIN tidak bisa mengedit user OWNER.', 'error'); return; }
-      if (targetRole === 'ADMIN') { _toast('ADMIN tidak bisa mengedit sesama ADMIN.', 'error'); return; }
-    }
-
-    _buatModal('Edit User: ' + row.nama, _formUserHtml(row, 'edit'), function (card) {
-      var namaBaru = card.querySelector('#inp-user-nama').value.trim();
-      var idBaru = card.querySelector('#inp-user-id').value.trim();
-      var passBaru = card.querySelector('#inp-user-pass').value;
-      var roleBaru = card.querySelector('#inp-user-role').value;
-      var cabangBaru = card.querySelector('#inp-user-cabang').value;
-      var jabatanBaru = card.querySelector('#inp-user-jabatan').value;
-      var aktifBaru = card.querySelector('#inp-user-aktif').checked;
-
-      if (!namaBaru) { _toast('Nama wajib diisi.', 'error'); return false; }
-      if (!idBaru) { _toast('User ID wajib diisi.', 'error'); return false; }
-      if (!_validasiUserId(idBaru)) { _toast('User ID hanya huruf, angka, underscore; min 3 karakter.', 'error'); return false; }
-
-      // cek ID unik kecuali diri sendiri (berdasarkan user_id lama)
-      if (!_idUnik(idBaru, row.user_id)) { _toast('User ID sudah digunakan user lain.', 'error'); return false; }
-
-      // cek hak ubah ID
-      var idBerubah = String(idBaru).toLowerCase() !== String(row.user_id || '').toLowerCase();
-      if (idBerubah) {
-        if (!_isOwner(_user)) {
-          if (targetRole === 'OWNER' || targetRole === 'ADMIN') {
-            _toast('ADMIN tidak bisa mengubah ID Owner/sesama Admin.', 'error');
-            return false;
+      // Aturan: Admin tidak bisa edit ID Owner / sesama Admin
+      if (row && !ownerMe) {
+        const targetRole = (row.role || "").toUpperCase();
+        if (targetRole === "OWNER" || targetRole === "ADMIN") {
+          if (String(row.user_id) !== userId) {
+            toast("Admin tidak boleh mengubah ID Owner / sesama Admin.", "error"); return;
           }
         }
       }
 
-      // role & cabang
-      var roleUp = String(roleBaru).toUpperCase();
-      if ((roleUp === 'KEPALA_TOKO' || roleUp === 'KARYAWAN') && !cabangBaru) {
-        _toast('Cabang wajib diisi untuk Kepala Toko / Karyawan.', 'error');
-        return false;
-      }
-      if (roleUp === 'OWNER' && !_isOwner(_user)) {
-        _toast('Hanya OWNER yang bisa mengatur role OWNER.', 'error');
-        return false;
-      }
-      if (roleUp === 'ADMIN' && !_isOwner(_user) && targetRole !== 'ADMIN') {
-        _toast('Hanya OWNER yang bisa menaikkan ke ADMIN.', 'error');
-        return false;
-      }
-
-      // password: jika diisi update, jika kosong tetap
-      var payload = {
-        id: row.id,
-        user_id_lama: row.user_id,
-        nama: namaBaru,
-        user_id: idBaru,
-        role: roleUp,
-        cabang: (roleUp === 'OWNER' || roleUp === 'ADMIN') ? '' : cabangBaru,
-        jabatan: (roleUp === 'KEPALA_TOKO' || roleUp === 'KARYAWAN') ? (jabatanBaru || roleUp) : '',
-        aktif: !!aktifBaru
+      const payload = {
+        nama, user_id: userId, role,
+        cabang_id: cabangId || "",
+        jabatan: jabatan || "",
+        aktif: aktif ? "TRUE" : "FALSE"
       };
-      if (passBaru) payload.password = passBaru;
+      if (pass) payload.password = pass;
 
-      var C = _core();
-      if (typeof C.apiUpdate === 'function') {
-        Promise.resolve(C.apiUpdate('users', payload)).then(function () {
-          // log edit umum
-          if (idBerubah) {
-            _catatLog('UBAH_ID: ' + row.user_id + ' -> ' + idBaru + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'KUNING');
-            // hapus session user tsb jika sedang login
-            try {
-              var session = null;
-              if (typeof C.getUserSession === 'function') session = C.getUserSession();
-              if (session && String(session.user_id || session.username || '').toLowerCase() === String(row.user_id).toLowerCase()) {
-                if (typeof C.hapusSession === 'function') C.hapusSession();
-                else if (typeof C.logout === 'function') C.logout();
-                else {
-                  localStorage.removeItem('steam_mp_session');
-                  localStorage.removeItem('user_session');
-                  localStorage.removeItem('session');
-                }
-                _toast('ID Anda berubah. Silakan login ulang.', 'info');
-                setTimeout(function () { location.reload(); }, 1500);
-              }
-            } catch (e) { console.warn(e); }
-          }
-          _catatLog('EDIT_USER: ' + idBaru + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'KUNING');
-          _toast('User berhasil diupdate.', 'success');
-          _refreshData().then(function () {
-            _renderUserList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal update user: ' + (err && err.message ? err.message : ''), 'error');
-        });
+      if (row) {
+        const idLama = String(row.user_id);
+        await Core.apiUpdate("users", row.id, payload);
+        if (idLama !== userId) {
+          await catatLog("UBAH_ID", `ID ${idLama} → ${userId} oleh ${me?.nama || "-"}`, "KUNING");
+        } else {
+          await catatLog("EDIT_USER", `Edit user ${nama}`, "KUNING");
+        }
+        if (pass) {
+          await catatLog("RESET_PASSWORD", `Reset password untuk ${nama} (${userId})`, "KUNING");
+        }
       } else {
-        _toast('Core.apiUpdate tidak tersedia.', 'error');
-        return false;
+        await Core.apiInsert("users", { id: uidBaru("usr"), ...payload });
+        await catatLog("TAMBAH_USER", `Tambah user ${nama} (${userId})`, "HIJAU");
       }
-    });
 
-    var modal = document.getElementById('manajemen-modal');
-    if (modal) _pasangToggleSandiModal(modal);
+      clearCache();
+      tutupModalUser();
+      toast("User tersimpan.", "sukses");
+      await refreshUser();
+    } catch (err) {
+      toast("Gagal simpan user: " + (err.message || err), "error");
+    }
   }
 
-  /* ------------------------------------------------------------
-     resetPasswordUser(id)
-     Admin/Owner set password baru. Tidak boleh reset password Owner oleh Admin.
-     ------------------------------------------------------------ */
-  function resetPasswordUser(id) {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-    var row = _cariUser(id);
-    if (!row) { _toast('Data user tidak ditemukan.', 'error'); return; }
-
-    var targetRole = String(row.role || '').toUpperCase();
-    if (targetRole === 'OWNER' && !_isOwner(_user)) {
-      _toast('ADMIN tidak bisa reset password OWNER.', 'error');
-      return;
+  async function hapusUser(id, users) {
+    const row = (users || []).find((x) => String(x.id) === String(id));
+    if (!row) return;
+    const me = getUser();
+    if (!isOwner(me) && (row.role || "").toUpperCase() === "OWNER") {
+      toast("Admin tidak boleh menghapus Owner.", "error"); return;
     }
-    if (targetRole === 'ADMIN' && !_isOwner(_user)) {
-      _toast('ADMIN tidak bisa reset password sesama ADMIN.', 'error');
-      return;
+    const ok = await confirm(`Nonaktifkan user ${row.nama} (${row.user_id})? Laporan lama tetap utuh.`, "Hapus User");
+    if (!ok) return;
+    try {
+      await Core.apiUpdate("users", id, { aktif: "FALSE" });
+      await catatLog("HAPUS_USER", `Nonaktifkan user ${row.nama} (${row.user_id})`, "MERAH");
+      clearCache();
+      toast("User dinonaktifkan.", "sukses");
+      await refreshUser();
+    } catch (err) {
+      toast("Gagal hapus user: " + (err.message || err), "error");
     }
-
-    var isi = '<div class="form-group" style="margin-bottom:10px;">' +
-      '<label style="display:block;font-size:13px;margin-bottom:4px;">Password Baru untuk ' +
-      _esc(row.nama) + ' (' + _esc(row.user_id) + ') *</label>' +
-      '<input type="password" id="inp-reset-pass" value="" ' +
-      'style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;">' +
-      '</div>';
-
-    _buatModal('Reset Password', isi, function (card) {
-      var pass = card.querySelector('#inp-reset-pass').value;
-      if (!pass) { _toast('Password baru wajib diisi.', 'error'); return false; }
-
-      var C = _core();
-      var payload = { id: row.id, user_id: row.user_id, password: pass };
-      if (typeof C.apiUpdate === 'function') {
-        Promise.resolve(C.apiUpdate('users', payload)).then(function () {
-          _catatLog('RESET_PASSWORD: ' + row.user_id + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'KUNING');
-          _toast('Password berhasil direset.', 'success');
-          _refreshData().then(function () { _renderUserList(); });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal reset password: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiUpdate tidak tersedia.', 'error');
-        return false;
-      }
-    });
-
-    var modal = document.getElementById('manajemen-modal');
-    if (modal) _pasangToggleSandiModal(modal);
   }
 
-  /* ------------------------------------------------------------
-     ubahJabatan(id, jabatan)
-     Naik/turun jabatan antara KEPALA_TOKO dan KARYAWAN.
-     (Naik jadi ADMIN hanya oleh Owner, bisa lewat editUser.)
-     ------------------------------------------------------------ */
-  function ubahJabatan(id, jabatan) {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-    var row = _cariUser(id);
-    if (!row) { _toast('Data user tidak ditemukan.', 'error'); return; }
-
-    var jabBaru = String(jabatan || '').toUpperCase();
-    if (jabBaru !== 'KEPALA_TOKO' && jabBaru !== 'KARYAWAN') {
-      _toast('Jabatan tidak valid.', 'error');
-      return;
-    }
-
-    var targetRole = String(row.role || '').toUpperCase();
-    if (targetRole === 'OWNER' || targetRole === 'ADMIN') {
-      _toast('Tidak bisa mengubah jabatan Owner/Admin lewat tombol ini.', 'error');
-      return;
-    }
-
-    _confirm('Ubah jabatan ' + row.nama + ' menjadi ' + jabBaru + '?', function () {
-      var C = _core();
-      var payload = {
-        id: row.id,
-        user_id: row.user_id,
-        role: jabBaru,
-        jabatan: jabBaru
-      };
-      if (typeof C.apiUpdate === 'function') {
-        Promise.resolve(C.apiUpdate('users', payload)).then(function () {
-          _catatLog('UBAH_JABATAN: ' + row.user_id + ' -> ' + jabBaru + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'KUNING');
-          _toast('Jabatan berhasil diubah.', 'success');
-          _refreshData().then(function () {
-            _renderUserList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal ubah jabatan: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiUpdate tidak tersedia.', 'error');
-      }
-    });
+  async function refreshUser() {
+    const users = await loadUsers(true);
+    const cabang = await loadCabang(true);
+    renderUserList(users, cabang);
   }
 
-  /* ------------------------------------------------------------
-     hapusUser(id)
-     Soft delete (set aktif=false) default.
-     ------------------------------------------------------------ */
-  function hapusUser(id) {
-    if (!_bolehManajemen(_user)) { _toast('Akses ditolak.', 'error'); return; }
-    var row = _cariUser(id);
-    if (!row) { _toast('Data user tidak ditemukan.', 'error'); return; }
-
-    var targetRole = String(row.role || '').toUpperCase();
-    if (targetRole === 'OWNER') { _toast('User OWNER tidak bisa dihapus.', 'error'); return; }
-    if (targetRole === 'ADMIN' && !_isOwner(_user)) {
-      _toast('ADMIN tidak bisa menghapus sesama ADMIN.', 'error');
-      return;
-    }
-
-    // cegah hapus diri sendiri
-    var sesi = (typeof _core().getUserSession === 'function') ? _core().getUserSession() : _user;
-    if (sesi && String(sesi.user_id || '').toLowerCase() === String(row.user_id).toLowerCase()) {
-      _toast('Tidak bisa menghapus akun sendiri.', 'error');
-      return;
-    }
-
-    _confirm('Hapus user "' + row.nama + '" (' + row.user_id + ')? ' +
-      'User akan dinonaktifkan (soft delete).', function () {
-      var C = _core();
-      if (typeof C.apiUpdate === 'function') {
-        Promise.resolve(C.apiUpdate('users', { id: row.id, user_id: row.user_id, aktif: false })).then(function () {
-          _catatLog('HAPUS_USER: ' + row.user_id + ' oleh ' + (_user && _user.nama ? _user.nama : '-'), 'MERAH');
-          _toast('User berhasil dihapus (dinonaktifkan).', 'success');
-          _refreshData().then(function () {
-            _renderUserList();
-            _pasangEventUtama();
-          });
-        }).catch(function (err) {
-          console.error(err);
-          _toast('Gagal hapus user: ' + (err && err.message ? err.message : ''), 'error');
-        });
-      } else {
-        _toast('Core.apiUpdate tidak tersedia.', 'error');
-      }
-    });
-  }
-
-  /* ============================================================
-     E. KELOLA FREELANCE
-     ============================================================ */
-
-  /* ------------------------------------------------------------
-     _renderFreelance()
-     Delegasi ke Freelance.initMasterFreelance jika tersedia.
-     ------------------------------------------------------------ */
-  function _renderFreelance() {
-    var el = document.getElementById('manajemen-freelance-container');
-    if (!el) return;
-
-    var F = global.Freelance || {};
-    if (typeof F.initMasterFreelance === 'function') {
+  // ---------- FREELANCE ----------
+  function renderFreelanceArea() {
+    const wrap = document.getElementById("mg-freelance-list");
+    if (!wrap) return;
+    if (window.Freelance && typeof Freelance.initMasterFreelance === "function") {
       try {
-        F.initMasterFreelance(el);
+        Freelance.initMasterFreelance(wrap);
+        return;
       } catch (e) {
-        console.error('[Manajemen] gagal init freelance:', e);
-        el.innerHTML = '<div style="padding:10px;color:#c62828;">Gagal memuat fitur freelance.</div>';
+        console.warn("Freelance init gagal:", e);
       }
-    } else {
-      el.innerHTML = '<div style="padding:10px;color:#777;font-size:13px;">' +
-        'Fitur freelance belum tersedia.</div>';
     }
+    wrap.innerHTML = `<div class="empty-state">Fitur freelance belum tersedia.</div>`;
   }
 
-  /* ============================================================
-     EXPORT GLOBAL
-     ============================================================ */
-  var Manajemen = {
-    initManajemen: initManajemen,
-    renderManajemen: renderManajemen,
-    tambahCabang: tambahCabang,
-    editCabang: editCabang,
-    hapusCabang: hapusCabang,
-    tambahUser: tambahUser,
-    editUser: editUser,
-    hapusUser: hapusUser,
-    resetPasswordUser: resetPasswordUser,
-    ubahJabatan: ubahJabatan
-  };
+  // ---------- INIT ----------
+  async function initManajemen(user) {
+    const u = user || getUser();
+    if (!u) return;
+    if (!isOwnerOrAdmin(u)) {
+      const c = document.getElementById("tab-manajemen");
+      if (c) c.innerHTML = `<div class="empty-state">Tab Manajemen hanya untuk Owner & Admin.</div>`;
+      return;
+    }
+    _user = u;
+    renderKerangka();
 
-  global.Manajemen = Manajemen;
+    try {
+      const [cabang, users] = await Promise.all([loadCabang(true), loadUsers(true)]);
+      renderCabangList(cabang);
+      renderUserList(users, cabang);
+    } catch (err) {
+      const wrap = document.getElementById("mg-cabang-list");
+      if (wrap) wrap.innerHTML = `<div class="empty-state">Gagal memuat: ${esc(err.message || err)}</div>`;
+    }
+    renderFreelanceArea();
+  }
 
-})(window);
+  Manajemen.initManajemen = initManajemen;
+  Manajemen.bukaFormCabang = bukaFormCabang;
+  Manajemen.bukaFormUser = bukaFormUser;
+
+  window.Manajemen = Manajemen;
+})();

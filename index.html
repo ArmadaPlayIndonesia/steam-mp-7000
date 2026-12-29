@@ -34,6 +34,10 @@
 
       <button type="button" id="btn-login" class="btn btn-primary">Login</button>
 
+      <div style="text-align:center;margin-top:10px;">
+        <a href="#" id="link-lupa" style="font-size:13px;color:#B71C1C;text-decoration:underline;">Lupa Password / ID?</a>
+      </div>
+
       <div id="err-msg" class="error-inline" style="display:none;text-align:center;margin-top:8px;"></div>
     </div>
   </div>
@@ -44,7 +48,32 @@
     </svg>
   </button>
 
-  <!-- Modal WA floating -->
+  <!-- Modal Lupa Password / ID -->
+  <div class="modal-overlay" id="lupa-modal" style="display:none;">
+    <div class="modal-card" style="max-width:340px;">
+      <div class="modal-header"><h3>Lupa Password / ID</h3></div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="lupa-nama">Nama Lengkap</label>
+          <input type="text" id="lupa-nama" class="input" placeholder="Nama Anda">
+        </div>
+        <div class="field">
+          <label for="lupa-id">ID (jika ingat)</label>
+          <input type="text" id="lupa-id" class="input" placeholder="ID login (opsional)">
+        </div>
+        <div class="field">
+          <label for="lupa-ket">Keterangan</label>
+          <textarea id="lupa-ket" class="input" rows="2" placeholder="Contoh: lupa password / lupa ID / akun terkunci"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="lupa-batal">Batal</button>
+        <button type="button" class="btn btn-primary" id="lupa-kirim">Kirim ke Owner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal WA Floating -->
   <div class="modal-overlay" id="wa-modal" style="display:none;">
     <div class="modal-card" style="max-width:340px;">
       <div class="modal-header"><h3>Ajukan pertanyaan ke Owner?</h3></div>
@@ -65,7 +94,6 @@
   <script>
     (function () {
       "use strict";
-
       const inpId = document.getElementById("inp-id");
       const inpPass = document.getElementById("inp-pass");
       const btnLogin = document.getElementById("btn-login");
@@ -76,23 +104,20 @@
       const SMARTLINK_URL = APP_CONFIG.SMARTLINK_URL;
       const WA_NUMBER = APP_CONFIG.WA_OWNER_NUMBER;
 
-      // Banner ?reason=idle
       const params = new URLSearchParams(window.location.search);
-      if (params.get("reason") === "idle") {
-        idleBanner.style.display = "block";
-      }
+      if (params.get("reason") === "idle") idleBanner.style.display = "block";
 
-      // Auto-login: kalau user + iklanSelesai = true → langsung dashboard
       const sessUser = localStorage.getItem("user");
       const iklanSelesai = localStorage.getItem("iklanSelesai");
-      if (sessUser && iklanSelesai === "true") {
-        window.location.replace("dashboard.html");
-        return;
-      }
+      if (sessUser && iklanSelesai === "true") { window.location.replace("dashboard.html"); return; }
 
-      // Toggle lihat sandi
       btnEye.addEventListener("click", () => {
         inpPass.type = inpPass.type === "password" ? "text" : "password";
+      });
+
+      // Enter di kolom ID → fokus ke password
+      inpId.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); inpPass.focus(); }
       });
 
       function showErr(msg) {
@@ -108,26 +133,20 @@
         ov.innerHTML = `
           <div class="loading-spinner"></div>
           <div style="font-size:16px;font-weight:700;color:#B71C1C;">Mencari sponsor...</div>
-          <div id="sponsor-countdown" style="font-size:14px;color:#616161;margin-top:6px;">5 detik</div>
-        `;
+          <div id="sponsor-countdown" style="font-size:14px;color:#616161;margin-top:6px;">5 detik</div>`;
         document.body.appendChild(ov);
         let detik = 5;
         const el = ov.querySelector("#sponsor-countdown");
         const iv = setInterval(() => {
           detik--;
-          if (detik <= 0) {
-            clearInterval(iv);
-            el.textContent = "Membuka dashboard...";
-          } else {
-            el.textContent = `${detik} detik`;
-          }
+          if (detik <= 0) { clearInterval(iv); el.textContent = "Membuka dashboard..."; }
+          else el.textContent = `${detik} detik`;
         }, 1000);
-        return ov;
       }
 
       function bukaWAOwner(nama, id) {
         const namaTampil = nama || id || "Pengguna";
-        const pesan = `Halo Owner, saya ${namaTampil} dengan ID ${id} ingin mengajukan permintaan GANTI PASSWORD karena lupa/salah password. Mohon dibantu. Terima kasih.`;
+        const pesan = `Halo Owner, saya ${namaTampil} dengan ID ${id || "-"} ingin mengajukan permintaan GANTI PASSWORD karena lupa/salah password. Mohon dibantu. Terima kasih.`;
         window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(pesan)}`, "_blank");
       }
 
@@ -156,55 +175,56 @@
           const user = users.find((u) => String(u.user_id).toLowerCase() === id.toLowerCase());
 
           if (!user) {
-            btnLogin.disabled = false;
-            btnLogin.textContent = "Login";
-            showErr("ID tidak terdaftar.");
-            return;
+            btnLogin.disabled = false; btnLogin.textContent = "Login";
+            showErr("ID tidak terdaftar."); return;
           }
-
           const aktif = String(user.aktif).toLowerCase() !== "false";
           if (!aktif) {
-            btnLogin.disabled = false;
-            btnLogin.textContent = "Login";
-            showErr("Akun tidak aktif. Hubungi Owner.");
-            return;
+            btnLogin.disabled = false; btnLogin.textContent = "Login";
+            showErr("Akun tidak aktif. Hubungi Owner."); return;
           }
-
           if (String(user.password) !== String(pass)) {
-            btnLogin.disabled = false;
-            btnLogin.textContent = "Login";
+            btnLogin.disabled = false; btnLogin.textContent = "Login";
             bukaWAOwner(user.nama, user.user_id);
-            showErr("Password salah. Mengarahkan ke WhatsApp Owner...");
-            return;
+            showErr("Password salah. Mengarahkan ke WhatsApp Owner..."); return;
           }
 
-          // Login sukses → simpan session
           localStorage.setItem("user", JSON.stringify(user));
           localStorage.setItem("iklanSelesai", "false");
 
-          // Buka Smartlink di tab baru (langsung, tanpa modal)
-          try {
-            window.open(SMARTLINK_URL, "_blank", "noopener");
-          } catch (e) {
-            console.warn("Popup diblokir:", e);
-          }
+          try { window.open(SMARTLINK_URL, "_blank", "noopener"); } catch (e) {}
 
-          // Overlay loading 5 detik
           tampilkanLoadingSponsor();
-
           setTimeout(() => {
             localStorage.setItem("iklanSelesai", "true");
             window.location.replace("dashboard.html");
           }, 5000);
         } catch (err) {
-          btnLogin.disabled = false;
-          btnLogin.textContent = "Login";
+          btnLogin.disabled = false; btnLogin.textContent = "Login";
           showErr("Gagal koneksi ke server: " + (err.message || err));
         }
       }
 
       btnLogin.addEventListener("click", prosesLogin);
       inpPass.addEventListener("keydown", (e) => { if (e.key === "Enter") prosesLogin(); });
+
+      // Tautan Lupa Password / ID
+      const lupaModal = document.getElementById("lupa-modal");
+      document.getElementById("link-lupa").addEventListener("click", (e) => {
+        e.preventDefault();
+        lupaModal.style.display = "flex";
+      });
+      document.getElementById("lupa-batal").addEventListener("click", () => { lupaModal.style.display = "none"; });
+      lupaModal.addEventListener("click", (e) => { if (e.target === lupaModal) lupaModal.style.display = "none"; });
+      document.getElementById("lupa-kirim").addEventListener("click", () => {
+        const nama = document.getElementById("lupa-nama").value.trim();
+        const id = document.getElementById("lupa-id").value.trim();
+        const ket = document.getElementById("lupa-ket").value.trim();
+        if (!nama) { alert("Nama wajib diisi."); return; }
+        const pesan = `Halo Owner, saya ${nama}${id ? " dengan ID " + id : ""} ingin mengajukan bantuan:\n${ket || "Lupa Password / ID"}\nMohon dibantu. Terima kasih.`;
+        window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(pesan)}`, "_blank");
+        lupaModal.style.display = "none";
+      });
 
       // Floating WA
       const btnWAFloat = document.getElementById("btn-wa-float");

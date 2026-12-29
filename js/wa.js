@@ -2,7 +2,7 @@
  * js/wa.js — Form Pengaduan ke Owner via WhatsApp
  * Steam MP 7000
  * ============================================================ */
-a
+
 (function () {
   "use strict";
 

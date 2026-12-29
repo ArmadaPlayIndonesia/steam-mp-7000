@@ -1,1319 +1,735 @@
-/* =========================================================================
- * js/input.js — Modul Input Harian "Steam MP 7000"
- * Khusus Kepala Toko (Admin/Owner bisa akses saat override jika diizinkan).
- * Bergantung pada: js/config.js, js/core.js, js/auth.js
- * ========================================================================= */
+/* ============================================================
+ * js/input.js — Input Harian (Kepala Toko; Admin/Owner bisa override)
+ * Steam MP 7000
+ * ============================================================ */
 
 (function () {
-  'use strict';
-
-  /* ---------- State modul ---------- */
-  var _user = null;              // user yang sedang login
-  var _cabangList = [];          // cache master cabang
-  var _usersList = [];           // cache master users
-  var _freelanceList = [];       // cache master freelance (dari users / sheet)
-  var _laporanHariIni = [];      // cache laporan_harian tanggal hari ini
-  var _mutasiAktif = [];         // cache mutasi aktif hari ini
-  var _sedangProses = false;     // flag anti double submit
-  var _modalEl = null;           // referensi elemen modal
-  var _formState = null;         // state form yang sedang diisi
-
-  /* ---------- Konstanta bisnis ---------- */
-  var WIFI_PER_ORANG = 1000;
-  var BONUS_KT = 10000;
-  var BONUS_KARYAWAN = 5000;
-  var MOBIL_OWNER = 12000;
-  var MOBIL_PEKERJA = 8000;
-  var KASBON_MAKS = 20000;
-  var MOTOR_TARIF = 3000;
-
-  /* =======================================================================
-   * UTILITAS INTERNAL
-   * ===================================================================== */
-
-  /** Ambil tanggal hari ini format ISO (YYYY-MM-DD) via Core. */
-  function _hariIniISO() {
-    if (window.Core && typeof Core.tanggalLokalISO === 'function') {
-      return Core.tanggalLokalISO();
-    }
-    var d = new Date();
-    var m = String(d.getMonth() + 1).padStart(2, '0');
-    var day = String(d.getDate()).padStart(2, '0');
-    return d.getFullYear() + '-' + m + '-' + day;
-  }
-
-  /** Format rupiah aman (fallback jika Core belum siap). */
-  function _rp(n) {
-    if (window.Core && typeof Core.formatRupiah === 'function') {
-      return Core.formatRupiah(n);
-    }
-    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-  }
-
-  /** Parse angka ribuan aman (20.000 -> 20000). */
-  function _angka(v) {
-    if (window.Core && typeof Core.parseAngkaRibuan === 'function') {
-      return Core.parseAngkaRibuan(v);
-    }
-    if (typeof v === 'number') return v;
-    var s = String(v == null ? '' : v).replace(/[^\d-]/g, '');
-    return s ? parseInt(s, 10) : 0;
-  }
-
-  /** Toast aman. */
-  function _toast(msg, tipe) {
-    if (window.Core && typeof Core.showToast === 'function') {
-      Core.showToast(msg, tipe || 'info');
-    } else {
-      // fallback sederhana
-      console.log('[TOAST]', tipe || 'info', msg);
-    }
-  }
-
-  /** Konfirmasi aman (mengembalikan Promise boolean). */
-  function _confirm(msg) {
-    if (window.Core && typeof Core.showConfirm === 'function') {
-      var r = Core.showConfirm(msg);
-      if (r && typeof r.then === 'function') return r;
-      return Promise.resolve(!!r);
-    }
-    return Promise.resolve(window.confirm(msg));
-  }
-
-  /** Escape HTML untuk mencegah injeksi pada render string. */
-  function _esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  /** Cari cabang by id dari cache. */
-  function _cabangById(id) {
-    for (var i = 0; i < _cabangList.length; i++) {
-      if (String(_cabangList[i].id) === String(id)) return _cabangList[i];
-    }
-    return null;
-  }
-
-  /** Cari user by id dari cache. */
-  function _userById(id) {
-    for (var i = 0; i < _usersList.length; i++) {
-      if (String(_usersList[i].id) === String(id)) return _usersList[i];
-    }
-    return null;
-  }
-
-  /** Ambil cabang_id milik user login. */
-  function _cabangLoginId() {
-    return _user ? _user.cabang_id : null;
-  }
-
-  /** Apakah user adalah Kepala Toko? */
-  function _isKT() {
-    if (!_user) return false;
-    var role = String(_user.role || '').toLowerCase();
-    return role === 'kepala_toko' || role === 'kt' || role === 'kepalatoko';
-  }
-
-  /** Apakah user boleh mengakses input (KT atau override admin/owner). */
-  function _bolehInput() {
-    if (!_user) return false;
-    if (_isKT()) return true;
-    var role = String(_user.role || '').toLowerCase();
-    // Admin/Owner hanya boleh jika diizinkan override (flag di user)
-    if (role === 'admin' || role === 'owner') {
-      return !!(_user.allow_override_input || _user.override_input);
-    }
-    return false;
-  }
-
-  /** Ambil target harian cabang (dari master cabang). */
-  function _targetHarianCabang(cabangId) {
-    var c = _cabangById(cabangId);
-    if (!c) return 0;
-    return _angka(c.target_harian || c.target || 0);
-  }
-
-  /** Apakah ada mutasi aktif untuk cabang ini pada tanggal tertentu? */
-  function _mutasiAktifUntuk(cabangId, tanggal) {
-    var hasil = [];
-    for (var i = 0; i < _mutasiAktif.length; i++) {
-      var m = _mutasiAktif[i];
-      var tgl = (m.tanggal || '').slice(0, 10);
-      if (tgl !== tanggal) continue;
-      var asal = String(m.cabang_asal || m.asal || '');
-      var tujuan = String(m.cabang_tujuan || m.tujuan || '');
-      if (asal === String(cabangId) || tujuan === String(cabangId)) {
-        hasil.push(m);
-      }
-    }
-    return hasil;
-  }
-
-  /* =======================================================================
-   * A. FUNGSI UTAMA
-   * ===================================================================== */
-
-  /**
-   * initInput(user) — siapkan container #tab-input, load data cabang + users
-   * + laporan_harian tanggal hari ini + mutasi aktif + master freelance.
-   */
-  function initInput(user) {
-    _user = user || (window.Auth && Auth.getUser ? Auth.getUser() : null);
-    var container = document.getElementById('tab-input');
-    if (!container) {
-      console.warn('[input.js] #tab-input tidak ditemukan');
-      return;
-    }
-
-    if (!_bolehInput()) {
-      container.innerHTML =
-        '<div class="input-denied">' +
-        '<h3>Akses Ditolak</h3>' +
-        '<p>Fitur Input Harian hanya untuk Kepala Toko. ' +
-        'Admin/Owner hanya bisa mengakses jika override diizinkan.</p>' +
-        '</div>';
-      return;
-    }
-
-    // Render skeleton + loading
-    container.innerHTML =
-      '<div class="input-wrapper">' +
-      '  <div class="input-header">' +
-      '    <h2>Input Harian</h2>' +
-      '    <div class="input-tanggal">Tanggal: <strong id="input-tgl-hari-ini">' +
-      _esc(_hariIniISO()) + '</strong></div>' +
-      '  </div>' +
-      '  <div id="input-body">' +
-      '    <div class="input-loading">Memuat data...</div>' +
-      '  </div>' +
-      '</div>';
-
-    // Muat semua data paralel
-    _muatSemuaData().then(function () {
-      renderInput();
-    }).catch(function (err) {
-      console.error('[input.js] gagal memuat data', err);
-      var body = document.getElementById('input-body');
-      if (body) {
-        body.innerHTML =
-          '<div class="input-error">Gagal memuat data: ' +
-          _esc(err && err.message ? err.message : String(err)) + '</div>';
-      }
-    });
-  }
-
-  /**
-   * _muatSemuaData — load cabang, users, freelance, laporan hari ini,
-   * mutasi aktif secara paralel.
-   */
-  function _muatSemuaData() {
-    var hariIni = _hariIniISO();
-    var cabangId = _cabangLoginId();
-
-    var pCabang = (_cabangList.length ? Promise.resolve(_cabangList)
-      : Core.getCabang()).then(function (data) {
-        _cabangList = Array.isArray(data) ? data : (data && data.data) || [];
-        return _cabangList;
-      });
-
-    var pUsers = (_usersList.length ? Promise.resolve(_usersList)
-      : Core.getUsers()).then(function (data) {
-        _usersList = Array.isArray(data) ? data : (data && data.data) || [];
-        return _usersList;
-      });
-
-    var pFreelance = Core.apiRead('freelance', {}).then(function (data) {
-      _freelanceList = Array.isArray(data) ? data : (data && data.data) || [];
-      return _freelanceList;
-    }).catch(function () {
-      _freelanceList = [];
-      return _freelanceList;
-    });
-
-    var pLaporan = Core.apiRead('laporan_harian', {
-      tanggal: hariIni,
-      cabang_id: cabangId
-    }).then(function (data) {
-      _laporanHariIni = Array.isArray(data) ? data : (data && data.data) || [];
-      return _laporanHariIni;
-    }).catch(function () {
-      _laporanHariIni = [];
-      return _laporanHariIni;
-    });
-
-    var pMutasi = Core.apiRead('mutasi', {
-      tanggal: hariIni,
-      status: 'AKTIF'
-    }).then(function (data) {
-      _mutasiAktif = Array.isArray(data) ? data : (data && data.data) || [];
-      return _mutasiAktif;
-    }).catch(function () {
-      _mutasiAktif = [];
-      return _mutasiAktif;
-    });
-
-    return Promise.all([pCabang, pUsers, pFreelance, pLaporan, pMutasi]);
-  }
-
-  /**
-   * renderInput() — tampilkan tombol "Input Hari Ini" / status sudah input.
-   */
-  function renderInput() {
-    var body = document.getElementById('input-body');
-    if (!body) return;
-
-    var hariIni = _hariIniISO();
-    var cabangId = _cabangLoginId();
-    var cabang = _cabangById(cabangId);
-
-    // Hitung apakah KT sudah input hari ini
-    var sudahInputKT = false;
-    for (var i = 0; i < _laporanHariIni.length; i++) {
-      var r = _laporanHariIni[i];
-      if (String(r.user_id) === String(_user.id) &&
-          String(r.tanggal).slice(0, 10) === hariIni) {
-        sudahInputKT = true;
-        break;
-      }
-    }
-
-    var html = '';
-    html += '<div class="input-info">';
-    html += '<p><strong>Cabang:</strong> ' +
-            _esc(cabang ? cabang.nama : cabangId) + '</p>';
-    html += '<p><strong>Target harian:</strong> ' +
-            _esc(_rp(_targetHarianCabang(cabangId))) + '</p>';
-    html += '<p class="input-aturan">Wifi Rp1.000 wajib, tidak bisa dihilangkan. ' +
-            'Bonus tembus target KT Rp10.000 / karyawan Rp5.000. ' +
-            'Tips diinput manual.</p>';
-    html += '</div>';
-
-    if (sudahInputKT) {
-      html += '<div class="input-sudah">';
-      html += '<p>Anda sudah mengirim laporan hari ini.</p>';
-      html += '<button type="button" class="btn btn-secondary" ' +
-              'id="btn-input-tambah-lagi">Tambah Karyawan / Freelance</button>';
-      html += '</div>';
-    } else {
-      html += '<div class="input-aksi">';
-      html += '<button type="button" class="btn btn-primary" ' +
-              'id="btn-input-hari-ini">Input Hari Ini</button>';
-      html += '</div>';
-    }
-
-    body.innerHTML = html;
-
-    var btnOpen = document.getElementById('btn-input-hari-ini');
-    if (btnOpen) btnOpen.addEventListener('click', openInputModal);
-
-    var btnTambah = document.getElementById('btn-input-tambah-lagi');
-    if (btnTambah) btnTambah.addEventListener('click', openInputModal);
-  }
-
-  /**
-   * openInputModal() — buka modal berisi form per karyawan
-   * (grup normal, freelance, mutasi asal, mutasi tujuan).
-   */
-  function openInputModal() {
-    if (_sedangProses) {
-      _toast('Masih ada proses berjalan', 'warning');
-      return;
-    }
-    if (!_bolehInput()) {
-      _toast('Akses ditolak', 'error');
-      return;
-    }
-
-    _formState = _bangunFormState();
-    _renderModal();
-    _tampilkanModal();
-  }
-
-  /** Bangun state awal form dari data cache. */
-  function _bangunFormState() {
-    var hariIni = _hariIniISO();
-    var cabangId = _cabangLoginId();
-    var mutasi = _mutasiAktifUntuk(cabangId, hariIni);
-
-    // Karyawan tetap di cabang (dari users, role karyawan, cabang sama)
-    var karyawan = [];
-    for (var i = 0; i < _usersList.length; i++) {
-      var u = _usersList[i];
-      if (String(u.cabang_id) === String(cabangId) &&
-          String(u.role || '').toLowerCase() !== 'owner' &&
-          String(u.role || '').toLowerCase() !== 'admin') {
-        karyawan.push(u);
-      }
-    }
-
-    // Pastikan KT sendiri masuk grup normal
-    var ktAda = false;
-    for (var k = 0; k < karyawan.length; k++) {
-      if (String(karyawan[k].id) === String(_user.id)) { ktAda = true; break; }
-    }
-    if (!ktAda && _user) {
-      karyawan.unshift({
-        id: _user.id,
-        nama: _user.nama,
-        role: 'kepala_toko',
-        cabang_id: cabangId
-      });
-    }
-
-    // Freelance: dari master
-    var freelance = _freelanceList.map(function (f) {
-      return {
-        id: f.id || ('FREELANCE:' + f.nama),
-        nama: f.nama,
-        user_id: 'FREELANCE:' + f.nama
-      };
-    });
-
-    // Mutasi asal (cabang ini = asal) → porsi asal
-    var mutasiAsal = [];
-    var mutasiTujuan = [];
-    for (var m = 0; m < mutasi.length; m++) {
-      var mu = mutasi[m];
-      var asal = String(mu.cabang_asal || mu.asal || '');
-      var tujuan = String(mu.cabang_tujuan || mu.tujuan || '');
-      var uid = mu.user_id || mu.karyawan_id;
-      var u = _userById(uid);
-      var nama = u ? u.nama : (mu.nama || uid);
-      if (asal === String(cabangId)) {
-        mutasiAsal.push({
-          user_id: uid,
-          nama: nama,
-          arah: 'MUTASI_ASAL',
-          cabang_lain: tujuan
-        });
-      }
-      if (tujuan === String(cabangId)) {
-        mutasiTujuan.push({
-          user_id: uid,
-          nama: nama,
-          arah: 'MUTASI_TUJUAN',
-          cabang_lain: asal
-        });
-      }
-    }
-
-    return {
-      tanggal: hariIni,
-      cabang_id: cabangId,
-      karyawan: karyawan.map(function (u) {
-        return {
-          user_id: String(u.id),
-          nama: u.nama,
-          role: u.role,
-          motor: 0,
-          unit_mobil: 0,
-          tips: 0,
-          bonus: 0,
-          kasbon: 0,
-          hadir: true,
-          wifi: WIFI_PER_ORANG
-        };
-      }),
-      freelance: [],   // ditambahkan user via UI
-      freelanceMaster: freelance,
-      mutasiAsal: mutasiAsal.map(function (m) {
-        return {
-          user_id: String(m.user_id),
-          nama: m.nama,
-          arah: 'MUTASI_ASAL',
-          cabang_lain: m.cabang_lain,
-          motor: 0,
-          tips: 0,
-          bonus: 0,
-          kasbon: 0,
-          hadir: true,
-          wifi: 0
-        };
-      }),
-      mutasiTujuan: mutasiTujuan.map(function (m) {
-        return {
-          user_id: String(m.user_id),
-          nama: m.nama,
-          arah: 'MUTASI_TUJUAN',
-          cabang_lain: m.cabang_lain,
-          motor: 0,
-          unit_mobil: 0,
-          tips: 0,
-          bonus: 0,
-          kasbon: 0,
-          hadir: true,
-          wifi: WIFI_PER_ORANG
-        };
-      }),
-      mobilMode: 'BAGI_RATA',
-      mobilPilihKaryawan: []
-    };
-  }
-
-  /** Render modal (buat elemen DOM jika belum ada). */
-  function _renderModal() {
-    _modalEl = document.getElementById('input-modal');
-    if (!_modalEl) {
-      _modalEl = document.createElement('div');
-      _modalEl.id = 'input-modal';
-      _modalEl.className = 'modal-overlay';
-      document.body.appendChild(_modalEl);
-    }
-
-    var s = _formState;
-    var html = '';
-    html += '<div class="modal-box input-modal-box">';
-    html += '<div class="modal-header">';
-    html += '<h3>Input Harian — ' + _esc(s.tanggal) + '</h3>';
-    html += '<button type="button" class="modal-close" id="input-modal-close">&times;</button>';
-    html += '</div>';
-    html += '<div class="modal-body" id="input-modal-body">';
-
-    // Info aturan
-    html += '<div class="input-aturan-box">Wifi Rp1.000 wajib, tidak bisa dihilangkan. ' +
-            'Bonus tembus target KT Rp10.000 / karyawan Rp5.000. ' +
-            'Tips diinput manual.</div>';
-
-    // Grup Normal
-    html += _renderGrupNormal(s);
-    // Grup Freelance
-    html += _renderGrupFreelance(s);
-    // Grup Mutasi Asal
-    html += _renderGrupMutasi(s.mutasiAsal, 'Mutasi Asal (porsi cabang ini, wifi Rp0)', 'asal');
-    // Grup Mutasi Tujuan
-    html += _renderGrupMutasi(s.mutasiTujuan, 'Mutasi Tujuan (porsi cabang ini, wifi Rp1.000)', 'tujuan');
-
-    // Unit mobil
-    html += _renderUnitMobil(s);
-
-    html += '</div>'; // end modal-body
-    html += '<div class="modal-footer">';
-    html += '<button type="button" class="btn btn-secondary" id="input-btn-batal">Batal</button>';
-    html += '<button type="button" class="btn btn-primary" id="input-btn-simpan">Simpan</button>';
-    html += '</div>';
-    html += '</div>'; // end modal-box
-
-    _modalEl.innerHTML = html;
-
-    // Pasang event
-    _pasangEventModal();
-  }
-
-  /** Render grup karyawan normal (KT + karyawan). */
-  function _renderGrupNormal(s) {
-    var html = '<fieldset class="input-grup"><legend>Grup Normal</legend>';
-    html += '<table class="input-tabel"><thead><tr>' +
-            '<th>Nama</th><th>Motor</th><th>Unit Mobil</th><th>Tips</th>' +
-            '<th>Bonus</th><th>Kasbon</th><th>Wifi</th><th>Hadir</th>' +
-            '</tr></thead><tbody>';
-    for (var i = 0; i < s.karyawan.length; i++) {
-      var k = s.karyawan[i];
-      var idx = 'normal-' + i;
-      html += '<tr data-grup="normal" data-idx="' + i + '">';
-      html += '<td>' + _esc(k.nama) +
-              (String(k.role || '').toLowerCase().indexOf('kepala') >= 0
-                ? ' <span class="badge-kt">KT</span>' : '') + '</td>';
-      html += '<td><input type="text" class="inp-motor" data-idx="' + i +
-              '" value="' + _esc(k.motor) + '" /></td>';
-      html += '<td><input type="text" class="inp-mobil" data-idx="' + i +
-              '" value="' + _esc(k.unit_mobil) + '" /></td>';
-      html += '<td><input type="text" class="inp-tips" data-idx="' + i +
-              '" value="' + _esc(k.tips) + '" /></td>';
-      html += '<td class="cell-bonus" data-idx="' + i + '">' + _rp(k.bonus) + '</td>';
-      html += '<td><input type="text" class="inp-kasbon" data-idx="' + i +
-              '" value="' + _esc(k.kasbon) + '" /></td>';
-      html += '<td class="cell-wifi">' + _rp(WIFI_PER_ORANG) + '</td>';
-      html += '<td><input type="checkbox" class="inp-hadir" data-idx="' + i + '"' +
-              (k.hadir ? ' checked' : '') + ' /></td>';
-      html += '</tr>';
-    }
-    html += '</tbody></table></fieldset>';
-    return html;
-  }
-
-  /** Render grup freelance (dinamis, bisa tambah >1). */
-  function _renderGrupFreelance(s) {
-    var html = '<fieldset class="input-grup"><legend>Grup Freelance (opsional)</legend>';
-    html += '<div id="freelance-list">';
-    for (var i = 0; i < s.freelance.length; i++) {
-      html += _renderBarisFreelance(s.freelance[i], i);
-    }
-    html += '</div>';
-    html += '<button type="button" class="btn btn-small" id="btn-tambah-freelance">' +
-            '+ Tambah Freelance</button>';
-    html += '</fieldset>';
-    return html;
-  }
-
-  /** Render satu baris freelance. */
-  function _renderBarisFreelance(f, i) {
-    var html = '<div class="freelance-baris" data-idx="' + i + '">';
-    html += '<select class="inp-freelance-nama" data-idx="' + i + '">';
-    html += '<option value="">-- Pilih Freelance --</option>';
-    for (var j = 0; j < _formState.freelanceMaster.length; j++) {
-      var m = _formState.freelanceMaster[j];
-      html += '<option value="' + _esc(m.nama) + '"' +
-              (f.nama === m.nama ? ' selected' : '') + '>' +
-              _esc(m.nama) + '</option>';
-    }
-    html += '<option value="__BARU__">Daftarkan Nama Baru</option>';
-    html += '</select>';
-    html += '<input type="text" class="inp-freelance-baru" data-idx="' + i +
-            '" placeholder="Nama baru" value="' + _esc(f.namaBaru || '') + '" />';
-    html += '<input type="text" class="inp-motor" data-idx="' + i +
-            '" value="' + _esc(f.motor) + '" placeholder="Motor" />';
-    html += '<input type="text" class="inp-tips" data-idx="' + i +
-            '" value="' + _esc(f.tips) + '" placeholder="Tips" />';
-    html += '<input type="text" class="inp-kasbon" data-idx="' + i +
-            '" value="' + _esc(f.kasbon) + '" placeholder="Kasbon" />';
-    html += '<label><input type="checkbox" class="inp-hadir" data-idx="' + i + '"' +
-            (f.hadir ? ' checked' : '') + ' /> Hadir</label>';
-    html += '<span class="freelance-wifi">Wifi ' + _rp(WIFI_PER_ORANG) + '</span>';
-    html += '<button type="button" class="btn btn-small btn-danger btn-hapus-freelance" ' +
-            'data-idx="' + i + '">Hapus</button>';
-    html += '</div>';
-    return html;
-  }
-
-  /** Render grup mutasi (asal/tujuan). */
-  function _renderGrupMutasi(list, judul, tipe) {
-    if (!list || !list.length) return '';
-    var html = '<fieldset class="input-grup"><legend>' + _esc(judul) + '</legend>';
-    html += '<table class="input-tabel"><thead><tr>' +
-            '<th>Nama</th><th>Motor</th><th>Tips</th><th>Bonus</th>' +
-            '<th>Kasbon</th><th>Wifi</th><th>Hadir</th>' +
-            '</tr></thead><tbody>';
-    for (var i = 0; i < list.length; i++) {
-      var m = list[i];
-      html += '<tr data-grup="mutasi-' + tipe + '" data-idx="' + i + '">';
-      html += '<td>' + _esc(m.nama) + ' <small>(' + _esc(m.cabang_lain) + ')</small></td>';
-      html += '<td><input type="text" class="inp-motor" data-idx="' + i +
-              '" value="' + _esc(m.motor) + '" /></td>';
-      html += '<td><input type="text" class="inp-tips" data-idx="' + i +
-              '" value="' + _esc(m.tips) + '" /></td>';
-      html += '<td class="cell-bonus" data-idx="' + i + '">' + _rp(m.bonus) + '</td>';
-      html += '<td><input type="text" class="inp-kasbon" data-idx="' + i +
-              '" value="' + _esc(m.kasbon) + '" /></td>';
-      html += '<td class="cell-wifi">' +
-              (tipe === 'asal'
-                ? 'Wifi Rp 0 — sudah dipotong di cabang tujuan'
-                : _rp(WIFI_PER_ORANG)) + '</td>';
-      html += '<td><input type="checkbox" class="inp-hadir" data-idx="' + i + '"' +
-              (m.hadir ? ' checked' : '') + ' /></td>';
-      html += '</tr>';
-    }
-    html += '</tbody></table></fieldset>';
-    return html;
-  }
-
-  /** Render bagian unit mobil (pembagian). */
-  function _renderUnitMobil(s) {
-    var html = '<fieldset class="input-grup"><legend>Unit Mobil</legend>';
-    html += '<div class="mobil-info">Harga Rp20.000 — Owner Rp12.000, Pekerja Rp8.000. ' +
-            'Sisa pembagian ganjil ke Kepala Toko.</div>';
-    html += '<div class="mobil-mode">';
-    html += '<label><input type="radio" name="mobil-mode" value="BAGI_RATA"' +
-            (s.mobilMode === 'BAGI_RATA' ? ' checked' : '') + ' /> Bagi Rata</label>';
-    html += '<label><input type="radio" name="mobil-mode" value="PILIH_KARYAWAN"' +
-            (s.mobilMode === 'PILIH_KARYAWAN' ? ' checked' : '') + ' /> Pilih Karyawan</label>';
-    html += '</div>';
-    html += '<div id="mobil-pilih-karyawan" class="mobil-pilih"' +
-            (s.mobilMode === 'PILIH_KARYAWAN' ? '' : ' style="display:none"') + '>';
-    for (var i = 0; i < s.karyawan.length; i++) {
-      var k = s.karyawan[i];
-      html += '<label><input type="checkbox" class="mobil-karyawan-cb" value="' +
-              _esc(k.user_id) + '"' +
-              (s.mobilPilihKaryawan.indexOf(k.user_id) >= 0 ? ' checked' : '') +
-              ' /> ' + _esc(k.nama) + '</label>';
-    }
-    html += '</div>';
-    html += '</fieldset>';
-    return html;
-  }
-
-  /** Pasang event listener pada modal. */
-  function _pasangEventModal() {
-    var closeBtn = document.getElementById('input-modal-close');
-    if (closeBtn) closeBtn.addEventListener('click', _tutupModal);
-
-    var batalBtn = document.getElementById('input-btn-batal');
-    if (batalBtn) batalBtn.addEventListener('click', _tutupModal);
-
-    var simpanBtn = document.getElementById('input-btn-simpan');
-    if (simpanBtn) simpanBtn.addEventListener('click', simpanInput);
-
-    var tambahFb = document.getElementById('btn-tambah-freelance');
-    if (tambahFb) {
-      tambahFb.addEventListener('click', function () {
-        _formState.freelance.push({
-          nama: '',
-          namaBaru: '',
-          user_id: '',
-          motor: 0,
-          tips: 0,
-          kasbon: 0,
-          hadir: true
-        });
-        _renderModal();
-      });
-    }
-
-    // Delegasi untuk hapus freelance & perubahan dropdown
-    var body = document.getElementById('input-modal-body');
-    if (body) {
-      body.addEventListener('change', _handleBodyChange);
-      body.addEventListener('click', _handleBodyClick);
-    }
-  }
-
-  /** Handler change pada body modal (sinkronkan state). */
-  function _handleBodyChange(e) {
-    var t = e.target;
-    if (!t) return;
-
-    // Radio mode mobil
-    if (t.name === 'mobil-mode') {
-      _formState.mobilMode = t.value;
-      var box = document.getElementById('mobil-pilih-karyawan');
-      if (box) box.style.display = (t.value === 'PILIH_KARYAWAN') ? '' : 'none';
-      return;
-    }
-
-    // Checkbox pilih karyawan untuk mobil
-    if (t.classList && t.classList.contains('mobil-karyawan-cb')) {
-      var val = t.value;
-      var arr = _formState.mobilPilihKaryawan;
-      var idx = arr.indexOf(val);
-      if (t.checked && idx < 0) arr.push(val);
-      if (!t.checked && idx >= 0) arr.splice(idx, 1);
-      return;
-    }
-
-    // Dropdown freelance nama
-    if (t.classList && t.classList.contains('inp-freelance-nama')) {
-      var i = parseInt(t.getAttribute('data-idx'), 10);
-      var f = _formState.freelance[i];
-      if (!f) return;
-      f.nama = t.value === '__BARU__' ? '' : t.value;
-      f.user_id = t.value && t.value !== '__BARU__'
-        ? 'FREELANCE:' + t.value : '';
-      return;
-    }
-
-    // Input freelance baru
-    if (t.classList && t.classList.contains('inp-freelance-baru')) {
-      var i2 = parseInt(t.getAttribute('data-idx'), 10);
-      var f2 = _formState.freelance[i2];
-      if (f2) f2.namaBaru = t.value;
-      return;
-    }
-
-    // Input numerik pada baris grup
-    var tr = t.closest ? t.closest('tr[data-grup]') : null;
-    if (tr) {
-      var grup = tr.getAttribute('data-grup');
-      var idx = parseInt(tr.getAttribute('data-idx'), 10);
-      var item = _ambilItemGrup(grup, idx);
-      if (!item) return;
-      _sinkronField(item, t);
-      _hitungUlangBonus();
-      return;
-    }
-
-    // Input numerik pada baris freelance
-    var fb = t.closest ? t.closest('.freelance-baris') : null;
-    if (fb) {
-      var i3 = parseInt(fb.getAttribute('data-idx'), 10);
-      var f3 = _formState.freelance[i3];
-      if (!f3) return;
-      _sinkronField(f3, t);
-    }
-  }
-
-  /** Handler click pada body modal (hapus freelance). */
-  function _handleBodyClick(e) {
-    var t = e.target;
-    if (t && t.classList && t.classList.contains('btn-hapus-freelance')) {
-      var i = parseInt(t.getAttribute('data-idx'), 10);
-      if (!isNaN(i)) {
-        _formState.freelance.splice(i, 1);
-        _renderModal();
-      }
-    }
-  }
-
-  /** Ambil item state berdasarkan grup & index. */
-  function _ambilItemGrup(grup, idx) {
-    if (grup === 'normal') return _formState.karyawan[idx];
-    if (grup === 'mutasi-asal') return _formState.mutasiAsal[idx];
-    if (grup === 'mutasi-tujuan') return _formState.mutasiTujuan[idx];
-    return null;
-  }
-
-  /** Sinkronkan field input ke item state. */
-  function _sinkronField(item, el) {
-    if (!el || !el.classList) return;
-    if (el.classList.contains('inp-motor')) {
-      item.motor = _angka(el.value);
-    } else if (el.classList.contains('inp-mobil')) {
-      item.unit_mobil = _angka(el.value);
-    } else if (el.classList.contains('inp-tips')) {
-      item.tips = _angka(el.value);
-    } else if (el.classList.contains('inp-kasbon')) {
-      item.kasbon = _angka(el.value);
-    } else if (el.classList.contains('inp-hadir')) {
-      item.hadir = !!el.checked;
-    }
-  }
-
-  /** Hitung ulang bonus tembus target untuk semua grup. */
-  function _hitungUlangBonus() {
-    var s = _formState;
-    var totalMotor = 0;
-    var i;
-
-    // Normal + KT
-    for (i = 0; i < s.karyawan.length; i++) {
-      totalMotor += Number(s.karyawan[i].motor || 0);
-    }
-    // Freelance
-    for (i = 0; i < s.freelance.length; i++) {
-      totalMotor += Number(s.freelance[i].motor || 0);
-    }
-    // Mutasi asal (porsi cabang ini) → ikut hitungan cabang ini?
-    // Aturan: bonus tembus target dihitung dari total motor cabang hari itu
-    // (normal + freelance + mutasi porsi cabang ini).
-    for (i = 0; i < s.mutasiAsal.length; i++) {
-      totalMotor += Number(s.mutasiAsal[i].motor || 0);
-    }
-    for (i = 0; i < s.mutasiTujuan.length; i++) {
-      totalMotor += Number(s.mutasiTujuan[i].motor || 0);
-    }
-
-    var target = _targetHarianCabang(s.cabang_id);
-    var tembus = target > 0 && totalMotor >= target;
-
-    // Terapkan bonus
-    for (i = 0; i < s.karyawan.length; i++) {
-      var k = s.karyawan[i];
-      var isKT = String(k.role || '').toLowerCase().indexOf('kepala') >= 0;
-      k.bonus = tembus ? (isKT ? BONUS_KT : BONUS_KARYAWAN) : 0;
-    }
-    for (i = 0; i < s.freelance.length; i++) {
-      s.freelance[i].bonus = 0; // freelance Rp0
-    }
-    for (i = 0; i < s.mutasiAsal.length; i++) {
-      s.mutasiAsal[i].bonus = 0; // asal: bonus ikut tujuan (jika ada)
-    }
-    for (i = 0; i < s.mutasiTujuan.length; i++) {
-      // Mutasi tujuan ikut cabang tujuan → bonus karyawan (bukan KT)
-      s.mutasiTujuan[i].bonus = tembus ? BONUS_KARYAWAN : 0;
-    }
-
-    // Update tampilan cell bonus
-    _updateTampilanBonus();
-  }
-
-  /** Update teks cell bonus di DOM. */
-  function _updateTampilanBonus() {
-    var s = _formState;
-    var trs = document.querySelectorAll('#input-modal-body tr[data-grup]');
-    for (var i = 0; i < trs.length; i++) {
-      var tr = trs[i];
-      var grup = tr.getAttribute('data-grup');
-      var idx = parseInt(tr.getAttribute('data-idx'), 10);
-      var item = _ambilItemGrup(grup, idx);
-      if (!item) continue;
-      var cell = tr.querySelector('.cell-bonus');
-      if (cell) cell.textContent = _rp(item.bonus);
-    }
-  }
-
-  /** Tampilkan modal (dengan proteksi idle). */
-  function _tampilkanModal() {
-    if (!_modalEl) return;
-    _modalEl.classList.add('active');
-    if (window.Auth && typeof Auth.setModalTerbuka === 'function') {
-      Auth.setModalTerbuka(true);
-    }
-    _hitungUlangBonus();
-  }
-
-  /** Tutup modal. */
-  function _tutupModal() {
-    if (_modalEl) _modalEl.classList.remove('active');
-    if (window.Auth && typeof Auth.setModalTerbuka === 'function') {
-      Auth.setModalTerbuka(false);
-    }
-  }
-
-  /**
-   * simpanInput() — validasi & kirim insert ke sheet laporan_harian,
-   * lalu catat log aktivitas.
-   */
-  function simpanInput() {
-    if (_sedangProses) return;
-
-    var s = _formState;
-    if (!s) return;
-
-    // Sinkronkan ulang semua input dari DOM ke state (jaga-jaga)
-    _sinkronSemuaDariDOM();
-    _hitungUlangBonus();
-
-    // Validasi
-    var validasi = _validasiForm(s);
-    if (!validasi.ok) {
-      _toast(validasi.pesan, 'error');
-      return;
-    }
-
-    _sedangProses = true;
-    var btn = document.getElementById('input-btn-simpan');
-    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
-
-    var hariIni = _hariIniISO();
-
-    // Anti kirim dobel: cek kombinasi cabang_id + user_id + tanggal
-    _cekDuplikat(s, hariIni).then(function (duplikat) {
-      if (duplikat && duplikat.length) {
-        var d = duplikat[0];
-        throw new Error('Laporan ' + d.nama + ' tanggal ' + hariIni +
-          ' sudah dikirim. Silakan gunakan Edit di tab Riwayat.');
-      }
-
-      // Susun payload insert
-      var rows = _susunRows(s, hariIni);
-
-      // Insert semua baris berurutan (hindari race)
-      return _insertSemua(rows).then(function (hasil) {
-        // Catat log
-        var totalMotor = 0;
-        var jumlahHadir = 0;
-        for (var i = 0; i < rows.length; i++) {
-          totalMotor += Number(rows[i].motor_dicuci || 0);
-          if (rows[i].hadir) jumlahHadir++;
-        }
-        return _catatLog(s, hariIni, totalMotor, jumlahHadir).then(function () {
-          _toast('Laporan berhasil dikirim', 'success');
-          _tutupModal();
-          // Refresh cache laporan hari ini + render ulang
-          _laporanHariIni = _laporanHariIni.concat(hasil || []);
-          renderInput();
-        });
-      });
-    }).catch(function (err) {
-      console.error('[input.js] simpanInput error', err);
-      _toast(err && err.message ? err.message : 'Gagal menyimpan', 'error');
-    }).then(function () {
-      _sedangProses = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Simpan'; }
-    });
-  }
-
-  /** Sinkronkan semua input DOM ke state (sebelum simpan). */
-  function _sinkronSemuaDariDOM() {
-    var trs = document.querySelectorAll('#input-modal-body tr[data-grup]');
-    for (var i = 0; i < trs.length; i++) {
-      var tr = trs[i];
-      var grup = tr.getAttribute('data-grup');
-      var idx = parseInt(tr.getAttribute('data-idx'), 10);
-      var item = _ambilItemGrup(grup, idx);
-      if (!item) continue;
-      var inputs = tr.querySelectorAll('input');
-      for (var j = 0; j < inputs.length; j++) {
-        _sinkronField(item, inputs[j]);
-      }
-    }
-    // Freelance
-    var fbs = document.querySelectorAll('#input-modal-body .freelance-baris');
-    for (var k = 0; k < fbs.length; k++) {
-      var fb = fbs[k];
-      var idx2 = parseInt(fb.getAttribute('data-idx'), 10);
-      var f = _formState.freelance[idx2];
-      if (!f) continue;
-      var inputs2 = fb.querySelectorAll('input, select');
-      for (var l = 0; l < inputs2.length; l++) {
-        var el = inputs2[l];
-        if (el.classList.contains('inp-freelance-nama')) {
-          f.nama = el.value === '__BARU__' ? '' : el.value;
-          f.user_id = el.value && el.value !== '__BARU__'
-            ? 'FREELANCE:' + el.value : '';
-        } else if (el.classList.contains('inp-freelance-baru')) {
-          f.namaBaru = el.value;
-        } else {
-          _sinkronField(f, el);
-        }
-      }
-    }
-  }
-
-  /** Validasi form. */
-  function _validasiForm(s) {
-    var adaData = false;
-    var i;
-
-    // Karyawan normal
-    for (i = 0; i < s.karyawan.length; i++) {
-      var k = s.karyawan[i];
-      if (k.motor < 0 || k.unit_mobil < 0) {
-        return { ok: false, pesan: 'Nilai motor/unit mobil tidak boleh negatif (' + k.nama + ')' };
-      }
-      if (k.kasbon > KASBON_MAKS) {
-        return { ok: false, pesan: 'Kasbon ' + k.nama + ' melebihi Rp20.000' };
-      }
-      if (k.motor > 0 || k.tips > 0 || k.unit_mobil > 0 || k.kasbon > 0 || k.hadir) {
-        adaData = true;
-      }
-    }
-
-    // Freelance
-    for (i = 0; i < s.freelance.length; i++) {
-      var f = s.freelance[i];
-      var nama = f.nama || f.namaBaru;
-      if (!nama) {
-        return { ok: false, pesan: 'Nama freelance belum dipilih/diisi' };
-      }
-      if (f.motor < 0) return { ok: false, pesan: 'Motor freelance negatif' };
-      if (f.kasbon > KASBON_MAKS) {
-        return { ok: false, pesan: 'Kasbon freelance melebihi Rp20.000' };
-      }
-      if (f.motor > 0 || f.tips > 0 || f.kasbon > 0 || f.hadir) {
-        adaData = true;
-      }
-    }
-
-    // Mutasi asal
-    for (i = 0; i < s.mutasiAsal.length; i++) {
-      var ma = s.mutasiAsal[i];
-      if (ma.motor < 0) return { ok: false, pesan: 'Motor mutasi asal negatif' };
-      if (ma.kasbon > KASBON_MAKS) {
-        return { ok: false, pesan: 'Kasbon mutasi asal melebihi Rp20.000' };
-      }
-      if (ma.motor > 0 || ma.tips > 0 || ma.kasbon > 0 || ma.hadir) adaData = true;
-    }
-
-    // Mutasi tujuan
-    for (i = 0; i < s.mutasiTujuan.length; i++) {
-      var mt = s.mutasiTujuan[i];
-      if (mt.motor < 0 || mt.unit_mobil < 0) {
-        return { ok: false, pesan: 'Motor/unit mobil mutasi tujuan negatif' };
-      }
-      if (mt.kasbon > KASBON_MAKS) {
-        return { ok: false, pesan: 'Kasbon mutasi tujuan melebihi Rp20.000' };
-      }
-      if (mt.motor > 0 || mt.tips > 0 || mt.unit_mobil > 0 ||
-          mt.kasbon > 0 || mt.hadir) adaData = true;
-    }
-
-    if (!adaData) {
-      return { ok: false, pesan: 'Tidak ada data yang diisi' };
-    }
-
-    return { ok: true };
-  }
-
-  /**
-   * _cekDuplikat — cek kombinasi cabang_id + user_id + tanggal.
-   * Mengembalikan array {nama, user_id} yang sudah ada.
-   */
-  function _cekDuplikat(s, tanggal) {
-    var existing = _laporanHariIni || [];
-    var hasil = [];
-    var cabangId = String(s.cabang_id);
-
-    function sudahAda(userId) {
-      for (var i = 0; i < existing.length; i++) {
-        var r = existing[i];
-        if (String(r.cabang_id) === cabangId &&
-            String(r.user_id) === String(userId) &&
-            String(r.tanggal).slice(0, 10) === tanggal) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    var i;
-    for (i = 0; i < s.karyawan.length; i++) {
-      var k = s.karyawan[i];
-      if (sudahAda(k.user_id)) {
-        hasil.push({ nama: k.nama, user_id: k.user_id });
-      }
-    }
-    for (i = 0; i < s.freelance.length; i++) {
-      var f = s.freelance[i];
-      var nama = f.nama || f.namaBaru;
-      var uid = f.user_id || ('FREELANCE:' + nama);
-      if (sudahAda(uid)) {
-        hasil.push({ nama: nama, user_id: uid });
-      }
-    }
-    for (i = 0; i < s.mutasiAsal.length; i++) {
-      var ma = s.mutasiAsal[i];
-      if (sudahAda(ma.user_id)) {
-        hasil.push({ nama: ma.nama, user_id: ma.user_id });
-      }
-    }
-    for (i = 0; i < s.mutasiTujuan.length; i++) {
-      var mt = s.mutasiTujuan[i];
-      if (sudahAda(mt.user_id)) {
-        hasil.push({ nama: mt.nama, user_id: mt.user_id });
-      }
-    }
-    return Promise.resolve(hasil);
-  }
-
-  /**
-   * _susunRows — susun array baris untuk insert ke laporan_harian.
-   */
-  function _susunRows(s, tanggal) {
-    var rows = [];
-    var cabangId = s.cabang_id;
-    var i;
-
-    // Hitung porsi mobil per karyawan (jika ada unit mobil)
-    var porsiMobilMap = _hitungPorsiMobil(s);
-
-    // Karyawan normal
-    for (i = 0; i < s.karyawan.length; i++) {
-      var k = s.karyawan[i];
-      var porsi = porsiMobilMap[k.user_id] || 0;
-      rows.push({
-        cabang_id: cabangId,
-        tanggal: tanggal,
-        user_id: k.user_id,
-        nama: k.nama,
-        role: k.role,
-        motor_dicuci: Number(k.motor || 0),
-        unit_mobil: Number(k.unit_mobil || 0),
-        tips: Number(k.tips || 0),
-        bonus: Number(k.bonus || 0),
-        kasbon: Number(k.kasbon || 0),
-        hadir: !!k.hadir,
-        wifi: WIFI_PER_ORANG,
-        tembus_target: Number(k.bonus || 0) > 0,
-        mobil_mode: s.mobilMode,
-        porsi_mobil: porsi,
-        catatan: ''
-      });
-    }
-
-    // Freelance
-    for (i = 0; i < s.freelance.length; i++) {
-      var f = s.freelance[i];
-      var namaF = f.nama || f.namaBaru;
-      var uidF = 'FREELANCE:' + namaF;
-      rows.push({
-        cabang_id: cabangId,
-        tanggal: tanggal,
-        user_id: uidF,
-        nama: namaF,
-        role: 'freelance',
-        motor_dicuci: Number(f.motor || 0),
-        unit_mobil: 0,
-        tips: Number(f.tips || 0),
-        bonus: 0,
-        kasbon: Number(f.kasbon || 0),
-        hadir: !!f.hadir,
-        wifi: WIFI_PER_ORANG,
-        tembus_target: false,
-        mobil_mode: s.mobilMode,
-        porsi_mobil: 0,
-        catatan: 'FREELANCE'
-      });
-    }
-
-    // Mutasi asal
-    for (i = 0; i < s.mutasiAsal.length; i++) {
-      var ma = s.mutasiAsal[i];
-      rows.push({
-        cabang_id: cabangId,
-        tanggal: tanggal,
-        user_id: ma.user_id,
-        nama: ma.nama,
-        role: 'mutasi',
-        motor_dicuci: Number(ma.motor || 0),
-        unit_mobil: 0,
-        tips: Number(ma.tips || 0),
-        bonus: 0,
-        kasbon: Number(ma.kasbon || 0),
-        hadir: !!ma.hadir,
-        wifi: 0,
-        tembus_target: false,
-        mobil_mode: s.mobilMode,
-        porsi_mobil: 0,
-        catatan: 'MUTASI_ASAL'
-      });
-    }
-
-    // Mutasi tujuan
-    for (i = 0; i < s.mutasiTujuan.length; i++) {
-      var mt = s.mutasiTujuan[i];
-      var porsiMt = porsiMobilMap[mt.user_id] || 0;
-      rows.push({
-        cabang_id: cabangId,
-        tanggal: tanggal,
-        user_id: mt.user_id,
-        nama: mt.nama,
-        role: 'mutasi',
-        motor_dicuci: Number(mt.motor || 0),
-        unit_mobil: Number(mt.unit_mobil || 0),
-        tips: Number(mt.tips || 0),
-        bonus: Number(mt.bonus || 0),
-        kasbon: Number(mt.kasbon || 0),
-        hadir: !!mt.hadir,
-        wifi: WIFI_PER_ORANG,
-        tembus_target: Number(mt.bonus || 0) > 0,
-        mobil_mode: s.mobilMode,
-        porsi_mobil: porsiMt,
-        catatan: 'MUTASI_TUJUAN'
-      });
-    }
-
-    return rows;
-  }
-
-  /**
-   * _hitungPorsiMobil — hitung porsi mobil per karyawan.
-   * Porsi pekerja Rp8.000/unit dibagi sesuai mode; sisa ganjil ke KT.
-   * Mengembalikan map user_id -> porsi (rupiah).
-   */
-  function _hitungPorsiMobil(s) {
-    var map = {};
-    var totalUnit = 0;
-    var i;
-
-    for (i = 0; i < s.karyawan.length; i++) {
-      totalUnit += Number(s.karyawan[i].unit_mobil || 0);
-    }
-    for (i = 0; i < s.mutasiTujuan.length; i++) {
-      totalUnit += Number(s.mutasiTujuan[i].unit_mobil || 0);
-    }
-
-    if (totalUnit <= 0) return map;
-
-    var totalPekerja = totalUnit * MOBIL_PEKERJA;
-
-    if (s.mobilMode === 'PILIH_KARYAWAN') {
-      var dipilih = s.mobilPilihKaryawan || [];
-      var n = dipilih.length;
-      if (n === 0) {
-        // fallback: bagi rata ke semua karyawan hadir
-        dipilih = [];
-        for (i = 0; i < s.karyawan.length; i++) {
-          if (s.karyawan[i].hadir) dipilih.push(s.karyawan[i].user_id);
-        }
-        n = dipilih.length;
-      }
-      if (n > 0) {
-        var per = Math.floor(totalPekerja / n);
-        var sisa = totalPekerja - (per * n);
-        for (i = 0; i < dipilih.length; i++) {
-          map[dipilih[i]] = per;
-        }
-        // sisa ke KT
-        if (sisa > 0) {
-          var ktId = _cariKTId(s);
-          if (ktId) map[ktId] = (map[ktId] || 0) + sisa;
-        }
-      }
-    } else {
-      // BAGI_RATA ke semua karyawan hadir
-      var hadir = [];
-      for (i = 0; i < s.karyawan.length; i++) {
-        if (s.karyawan[i].hadir) hadir.push(s.karyawan[i].user_id);
-      }
-      if (hadir.length === 0) {
-        var ktId2 = _cariKTId(s);
-        if (ktId2) map[ktId2] = totalPekerja;
-      } else {
-        var per2 = Math.floor(totalPekerja / hadir.length);
-        var sisa2 = totalPekerja - (per2 * hadir.length);
-        for (i = 0; i < hadir.length; i++) {
-          map[hadir[i]] = per2;
-        }
-        if (sisa2 > 0) {
-          var ktId3 = _cariKTId(s);
-          if (ktId3) map[ktId3] = (map[ktId3] || 0) + sisa2;
-        }
-      }
-    }
-
-    return map;
-  }
-
-  /** Cari user_id KT di state karyawan. */
-  function _cariKTId(s) {
-    for (var i = 0; i < s.karyawan.length; i++) {
-      var role = String(s.karyawan[i].role || '').toLowerCase();
-      if (role.indexOf('kepala') >= 0) return s.karyawan[i].user_id;
-    }
-    return _user ? String(_user.id) : null;
-  }
-
-  /** Insert semua rows ke laporan_harian secara berurutan. */
-  function _insertSemua(rows) {
-    var hasil = [];
-    var i = 0;
-
-    function next() {
-      if (i >= rows.length) return Promise.resolve(hasil);
-      var row = rows[i++];
-      return Core.apiInsert('laporan_harian', row).then(function (res) {
-        hasil.push(res);
-        return next();
-      });
-    }
-
-    return next();
-  }
-
-  /** Catat log aktivitas INPUT_HARIAN. */
-  function _catatLog(s, tanggal, totalMotor, jumlahHadir) {
-    var cabang = _cabangById(s.cabang_id);
-    var detail = 'Cabang: ' + (cabang ? cabang.nama : s.cabang_id) +
-      ', Tanggal: ' + tanggal +
-      ', Total Motor: ' + totalMotor +
-      ', Hadir: ' + jumlahHadir;
-
-    var payload = {
-      tipe: 'INPUT_HARIAN',
-      user_id: _user ? _user.id : '',
-      nama: _user ? _user.nama : '',
-      cabang_id: s.cabang_id,
-      tanggal: tanggal,
-      detail: detail,
-      warna: 'HIJAU',
-      waktu: new Date().toISOString()
-    };
-
-    if (window.Core && typeof Core.apiInsert === 'function') {
-      return Core.apiInsert('log_aktivitas', payload).catch(function () {
-        // jangan gagalkan simpan jika log gagal
-        console.warn('[input.js] gagal catat log');
-      });
-    }
-    return Promise.resolve();
-  }
-
-  /* =======================================================================
-   * EXPOSE GLOBAL
-   * ===================================================================== */
-  window.Input = {
-    initInput: initInput,
-    renderInput: renderInput,
-    openInputModal: openInputModal,
-    simpanInput: simpanInput
+  "use strict";
+
+  const Input = {};
+  let _state = {
+    user: null,
+    tanggal: "",
+    cabang: [],
+    users: [],
+    laporanHariIni: [],
+    mutasiAktif: [],
+    freelanceList: [],
+    existingKeys: new Set()
   };
 
-  // juga top-level global
-  window.initInput = initInput;
-  window.openInputModal = openInputModal;
-  window.simpanInput = simpanInput;
+  // ---------- Helper ----------
+  function getUser() {
+    if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
+    if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
+    try { return JSON.parse(localStorage.getItem("user") || "null"); }
+    catch { return null; }
+  }
 
+  function esc(s) {
+    if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function tglISO(d) {
+    if (window.Core && typeof Core.tanggalLokalISO === "function") return Core.tanggalLokalISO(d || new Date());
+    const x = d || new Date();
+    const y = x.getFullYear();
+    const m = String(x.getMonth() + 1).padStart(2, "0");
+    const dd = String(x.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dd}`;
+  }
+
+  function normTgl(v) {
+    if (window.Core && typeof Core.normalisasiTanggal === "function") return Core.normalisasiTanggal(v);
+    if (!v) return "";
+    if (v instanceof Date) return tglISO(v);
+    const s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    return "";
+  }
+
+  function fmtTglIndo(iso) {
+    if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
+    return iso || "-";
+  }
+
+  function fmtRp(n) {
+    if (window.Core && typeof Core.formatRupiah === "function") return Core.formatRupiah(Number(n) || 0);
+    return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+  }
+
+  function parseAngka(val) {
+    if (window.Core && typeof Core.parseAngkaRibuan === "function") return Core.parseAngkaRibuan(val);
+    return Number(String(val || "0").replace(/[^\d-]/g, "")) || 0;
+  }
+
+  function toast(msg, tipe) {
+    if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
+    else alert(msg);
+  }
+
+  async function confirm(pesan, judul) {
+    if (window.Core && typeof Core.showConfirm === "function") return await Core.showConfirm(pesan, judul || "Konfirmasi");
+    return window.confirm(pesan);
+  }
+
+  function setModal(flag) {
+    if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
+  }
+
+  function uidBaru(prefix) {
+    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  }
+
+  function isOwnerOrAdmin(u) {
+    const r = (u?.role || "").toUpperCase();
+    return r === "OWNER" || r === "ADMIN";
+  }
+  function isKT(u) { return (u?.role || "").toUpperCase() === "KEPALA_TOKO"; }
+  function isKaryawan(u) { return (u?.role || "").toUpperCase() === "KARYAWAN"; }
+
+  async function catatLog(aksi, detail, statusWarna) {
+    try {
+      const u = getUser();
+      await Core.apiInsert("log_aktivitas", {
+        id: uidBaru("log"),
+        timestamp: new Date().toISOString(),
+        user_id: u?.id || "",
+        aksi, detail,
+        status_warna: statusWarna || "HIJAU",
+        is_anomali: false
+      });
+    } catch (e) { console.warn("Gagal log:", e); }
+  }
+
+  // ---------- Data ----------
+  async function loadCabang(force) {
+    if (window.Core && typeof Core.getCabang === "function") return await Core.getCabang(force === true);
+    const res = await Core.apiRead("cabang");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadUsers(force) {
+    if (window.Core && typeof Core.getUsers === "function") return await Core.getUsers(force === true);
+    const res = await Core.apiRead("users");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadLaporanRaw(filter) {
+    const res = await Core.apiRead("laporan_harian", filter || {});
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadMutasiRaw() {
+    const res = await Core.apiRead("mutasi");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  function cabangById(id) {
+    return _state.cabang.find((c) => String(c.id) === String(id));
+  }
+
+  function targetCabang(cabangId) {
+    const c = cabangById(cabangId);
+    return c ? Number(c.target_harian) || 0 : 0;
+  }
+
+  function bonusKT(cabangId) {
+    const c = cabangById(cabangId);
+    return c ? Number(c.bonus_kepala_toko) || 10000 : 10000;
+  }
+  function bonusKaryawan(cabangId) {
+    const c = cabangById(cabangId);
+    return c ? Number(c.bonus_karyawan) || 5000 : 5000;
+  }
+
+  function cabangIdUser(u) {
+    return String(u?.cabang_id || "");
+  }
+
+  function cabangIdAktif() {
+    const u = _state.user;
+    if (isOwnerOrAdmin(u)) {
+      // Admin/Owner: pakai dropdown cabang di modal
+      const sel = document.getElementById("in-cabang-select");
+      return sel ? sel.value : "";
+    }
+    return cabangIdUser(u);
+  }
+
+  function kunciDobel(cabangId, userId, tanggal, jenisPorsi) {
+    return `${cabangId}|${userId}|${tanggal}|${jenisPorsi || "NORMAL"}`;
+  }
+
+  // ---------- Render Kerangka ----------
+  function renderKerangka() {
+    const c = document.getElementById("tab-input");
+    if (!c) return;
+    const u = _state.user;
+    const adminOwner = isOwnerOrAdmin(u);
+
+    let cabSelect = "";
+    if (adminOwner) {
+      const opts = _state.cabang.map((cb) =>
+        `<option value="${esc(cb.id)}">${esc(cb.nama)}</option>`
+      ).join("");
+      cabSelect = `
+        <div class="field">
+          <label for="in-cabang-select">Pilih Cabang (Admin/Owner)</label>
+          <select id="in-cabang-select" class="input">${opts}</select>
+        </div>`;
+    }
+
+    c.innerHTML = `
+      <div class="page">
+        <div class="card">
+          <div class="card-title">Input Harian</div>
+          <div style="font-size:13px;color:#616161;margin-bottom:8px;">
+            Tanggal: <b>${esc(fmtTglIndo(_state.tanggal))}</b> • Wifi wajib Rp1.000 (tanpa checkbox).
+            Bonus tembus target: KT Rp10.000 / Karyawan Rp5.000.
+          </div>
+          ${cabSelect}
+          <div style="margin-top:10px;">
+            <button type="button" class="btn btn-primary" id="in-btn-buka">+ Input Hari Ini</button>
+          </div>
+          <div id="in-status" style="margin-top:10px;font-size:14px;"></div>
+        </div>
+      </div>`;
+
+    const btnBuka = document.getElementById("in-btn-buka");
+    if (btnBuka) btnBuka.addEventListener("click", bukaModalInput);
+
+    const selCab = document.getElementById("in-cabang-select");
+    if (selCab) selCab.addEventListener("change", renderStatusHarian);
+
+    renderStatusHarian();
+  }
+
+  function renderStatusHarian() {
+    const el = document.getElementById("in-status");
+    if (!el) return;
+    const u = _state.user;
+    const cid = isOwnerOrAdmin(u) ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
+    const cab = cabangById(cid);
+    if (!cab) { el.textContent = "Pilih cabang."; return; }
+
+    const laporanCab = _state.laporanHariIni.filter((r) =>
+      String(r.cabang_id) === String(cid) && normTgl(r.tanggal) === _state.tanggal
+    );
+    const totalMotor = laporanCab.reduce((s, r) => s + (Number(r.motor_dicuci) || 0), 0);
+    const target = targetCabang(cid);
+    const tembus = target > 0 && totalMotor >= target;
+
+    el.innerHTML = `
+      <div>Cabang: <b>${esc(cab.nama)}</b> • Target harian: <b>${target}</b></div>
+      <div>Total motor hari ini: <b>${totalMotor}</b> ${tembus ? `<span class="badge badge-gold">TEMBUS TARGET</span>` : (target > 0 ? `(kurang ${target - totalMotor})` : "")}</div>
+      <div>Jumlah baris laporan hari ini: <b>${laporanCab.length}</b></div>`;
+  }
+
+  // ---------- Data hari ini & mutasi aktif ----------
+  async function muatDataHarian() {
+    const u = _state.user;
+    const cid = isOwnerOrAdmin(u) ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
+
+    _state.laporanHariIni = await loadLaporanRaw();
+    _state.laporanHariIni = _state.laporanHariIni.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+    if (_state.laporanHariIni.length > 0 && !_state.laporanHariIni.some((r) => r._tanggal === _state.tanggal)) {
+      // fallback: mungkin filter backend tidak jalan, kita tetap punya data all
+    }
+
+    const mut = await loadMutasiRaw();
+    _state.mutasiAktif = mut.filter((m) =>
+      String(m.status).toUpperCase() === "AKTIF" &&
+      (String(m.cabang_asal_id) === String(cid) || String(m.cabang_tujuan_id) === String(cid))
+    );
+
+    // existing keys untuk anti-dobel
+    const keys = new Set();
+    _state.laporanHariIni
+      .filter((r) => r._tanggal === _state.tanggal)
+      .forEach((r) => {
+        const cat = String(r.catatan || "").toUpperCase();
+        let jenis = "NORMAL";
+        if (cat.includes("MUTASI_ASAL")) jenis = "MUTASI_ASAL";
+        else if (cat.includes("MUTASI_TUJUAN")) jenis = "MUTASI_TUJUAN";
+        keys.add(kunciDobel(r.cabang_id, r.user_id, _state.tanggal, jenis));
+      });
+    _state.existingKeys = keys;
+  }
+
+  // ---------- Modal Input ----------
+  function modalInputHTML() {
+    const u = _state.user;
+    const adminOwner = isOwnerOrAdmin(u);
+    const cid = adminOwner ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
+    const cab = cabangById(cid);
+
+    if (!cab) return `<div class="modal-overlay" id="in-modal-overlay"><div class="modal-card"><div class="modal-body">Cabang belum dipilih.</div><div class="modal-footer"><button class="btn btn-secondary" id="in-m-batal">Tutup</button></div></div></div>`;
+
+    // Karyawan tetap (KT + Karyawan) di cabang ini
+    const usersCabang = _state.users.filter((x) =>
+      String(x.cabang_id) === String(cid) &&
+      String(x.aktif).toLowerCase() !== "false" &&
+      ["KARYAWAN", "KEPALA_TOKO"].includes(String(x.role).toUpperCase())
+    );
+
+    // Mutasi aktif: user dari cabang lain masuk ke cabang ini (tujuan), atau user cabang ini keluar (asal)
+    const mutasiTujuan = _state.mutasiAktif.filter((m) => String(m.cabang_tujuan_id) === String(cid));
+    const mutasiAsal = _state.mutasiAktif.filter((m) => String(m.cabang_asal_id) === String(cid));
+
+    let html = `
+      <div class="modal-overlay" id="in-modal-overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>Input Harian — ${esc(cab.nama)}</h3>
+            <div style="font-size:13px;color:#616161;">Tanggal ${esc(fmtTglIndo(_state.tanggal))} • Target ${targetCabang(cid)} motor</div>
+          </div>
+          <div class="modal-body">
+            <div id="in-m-rule" style="background:#FAFAFA;border:1px solid #E0E0E0;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;">
+              Isi motor dicuci, unit mobil, tips manual, kasbon, dan hadir. 
+              Wifi Rp1.000 otomatis & wajib (tidak bisa dihilangkan). 
+              Bonus tembus target dihitung otomatis.
+            </div>
+
+            <div class="card-title" style="font-size:15px;">Karyawan Cabang</div>
+            <div id="in-m-karyawan">`;
+
+    usersCabang.forEach((usr) => {
+      const isKTUser = String(usr.role).toUpperCase() === "KEPALA_TOKO";
+      html += barisKaryawanHTML(usr, isKTUser, false);
+    });
+
+    if (usersCabang.length === 0) {
+      html += `<div class="empty-state">Belum ada karyawan di cabang ini.</div>`;
+    }
+
+    html += `</div>`;
+
+    // Mutasi tujuan
+    if (mutasiTujuan.length > 0) {
+      html += `<div class="card-title" style="font-size:15px;margin-top:12px;">Mutasi — Porsi Cabang Tujuan</div>
+               <div id="in-m-mutasi-tujuan">`;
+      mutasiTujuan.forEach((m) => {
+        const usr = _state.users.find((x) => String(x.id) === String(m.user_id));
+        if (!usr) return;
+        html += barisKaryawanHTML(usr, String(usr.role).toUpperCase() === "KEPALA_TOKO", true, "MUTASI_TUJUAN");
+      });
+      html += `</div>`;
+    }
+
+    // Mutasi asal
+    if (mutasiAsal.length > 0) {
+      html += `<div class="card-title" style="font-size:15px;margin-top:12px;">Mutasi — Porsi Cabang Asal</div>
+               <div id="in-m-mutasi-asal">`;
+      mutasiAsal.forEach((m) => {
+        const usr = _state.users.find((x) => String(x.id) === String(m.user_id));
+        if (!usr) return;
+        html += barisKaryawanHTML(usr, String(usr.role).toUpperCase() === "KEPALA_TOKO", true, "MUTASI_ASAL");
+      });
+      html += `</div>`;
+    }
+
+    // Freelance
+    html += `
+            <div class="card-title" style="font-size:15px;margin-top:12px;">Freelance (Opsional)</div>
+            <div id="in-m-freelance"></div>
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="in-m-tambah-freelance">+ Tambah Freelance</button>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="in-m-batal">Batal</button>
+            <button type="button" class="btn btn-primary" id="in-m-simpan">Simpan</button>
+          </div>
+        </div>
+      </div>`;
+
+    return html;
+  }
+
+  function barisKaryawanHTML(usr, isKTUser, isMutasi, porsiMutasi) {
+    const idKey = isMutasi ? `${usr.id}__${porsiMutasi}` : usr.id;
+    const disabelWifi = porsiMutasi === "MUTASI_ASAL";
+    return `
+      <div class="card" style="margin-bottom:8px;" data-in-row="${esc(idKey)}" data-in-user="${esc(usr.id)}" data-in-porsi="${esc(porsiMutasi || "NORMAL")}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div><b>${esc(usr.nama)}</b> <span style="font-size:12px;color:#616161;">(${esc(usr.role)}${isMutasi ? " • MUTASI" : ""})</span></div>
+          <label style="font-size:13px;"><input type="checkbox" class="in-hadir" checked> Hadir</label>
+        </div>
+        <div class="form-row" style="margin-top:6px;">
+          <div class="field">
+            <label>Motor Dicuci</label>
+            <input type="number" class="input in-motor" min="0" value="0">
+          </div>
+          <div class="field">
+            <label>Unit Mobil (Rp20.000)</label>
+            <input type="number" class="input in-mobil" min="0" value="0">
+          </div>
+          <div class="field">
+            <label>Tips Manual (Rp)</label>
+            <input type="text" class="input in-tips" inputmode="numeric" value="0">
+          </div>
+          <div class="field">
+            <label>Kasbon (Rp, maks 20.000)</label>
+            <input type="text" class="input in-kasbon" inputmode="numeric" value="0">
+          </div>
+        </div>
+        <div style="font-size:12px;color:#616161;margin-top:4px;">
+          Wifi: ${disabelWifi ? "Rp 0 (dipotong di cabang tujuan)" : "Rp 1.000 (wajib)"} • Bonus otomatis saat tembus target.
+        </div>
+      </div>`;
+  }
+
+  function barisFreelanceHTML(nama, modeBaru) {
+    const idKey = "FL__" + Math.random().toString(36).slice(2, 6);
+    const isBaru = modeBaru === true;
+    return `
+      <div class="card" style="margin-bottom:8px;" data-in-freelance="${esc(idKey)}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:160px;">
+            <label style="font-size:13px;">Nama Freelance</label>
+            <select class="input in-fl-select" style="display:${isBaru ? "none" : "block"};"></select>
+            <input type="text" class="input in-fl-nama" placeholder="Nama freelance" style="display:${isBaru ? "block" : "none"};">
+          </div>
+          <label style="font-size:13px;"><input type="checkbox" class="in-fl-hadir" checked> Hadir</label>
+        </div>
+        <div class="form-row" style="margin-top:6px;">
+          <div class="field"><label>Motor Dicuci</label><input type="number" class="input in-fl-motor" min="0" value="0"></div>
+          <div class="field"><label>Unit Mobil</label><input type="number" class="input in-fl-mobil" min="0" value="0"></div>
+          <div class="field"><label>Tips Manual (Rp)</label><input type="text" class="input in-fl-tips" inputmode="numeric" value="0"></div>
+          <div class="field"><label>Kasbon (Rp)</label><input type="text" class="input in-fl-kasbon" inputmode="numeric" value="0"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <span style="font-size:12px;color:#616161;">Wifi Rp1.000 wajib • Bonus Rp0 (freelance)</span>
+          <button type="button" class="btn btn-danger btn-sm in-fl-hapus">Hapus</button>
+        </div>
+      </div>`;
+  }
+
+  async function bukaModalInput() {
+    const u = _state.user;
+    const cid = isOwnerOrAdmin(u) ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
+    if (!cid) { toast("Pilih cabang dulu.", "error"); return; }
+
+    await muatDataHarian();
+
+    // Cek apakah semua karyawan tetap sudah diinput hari ini
+    const usersCabang = _state.users.filter((x) =>
+      String(x.cabang_id) === String(cid) &&
+      String(x.aktif).toLowerCase() !== "false" &&
+      ["KARYAWAN", "KEPALA_TOKO"].includes(String(x.role).toUpperCase())
+    );
+
+    const semuaSudah = usersCabang.length > 0 && usersCabang.every((usr) =>
+      _state.existingKeys.has(kunciDobel(cid, usr.id, _state.tanggal, "NORMAL"))
+    );
+
+    if (semuaSudah && _state.mutasiAktif.length === 0) {
+      toast("Semua laporan hari ini sudah dikirim. Gunakan tab Riwayat untuk Edit.", "warning");
+      return;
+    }
+
+    const lama = document.getElementById("in-modal-overlay");
+    if (lama) lama.remove();
+    const wrap = document.createElement("div");
+    wrap.innerHTML = modalInputHTML();
+    document.body.appendChild(wrap.firstElementChild);
+
+    const overlay = document.getElementById("in-modal-overlay");
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) tutupModal(); });
+    document.getElementById("in-m-batal").addEventListener("click", tutupModal);
+    document.getElementById("in-m-simpan").addEventListener("click", simpanInput);
+
+    // Tandai baris yang sudah ada laporan hari ini → disable & info "Sudah dikirim"
+    _state.existingKeys.forEach((key) => {
+      const parts = key.split("|");
+      const cidK = parts[0], uidK = parts[1], tglK = parts[2], porsiK = parts[3];
+      if (tglK !== _state.tanggal || cidK !== String(cid)) return;
+      const selectorId = porsiK === "NORMAL" ? uidK : `${uidK}__${porsiK}`;
+      const rowEl = document.querySelector(`[data-in-row="${CSS.escape(selectorId)}"]`);
+      if (!rowEl) return;
+      rowEl.style.opacity = "0.55";
+      rowEl.querySelectorAll("input").forEach((inp) => inp.disabled = true);
+      const info = document.createElement("div");
+      info.style.cssText = "font-size:12px;color:#B71C1C;margin-top:4px;";
+      info.textContent = "Sudah dikirim hari ini. Gunakan Edit di tab Riwayat.";
+      rowEl.appendChild(info);
+    });
+
+    // Freelance dropdown
+    await isiDropdownFreelanceDefault();
+
+    document.getElementById("in-m-tambah-freelance").addEventListener("click", async () => {
+      await tambahBarisFreelance(false);
+    });
+
+    setModal(true);
+  }
+
+  async function isiDropdownFreelanceDefault() {
+    const container = document.getElementById("in-m-freelance");
+    if (!container) return;
+    container.innerHTML = "";
+  }
+
+  async function tambahBarisFreelance(modeBaru) {
+    const container = document.getElementById("in-m-freelance");
+    if (!container) return;
+
+    const tmp = document.createElement("div");
+    tmp.innerHTML = barisFreelanceHTML("", modeBaru);
+    const cardEl = tmp.firstElementChild;
+    container.appendChild(cardEl);
+
+    const sel = cardEl.querySelector(".in-fl-select");
+    const inpNama = cardEl.querySelector(".in-fl-nama");
+    const btnHapus = cardEl.querySelector(".in-fl-hapus");
+
+    // isi dropdown dari master freelance
+    if (window.Freelance && typeof Freelance.renderDropdownFreelance === "function") {
+      await Freelance.renderDropdownFreelance(sel, "", { baruLabel: "-- Daftarkan Nama Baru --", baruValue: "__BARU__" });
+    } else {
+      sel.innerHTML = `<option value="__BARU__">-- Daftarkan Nama Baru --</option>`;
+    }
+
+    function toggleNama() {
+      if (sel.value === "__BARU__") {
+        inpNama.style.display = "block";
+        sel.style.display = "block";
+      } else if (sel.value === "") {
+        inpNama.style.display = "none";
+      } else {
+        inpNama.style.display = "none";
+      }
+    }
+    sel.addEventListener("change", toggleNama);
+    toggleNama();
+
+    if (modeBaru) { sel.value = "__BARU__"; toggleNama(); }
+
+    btnHapus.addEventListener("click", () => cardEl.remove());
+  }
+
+  function tutupModal() {
+    const o = document.getElementById("in-modal-overlay");
+    if (o) o.remove();
+    setModal(false);
+  }
+
+  // ---------- Hitung total motor cabang & bonus ----------
+  function totalMotorCabangDariForm(formRows, cid) {
+    let total = 0;
+    formRows.forEach((r) => {
+      if (String(r.cabang_id) !== String(cid)) return;
+      total += Number(r.motor_dicuci) || 0;
+    });
+    return total;
+  }
+
+  // ---------- Simpan ----------
+  async function simpanInput() {
+    const u = _state.user;
+    const adminOwner = isOwnerOrAdmin(u);
+    const cid = adminOwner ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
+    const cab = cabangById(cid);
+    if (!cab) { toast("Cabang tidak ditemukan.", "error"); return; }
+
+    const tanggal = _state.tanggal;
+
+    // Kumpulkan semua baris karyawan
+    const rowsKaryawan = Array.from(document.querySelectorAll("#in-modal-overlay [data-in-row]"));
+    const barisKaryawanData = [];
+
+    rowsKaryawan.forEach((rowEl) => {
+      if (rowEl.style.opacity === "0.55") return; // sudah diinput sebelumnya
+      const usrId = rowEl.getAttribute("data-in-user");
+      const porsi = rowEl.getAttribute("data-in-porsi") || "NORMAL";
+      const usr = _state.users.find((x) => String(x.id) === String(usrId));
+      if (!usr) return;
+      const hadir = rowEl.querySelector(".in-hadir").checked;
+      const motor = Number(rowEl.querySelector(".in-motor").value) || 0;
+      const mobil = Number(rowEl.querySelector(".in-mobil").value) || 0;
+      const tips = parseAngka(rowEl.querySelector(".in-tips").value);
+      const kasbon = parseAngka(rowEl.querySelector(".in-kasbon").value);
+
+      barisKaryawanData.push({
+        user: usr,
+        porsi,
+        hadir,
+        motor, mobil, tips, kasbon,
+        isFreelance: false
+      });
+    });
+
+    // Kumpulkan baris freelance
+    const rowsFL = Array.from(document.querySelectorAll("#in-modal-overlay [data-in-freelance]"));
+    const barisFreelanceData = [];
+    for (const cardEl of rowsFL) {
+      const sel = cardEl.querySelector(".in-fl-select");
+      const inpNama = cardEl.querySelector(".in-fl-nama");
+      let nama = "";
+      if (sel && sel.value && sel.value !== "__BARU__") nama = sel.value;
+      else if (inpNama && inpNama.value.trim()) nama = inpNama.value.trim();
+      if (!nama) continue;
+
+      const hadir = cardEl.querySelector(".in-fl-hadir").checked;
+      const motor = Number(cardEl.querySelector(".in-fl-motor").value) || 0;
+      const mobil = Number(cardEl.querySelector(".in-fl-mobil").value) || 0;
+      const tips = parseAngka(cardEl.querySelector(".in-fl-tips").value);
+      const kasbon = parseAngka(cardEl.querySelector(".in-fl-kasbon").value);
+
+      barisFreelanceData.push({ nama, hadir, motor, mobil, tips, kasbon });
+    }
+
+    // Validasi semua nol
+    const semuaBaris = [...barisKaryawanData, ...barisFreelanceData];
+    const adaIsi = semuaBaris.some((r) =>
+      (Number(r.motor) || 0) > 0 || (Number(r.mobil) || 0) > 0 || (Number(r.tips) || 0) > 0 || (Number(r.kasbon) || 0) > 0
+    );
+    if (!adaIsi) { toast("Tidak ada data yang diisi. Minimal 1 karyawan harus punya motor > 0 atau data lain.", "error"); return; }
+
+    // Validasi kasbon
+    for (const r of semuaBaris) {
+      if ((Number(r.kasbon) || 0) > 20000) {
+        toast(`Kasbon ${r.user?.nama || r.nama || ""} melebihi 20.000.`, "error"); return;
+      }
+    }
+
+    // Validasi anti-dobel
+    for (const r of barisKaryawanData) {
+      const key = kunciDobel(cid, r.user.id, tanggal, r.porsi);
+      if (_state.existingKeys.has(key)) {
+        toast(`Laporan ${r.user.nama} sudah dikirim hari ini. Gunakan Edit di Riwayat.`, "error"); return;
+      }
+    }
+    for (const r of barisFreelanceData) {
+      const key = kunciDobel(cid, "FREELANCE:" + r.nama, tanggal, "NORMAL");
+      if (_state.existingKeys.has(key)) {
+        toast(`Laporan freelance ${r.nama} sudah dikirim hari ini.`, "error"); return;
+      }
+    }
+
+    // Hitung total motor cabang hari ini (gabungan: existing + baru)
+    const existingMotor = _state.laporanHariIni
+      .filter((r) => normTgl(r.tanggal) === tanggal && String(r.cabang_id) === String(cid))
+      .reduce((s, r) => s + (Number(r.motor_dicuci) || 0), 0);
+    const baruMotor = barisKaryawanData.reduce((s, r) => s + (r.motor || 0), 0)
+      + barisFreelanceData.reduce((s, r) => s + (r.motor || 0), 0);
+    const totalMotorHariIni = existingMotor + baruMotor;
+    const target = targetCabang(cid);
+    const tembusTarget = target > 0 && totalMotorHariIni >= target;
+
+    const bKT = bonusKT(cid);
+    const bKry = bonusKaryawan(cid);
+
+    // Unit mobil: porsi pekerja 8.000 per mobil dibagi ke yang ikut
+    // Default: kita bagi rata ke semua karyawan hadir di form ini (atau yang dipilih via UI opsional)
+    // Sederhana: kumpulkan total unit mobil dari semua baris di form
+    const totalMobilForm = semuaBaris.reduce((s, r) => s + (Number(r.mobil) || 0), 0);
+
+    // Simpan baris-baris
+    try {
+      const nowIso = new Date().toISOString();
+      let nomorLogMotor = totalMotorHariIni;
+
+      // Insert baris karyawan
+      for (const r of barisKaryawanData) {
+        const isKT = String(r.user.role).toUpperCase() === "KEPALA_TOKO";
+        let bonus = 0;
+        if (tembusTarget && r.hadir) {
+          if (r.porsi === "MUTASI_ASAL") bonus = 0; // mutasi ikut cabang baru
+          else bonus = isKT ? bKT : bKry;
+        }
+        const wifi = r.porsi === "MUTASI_ASAL" ? 0 : 1000;
+        const porsiMobil = 0; // porsi pekerja mobil dihitung terpisah (opsional nanti)
+        const catatan = r.porsi !== "NORMAL" ? r.porsi : "";
+
+        const row = {
+          id: uidBaru("lap"),
+          tanggal,
+          cabang_id: cid,
+          user_id: r.user.id,
+          motor_dicuci: r.motor,
+          tips: r.tips,
+          bonus,
+          kasbon: r.kasbon,
+          wifi,
+          hadir: r.hadir ? "TRUE" : "FALSE",
+          tembus_target: tembusTarget ? "TRUE" : "FALSE",
+          created_at: nowIso,
+          updated_at: nowIso,
+          unit_mobil: r.mobil,
+          mobil_mode: totalMobilForm > 0 ? "BAGI_RATA" : "",
+          porsi_mobil: porsiMobil,
+          catatan,
+          mutasi_porsi: r.porsi !== "NORMAL" ? r.porsi : ""
+        };
+        await Core.apiInsert("laporan_harian", row);
+      }
+
+      // Insert baris freelance (kalau ada nama baru → tambahkan ke master dulu)
+      for (const r of barisFreelanceData) {
+        if (window.Freelance && typeof Freelance.cariDiMaster === "function") {
+          const master = await Freelance.getMasterFreelance(true);
+          if (!Freelance.cariDiMaster(r.nama, master)) {
+            try { await Freelance.tambahFreelance(r.nama, { log: false }); } catch (e) { console.warn(e); }
+          }
+        }
+        const userFreelanceId = "FREELANCE:" + r.nama;
+        const wifi = 1000;
+        const bonus = 0;
+        const row = {
+          id: uidBaru("lap"),
+          tanggal,
+          cabang_id: cid,
+          user_id: userFreelanceId,
+          motor_dicuci: r.motor,
+          tips: r.tips,
+          bonus,
+          kasbon: r.kasbon,
+          wifi,
+          hadir: r.hadir ? "TRUE" : "FALSE",
+          tembus_target: tembusTarget ? "TRUE" : "FALSE",
+          created_at: nowIso,
+          updated_at: nowIso,
+          unit_mobil: r.mobil,
+          mobil_mode: "",
+          porsi_mobil: 0,
+          catatan: "FREELANCE",
+          mutasi_porsi: ""
+        };
+        await Core.apiInsert("laporan_harian", row);
+      }
+
+      await catatLog("INPUT_HARIAN", `Input harian ${cab.nama} tanggal ${tanggal}: ${nomorLogMotor} motor total (${barisKaryawanData.length} karyawan, ${barisFreelanceData.length} freelance)`, "HIJAU");
+
+      tutupModal();
+      toast("Laporan berhasil dikirim.", "sukses");
+      await muatDataHarian();
+      renderStatusHarian();
+    } catch (err) {
+      toast("Gagal simpan: " + (err.message || err), "error");
+    }
+  }
+
+  // ---------- Init ----------
+  async function initInput(user) {
+    const u = user || getUser();
+    if (!u) return;
+    _state.user = u;
+    if (!_state.tanggal) _state.tanggal = tglISO();
+    _state.cabang = await loadCabang(true);
+    _state.users = await loadUsers(true);
+    renderKerangka();
+    await muatDataHarian();
+    renderStatusHarian();
+  }
+
+  Input.initInput = initInput;
+  Input.bukaModalInput = bukaModalInput;
+
+  window.Input = Input;
 })();

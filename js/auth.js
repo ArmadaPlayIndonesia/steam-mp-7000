@@ -1,381 +1,184 @@
 /* ============================================================
-   js/auth.js — Steam MP 7000
-   Menangani session login, logout manual, dan idle timeout per role.
-   Kompatibel dengan core.js (APP_CONFIG, showToast, showConfirm,
-   getUserSession). Tidak ada logika bisnis di file ini.
-   ============================================================ */
+ * js/auth.js — Session, Idle Timeout per Role, Logout
+ * Steam MP 7000
+ * ============================================================ */
 
 (function () {
-  'use strict';
+  "use strict";
 
-  // ---------- State memori modul ----------
-  var idleTimer = null;            // interval cek berkala (30 detik)
-  var lastActivity = Date.now();   // timestamp aktivitas terakhir
-  var modalTerbuka = false;        // flag proteksi form
-  var toastIdleEl = null;          // elemen toast peringatan idle
-  var batasIdleMs = 0;             // batas idle user aktif (ms)
-  var idleAktif = false;           // apakah idle timer sedang berjalan
+  const Auth = {};
+  let _timer = null;
+  let _lastActivity = Date.now();
+  let _batasMs = 30 * 60 * 1000;
+  let _modalTerbuka = false;
+  let _sudahPeringatan = false;
+  let _sudahLogout = false;
 
-  var CEK_INTERVAL_MS = 30 * 1000; // cek tiap 30 detik
-  var PERINGATAN_SISA_MS = 60 * 1000; // peringatan saat sisa <= 60 detik
-
-  // ---------- Helper internal ----------
-  function _now() {
-    return Date.now();
-  }
-
-  function _getAppConfig() {
-    if (typeof APP_CONFIG !== 'undefined' && APP_CONFIG) return APP_CONFIG;
-    if (window.APP_CONFIG) return window.APP_CONFIG;
-    return null;
-  }
-
-  function _toast(msg, tipe) {
-    if (typeof showToast === 'function') {
-      showToast(msg, tipe || 'info');
-    } else if (window.Core && typeof window.Core.showToast === 'function') {
-      window.Core.showToast(msg, tipe || 'info');
-    } else {
-      // fallback minimal jika core belum siap
-      console.log('[auth]', msg);
-    }
-  }
-
-  function _confirm(msg) {
-    if (typeof showConfirm === 'function') {
-      return showConfirm(msg);
-    }
-    if (window.Core && typeof window.Core.showConfirm === 'function') {
-      return window.Core.showConfirm(msg);
-    }
-    return Promise.resolve(window.confirm(msg));
-  }
-
-  // ============================================================
-  // 1. SESSION
-  // ============================================================
-
-  /**
-   * getUser(): baca localStorage 'user' → objek user atau null.
-   */
+  // ---------- Helper ----------
   function getUser() {
-    try {
-      var raw = localStorage.getItem('user');
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return null;
-      return parsed;
-    } catch (e) {
-      return null;
-    }
+    try { return JSON.parse(localStorage.getItem("user") || "null"); }
+    catch { return null; }
   }
 
-  /**
-   * setUser(user): simpan objek user ke localStorage 'user'.
-   */
   function setUser(user) {
-    if (!user || typeof user !== 'object') return false;
-    try {
-      localStorage.setItem('user', JSON.stringify(user));
-      return true;
-    } catch (e) {
-      return false;
-    }
+    localStorage.setItem("user", JSON.stringify(user));
   }
 
-  /**
-   * clearSession(): hapus localStorage 'user' dan 'iklanSelesai'.
-   */
   function clearSession() {
-    try {
-      localStorage.removeItem('user');
-      localStorage.removeItem('iklanSelesai');
-    } catch (e) {
-      // abaikan error storage
-    }
+    localStorage.removeItem("user");
+    localStorage.removeItem("iklanSelesai");
   }
 
-  /**
-   * requireLogin(): jika tidak ada user → redirect index.html?reason=login.
-   * Return objek user kalau ada.
-   */
-  function requireLogin() {
-    var user = getUser();
-    if (!user) {
-      window.location.replace('index.html?reason=login');
-      return null;
+  function timeoutPerRole(role) {
+    const key = String(role || "").toUpperCase();
+    if (window.APP_CONFIG && APP_CONFIG.IDLE_TIMEOUT_MENIT && APP_CONFIG.IDLE_TIMEOUT_MENIT[key] !== undefined) {
+      return Number(APP_CONFIG.IDLE_TIMEOUT_MENIT[key]);
     }
-    return user;
+    // fallback
+    const map = { KEPALA_TOKO: 30, KARYAWAN: 15, ADMIN: 30, OWNER: 15 };
+    return map[key] || 30;
   }
 
-  // ============================================================
-  // 2. LOGOUT
-  // ============================================================
+  function redirectIndexIdle() {
+    window.location.href = "index.html?reason=idle";
+  }
 
-  /**
-   * logoutManual(): konfirmasi → clearSession() → redirect index.html.
-   * Dipanggil tombol Keluar di header dashboard.
-   */
   function logoutManual() {
-    _confirm('Yakin ingin keluar dari aplikasi?').then(function (ok) {
-      if (!ok) return;
-      stopIdleTimer();
-      clearSession();
-      window.location.replace('index.html');
-    });
-  }
-
-  /**
-   * logoutIdle(): clearSession() → redirect index.html?reason=idle.
-   */
-  function logoutIdle() {
-    stopIdleTimer();
     clearSession();
-    window.location.replace('index.html?reason=idle');
+    window.location.href = "index.html";
   }
 
-  // ============================================================
-  // 3. IDLE TIMEOUT PER ROLE
-  // ============================================================
-
-  /**
-   * Ambil batas idle (menit) berdasarkan role user dari APP_CONFIG.
-   * Fallback default jika config tidak tersedia.
-   */
-  function _getBatasIdleMenit(role) {
-    var cfg = _getAppConfig();
-    var map = (cfg && cfg.IDLE_TIMEOUT_MENIT) ? cfg.IDLE_TIMEOUT_MENIT : null;
-    if (map && typeof map[role] === 'number') return map[role];
-    // fallback sesuai spesifikasi
-    var fallback = {
-      KEPALA_TOKO: 30,
-      KARYAWAN: 15,
-      ADMIN: 30,
-      OWNER: 15
-    };
-    return fallback[role] || 15;
+  function logoutIdle() {
+    if (_sudahLogout) return;
+    _sudahLogout = true;
+    clearSession();
+    redirectIndexIdle();
   }
 
-  /**
-   * Reset timer idle: set lastActivity = sekarang, sembunyikan toast peringatan.
-   */
-  function _resetActivity() {
-    lastActivity = _now();
-    _sembunyikanToastIdle();
+  // ---------- Idle Timer ----------
+  function resetTimer() {
+    _lastActivity = Date.now();
+    _sudahPeringatan = false;
+    const el = document.getElementById("idle-warning");
+    if (el) el.remove();
   }
 
-  /**
-   * Tampilkan toast peringatan idle (sekali saja).
-   */
-  function _tampilkanToastIdle() {
-    if (toastIdleEl) return;
-    var el = document.createElement('div');
-    el.id = 'auth-idle-toast';
-    el.setAttribute('role', 'alert');
-    el.textContent = 'Sesi berakhir dalam 60 detik. Klik untuk tetap aktif.';
-    el.style.cssText = [
-      'position:fixed',
-      'bottom:24px',
-      'left:50%',
-      'transform:translateX(-50%)',
-      'background:#b71c1c',
-      'color:#fff',
-      'padding:12px 20px',
-      'border-radius:8px',
-      'font-size:14px',
-      'font-family:inherit',
-      'z-index:99999',
-      'cursor:pointer',
-      'box-shadow:0 4px 16px rgba(0,0,0,.3)',
-      'max-width:90vw',
-      'text-align:center'
-    ].join(';');
-    el.addEventListener('click', function () {
-      _resetActivity();
-      _sembunyikanToastIdle();
+  function tampilkanPeringatan(sisaDetik) {
+    if (document.getElementById("idle-warning")) return;
+    const div = document.createElement("div");
+    div.id = "idle-warning";
+    div.style.cssText = `
+      position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99999;
+      display:flex; align-items:center; justify-content:center; padding:16px;
+    `;
+    div.innerHTML = `
+      <div style="background:#FFFFFF; border-radius:16px; padding:20px; max-width:340px; width:100%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+        <div style="font-size:16px; font-weight:700; color:#B71C1C; margin-bottom:8px;">Sesi Hampir Berakhir</div>
+        <div style="font-size:14px; color:#616161; margin-bottom:14px;">
+          Sesi berakhir dalam <b>${sisaDetik} detik</b>. Klik untuk tetap aktif.
+        </div>
+        <button type="button" id="idle-lanjut" class="btn btn-primary">Lanjut Aktif</button>
+      </div>`;
+    document.body.appendChild(div);
+    div.querySelector("#idle-lanjut").addEventListener("click", () => {
+      resetTimer();
+      div.remove();
     });
-    document.body.appendChild(el);
-    toastIdleEl = el;
   }
 
-  /**
-   * Sembunyikan toast peringatan idle jika ada.
-   */
-  function _sembunyikanToastIdle() {
-    if (toastIdleEl && toastIdleEl.parentNode) {
-      toastIdleEl.parentNode.removeChild(toastIdleEl);
-    }
-    toastIdleEl = null;
-  }
-
-  /**
-   * Cek berkala: apakah (now - lastActivity) > batas idle.
-   * Jika lewat → logoutIdle(). Jika sisa <= 60 detik → tampilkan toast.
-   */
-  function _cekIdle() {
-    if (!idleAktif) return;
-    if (modalTerbuka) {
-      // proteksi form: reset timer selama modal terbuka
-      _resetActivity();
+  function cekIdle() {
+    if (_sudahLogout) return;
+    if (_modalTerbuka) {
+      // reset timer saat modal terbuka, tapi jangan logout
+      _lastActivity = Date.now();
       return;
     }
-    var sisa = batasIdleMs - (_now() - lastActivity);
+    const now = Date.now();
+    const sisa = _batasMs - (now - _lastActivity);
     if (sisa <= 0) {
       logoutIdle();
       return;
     }
-    if (sisa <= PERINGATAN_SISA_MS) {
-      _tampilkanToastIdle();
-    } else {
-      _sembunyikanToastIdle();
+    if (sisa <= 60 * 1000) {
+      if (!_sudahPeringatan) {
+        _sudahPeringatan = true;
+        tampilkanPeringatan(Math.ceil(sisa / 1000));
+      }
     }
   }
 
-  /**
-   * Handler event aktivitas: reset timer idle.
-   */
-  function _onActivity() {
-    if (!idleAktif) return;
-    if (modalTerbuka) {
-      // selama modal terbuka, timer tetap di-reset
-      _resetActivity();
-      return;
-    }
-    _resetActivity();
+  function pasangListenerAktivitas() {
+    const evts = ["click", "keydown", "touchstart", "scroll", "mousemove"];
+    evts.forEach((evt) => {
+      document.addEventListener(evt, () => {
+        if (_modalTerbuka) return;
+        resetTimer();
+      }, { passive: true });
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        cekIdle();
+        if (!_modalTerbuka) resetTimer();
+      }
+    });
   }
 
-  /**
-   * Handler visibilitychange: saat tab kembali aktif → reset timer.
-   */
-  function _onVisibilityChange() {
-    if (!idleAktif) return;
-    if (document.visibilityState === 'visible') {
-      _onActivity();
-    }
+  function startIdleTimer(user) {
+    const u = user || getUser();
+    if (!u) return;
+    const menit = timeoutPerRole(u.role);
+    _batasMs = menit * 60 * 1000;
+    _lastActivity = Date.now();
+    _sudahPeringatan = false;
+    _sudahLogout = false;
+
+    pasangListenerAktivitas();
+    if (_timer) clearInterval(_timer);
+    _timer = setInterval(cekIdle, 30 * 1000);
   }
 
-  /**
-   * startIdleTimer(): mulai timer idle berdasarkan role user.
-   * Dipanggil setelah requireLogin() di dashboard.html.
-   */
-  function startIdleTimer() {
-    var user = getUser();
-    if (!user) return;
-    batasIdleMs = _getBatasIdleMenit(user.role) * 60 * 1000;
-    lastActivity = _now();
-    idleAktif = true;
-
-    // pasang listener aktivitas
-    document.addEventListener('click', _onActivity, true);
-    document.addEventListener('keydown', _onActivity, true);
-    document.addEventListener('touchstart', _onActivity, true);
-    document.addEventListener('scroll', _onActivity, true);
-    document.addEventListener('mousemove', _onActivity, true);
-    document.addEventListener('visibilitychange', _onVisibilityChange);
-
-    // cek berkala tiap 30 detik
-    if (idleTimer) clearInterval(idleTimer);
-    idleTimer = setInterval(_cekIdle, CEK_INTERVAL_MS);
-  }
-
-  /**
-   * stopIdleTimer(): hentikan timer idle dan lepas semua listener.
-   * Dipanggil saat logout manual.
-   */
   function stopIdleTimer() {
-    idleAktif = false;
-    if (idleTimer) {
-      clearInterval(idleTimer);
-      idleTimer = null;
+    if (_timer) {
+      clearInterval(_timer);
+      _timer = null;
     }
-    document.removeEventListener('click', _onActivity, true);
-    document.removeEventListener('keydown', _onActivity, true);
-    document.removeEventListener('touchstart', _onActivity, true);
-    document.removeEventListener('scroll', _onActivity, true);
-    document.removeEventListener('mousemove', _onActivity, true);
-    document.removeEventListener('visibilitychange', _onVisibilityChange);
-    _sembunyikanToastIdle();
   }
 
-  // ============================================================
-  // 4. HOOK MODAL (proteksi form)
-  // ============================================================
-
-  /**
-   * setModalTerbuka(bool): dipanggil modul input/mutasi/pengeluaran
-   * saat modal mereka dibuka/ditutup.
-   * Saat terbuka → timer idle pause/reset.
-   * Saat ditutup → timer idle lanjut dari 0 lagi.
-   */
-  function setModalTerbuka(bool) {
-    modalTerbuka = !!bool;
-    if (modalTerbuka) {
-      _resetActivity();
-      _sembunyikanToastIdle();
+  // ---------- Proteksi Modal ----------
+  function setModalTerbuka(flag) {
+    _modalTerbuka = !!flag;
+    if (_modalTerbuka) {
+      _lastActivity = Date.now();
+      _sudahPeringatan = false;
+      const el = document.getElementById("idle-warning");
+      if (el) el.remove();
     } else {
-      _resetActivity();
+      resetTimer();
     }
   }
 
-  /**
-   * isModalTerbuka(): cek status modal (opsional, untuk modul lain).
-   */
-  function isModalTerbuka() {
-    return modalTerbuka;
-  }
-
-  // ============================================================
-  // 5. INIT AUTH
-  // ============================================================
-
-  /**
-   * initAuth(): dipanggil saat DOMContentLoaded di dashboard.html.
-   * requireLogin() lalu startIdleTimer().
-   */
-  function initAuth() {
-    var user = requireLogin();
-    if (!user) return;
-    startIdleTimer();
-  }
-
-  // Auto-init hanya jika halaman dashboard (bukan index).
-  document.addEventListener('DOMContentLoaded', function () {
-    // deteksi sederhana: jika ada elemen dashboard atau path mengandung dashboard.html
-    var isDashboard = /dashboard\.html/i.test(window.location.pathname) ||
-      document.body.getAttribute('data-page') === 'dashboard' ||
-      document.getElementById('dashboard-root') !== null;
-    if (isDashboard) {
-      initAuth();
+  // ---------- Require Login ----------
+  function requireLogin() {
+    const u = getUser();
+    if (!u) {
+      window.location.href = "index.html?reason=login";
+      return null;
     }
-  });
+    return u;
+  }
 
-  // ============================================================
-  // EXPORT ke window.Auth dan global top-level
-  // ============================================================
-  window.Auth = {
-    getUser: getUser,
-    setUser: setUser,
-    clearSession: clearSession,
-    requireLogin: requireLogin,
-    logoutManual: logoutManual,
-    logoutIdle: logoutIdle,
-    startIdleTimer: startIdleTimer,
-    stopIdleTimer: stopIdleTimer,
-    setModalTerbuka: setModalTerbuka,
-    isModalTerbuka: isModalTerbuka,
-    initAuth: initAuth
-  };
+  // ---------- Expose ----------
+  Auth.getUser = getUser;
+  Auth.setUser = setUser;
+  Auth.clearSession = clearSession;
+  Auth.requireLogin = requireLogin;
+  Auth.startIdleTimer = startIdleTimer;
+  Auth.stopIdleTimer = stopIdleTimer;
+  Auth.logoutManual = logoutManual;
+  Auth.logoutIdle = logoutIdle;
+  Auth.setModalTerbuka = setModalTerbuka;
+  Auth.timeoutPerRole = timeoutPerRole;
+  Auth.resetTimer = resetTimer;
 
-  // top-level global juga (kompatibilitas pemanggilan langsung)
-  window.getUser = getUser;
-  window.setUser = setUser;
-  window.clearSession = clearSession;
-  window.requireLogin = requireLogin;
-  window.logoutManual = logoutManual;
-  window.logoutIdle = logoutIdle;
-  window.startIdleTimer = startIdleTimer;
-  window.stopIdleTimer = stopIdleTimer;
-  window.setModalTerbuka = setModalTerbuka;
-  window.initAuth = initAuth;
-
+  window.Auth = Auth;
 })();

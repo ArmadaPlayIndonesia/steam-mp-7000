@@ -1,6 +1,6 @@
 /* ============================================================
  * js/riwayat.js — Tab Riwayat Laporan
- * Steam MP 7000
+ * Steam MP 7000 — versi perbaikan
  * ============================================================ */
 
 (function () {
@@ -25,28 +25,19 @@
     try { return JSON.parse(localStorage.getItem("user") || "null"); }
     catch { return null; }
   }
-
   function esc(s) {
     if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
-    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[c]));
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-
   function tglISO(d) {
     if (window.Core && typeof Core.tanggalLokalISO === "function") return Core.tanggalLokalISO(d || new Date());
     const x = d || new Date();
-    const y = x.getFullYear();
-    const m = String(x.getMonth() + 1).padStart(2, "0");
-    const dd = String(x.getDate()).padStart(2, "0");
-    return `${y}-${m}-${dd}`;
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
   }
-
   function tglKemarin() {
     if (window.Core && typeof Core.tanggalKemarin === "function") return Core.tanggalKemarin();
     const d = new Date(); d.setDate(d.getDate() - 1); return tglISO(d);
   }
-
   function normTgl(v) {
     if (window.Core && typeof Core.normalisasiTanggal === "function") return Core.normalisasiTanggal(v);
     if (!v) return "";
@@ -55,42 +46,34 @@
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
     return "";
   }
-
   function fmtTglIndo(iso) {
     if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
     return iso || "-";
   }
-
   function fmtRp(n) {
     if (window.Core && typeof Core.formatRupiah === "function") return Core.formatRupiah(Number(n) || 0);
     return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
   }
-
   function toast(msg, tipe) {
     if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
     else alert(msg);
   }
-
   async function confirm(pesan, judul) {
     if (window.Core && typeof Core.showConfirm === "function") return await Core.showConfirm(pesan, judul || "Konfirmasi");
     return window.confirm(pesan);
   }
-
   function setModal(flag) {
     if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
-
   function uidBaru(prefix) {
     return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
   }
-
   function roleOf(u) { return (u?.role || "").toUpperCase(); }
   function isOwner(u) { return roleOf(u) === "OWNER"; }
   function isAdmin(u) { return roleOf(u) === "ADMIN"; }
   function isKT(u) { return roleOf(u) === "KEPALA_TOKO"; }
   function isKaryawan(u) { return roleOf(u) === "KARYAWAN"; }
   function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
-
   async function catatLog(aksi, detail, statusWarna) {
     try {
       const u = getUser();
@@ -111,23 +94,20 @@
     const res = await Core.apiRead("cabang");
     return Array.isArray(res) ? res : (res && res.data) || [];
   }
-
   async function loadUsers(force) {
     if (window.Core && typeof Core.getUsers === "function") return await Core.getUsers(force === true);
     const res = await Core.apiRead("users");
     return Array.isArray(res) ? res : (res && res.data) || [];
   }
-
-  async function loadLaporanRaw(filter) {
-    const res = await Core.apiRead("laporan_harian", filter || {});
-    return Array.isArray(res) ? res : (res && res.data) || [];
+  async function loadLaporanAll() {
+    const res = await Core.apiRead("laporan_harian");
+    const arr = Array.isArray(res) ? res : (res && res.data) || [];
+    return arr.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
   }
-
   function namaCabangById(id) {
     const c = _state.cabang.find((x) => String(x.id) === String(id));
     return c ? c.nama : "-";
   }
-
   function namaUserById(id) {
     const u = _state.users.find((x) => String(x.id) === String(id));
     if (u) return u.nama;
@@ -135,25 +115,17 @@
     if (s.toUpperCase().startsWith("FREELANCE:")) return s.slice("FREELANCE:".length).trim();
     return id || "-";
   }
-
   function isFreelanceRow(row) {
     return String(row.user_id || "").toUpperCase().startsWith("FREELANCE:");
   }
-
   function badgeMutasi(row) {
     const cat = String(row.catatan || "").toUpperCase();
     if (cat.includes("MUTASI_ASAL")) return `<span class="badge badge-orange">MUTASI ASAL</span>`;
     if (cat.includes("MUTASI_TUJUAN")) return `<span class="badge badge-orange">MUTASI TUJUAN</span>`;
-    if (row.mutasi_porsi && String(row.mutasi_porsi).toUpperCase().includes("ASAL")) {
-      return `<span class="badge badge-orange">MUTASI ASAL</span>`;
-    }
-    if (row.mutasi_porsi && String(row.mutasi_porsi).toUpperCase().includes("TUJUAN")) {
-      return `<span class="badge badge-orange">MUTASI TUJUAN</span>`;
-    }
     return "";
   }
 
-  // ---------- Render Kerangka ----------
+  // ---------- Kerangka ----------
   function renderKerangka() {
     const c = document.getElementById("tab-riwayat");
     if (!c) return;
@@ -165,7 +137,7 @@
 
     c.innerHTML = `
       <div class="page">
-        <div class="card">
+        <div class="card card-elevated">
           <div class="card-title">Riwayat Laporan</div>
           <div class="form-row">
             <div class="field">
@@ -218,7 +190,6 @@
     });
   }
 
-  // ---------- Render daftar ----------
   function renderList() {
     const list = document.getElementById("rw-list");
     const info = document.getElementById("rw-info");
@@ -276,7 +247,7 @@
           </div>
           <div style="margin-top:8px;font-size:14px;">
             <div style="display:flex;justify-content:space-between;"><span>Motor dicuci</span><span>${motor} motor</span></div>
-            ${um > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Unit mobil</span><span>${um} mobil</span></div>` : ""}
+            ${um > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Unit mobil (cabang)</span><span>${um} mobil</span></div>` : ""}
             <div style="display:flex;justify-content:space-between;"><span>Tips</span><span>${fmtRp(tips)}</span></div>
             ${porsiMobil > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Porsi mobil</span><span>${fmtRp(porsiMobil)}</span></div>` : ""}
             <div style="display:flex;justify-content:space-between;"><span>Bonus</span><span>${fmtRp(bonus)}</span></div>
@@ -304,25 +275,18 @@
     moreWrap.style.display = total > tampil ? "block" : "none";
   }
 
-  // ---------- Muat data sesuai role ----------
+  // ---------- Muat daftar: ambil semua, filter di frontend ----------
   async function muatDaftar() {
     const list = document.getElementById("rw-list");
     if (list) list.innerHTML = `<div class="loading-inline">Memuat laporan...</div>`;
 
     const u = _state.user;
     try {
-      let data = await loadLaporanRaw(_state.tanggal ? { tanggal: _state.tanggal } : {});
-      // normalisasi tanggal & fallback filter di frontend
-      data = data.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+      let data = await loadLaporanAll();
 
+      // Filter tanggal
       if (_state.tanggal) {
-        let filtered = data.filter((r) => r._tanggal === _state.tanggal);
-        if (filtered.length === 0 && data.length > 0) {
-          const semua = await loadLaporanRaw();
-          data = semua.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
-          filtered = data.filter((r) => r._tanggal === _state.tanggal);
-        }
-        data = filtered;
+        data = data.filter((r) => r._tanggal === _state.tanggal);
       }
 
       // Filter role
@@ -339,8 +303,8 @@
 
       // Urutkan
       data.sort((a, b) => {
-        const ta = String(a.tanggal || "");
-        const tb = String(b.tanggal || "");
+        const ta = String(a._tanggal || "");
+        const tb = String(b._tanggal || "");
         if (ta !== tb) return tb.localeCompare(ta);
         return String(a.user_id || "").localeCompare(String(b.user_id || ""));
       });
@@ -349,6 +313,7 @@
       _state.tampil = _state.perHalaman;
       renderList();
     } catch (err) {
+      console.error("Gagal muat riwayat:", err);
       if (list) list.innerHTML = `<div class="empty-state">Gagal memuat: ${esc(err.message || err)}</div>`;
     }
   }
@@ -369,7 +334,7 @@
                 <input type="number" id="rw-e-motor" class="input" min="0" value="${esc(row.motor_dicuci ?? 0)}">
               </div>
               <div class="field">
-                <label for="rw-e-mobil">Unit Mobil</label>
+                <label for="rw-e-mobil">Unit Mobil (cabang)</label>
                 <input type="number" id="rw-e-mobil" class="input" min="0" value="${esc(row.unit_mobil ?? 0)}">
               </div>
             </div>
@@ -389,8 +354,8 @@
                 <input type="text" id="rw-e-kasbon" class="input" inputmode="numeric" value="${esc(row.kasbon ?? 0)}">
               </div>
               <div class="field">
-                <label>Wifi (wajib)</label>
-                <input type="text" class="input" value="Rp 1.000" readonly>
+                <label for="rw-e-porsimobil">Porsi Mobil (Rp)</label>
+                <input type="text" id="rw-e-porsimobil" class="input" inputmode="numeric" value="${esc(row.porsi_mobil ?? 0)}">
               </div>
             </div>
             <div class="field">
@@ -438,6 +403,7 @@
     const tips = Core.parseAngkaRibuan(document.getElementById("rw-e-tips").value);
     const bonus = Core.parseAngkaRibuan(document.getElementById("rw-e-bonus").value);
     const kasbon = Core.parseAngkaRibuan(document.getElementById("rw-e-kasbon").value);
+    const porsiMobil = Core.parseAngkaRibuan(document.getElementById("rw-e-porsimobil").value);
     const hadir = document.getElementById("rw-e-hadir").value;
     const catatan = document.getElementById("rw-e-catatan").value.trim();
 
@@ -445,7 +411,6 @@
     if (kasbon > 20000) { toast("Kasbon maksimal 20.000.", "error"); return; }
 
     const wifi = 1000;
-    const porsiMobil = Number(row.porsi_mobil) || 0;
 
     try {
       const changes = [];
@@ -454,12 +419,14 @@
       if (Number(row.tips) !== tips) changes.push(`tips ${row.tips} → ${tips}`);
       if (Number(row.bonus) !== bonus) changes.push(`bonus ${row.bonus} → ${bonus}`);
       if (Number(row.kasbon) !== kasbon) changes.push(`kasbon ${row.kasbon} → ${kasbon}`);
+      if (Number(row.porsi_mobil) !== porsiMobil) changes.push(`porsi mobil ${row.porsi_mobil} → ${porsiMobil}`);
       if (String(row.hadir).toUpperCase() !== hadir) changes.push(`hadir ${row.hadir} → ${hadir}`);
 
       await Core.apiUpdate("laporan_harian", row.id, {
         motor_dicuci: motor,
         unit_mobil: unitMobil,
         tips, bonus, kasbon,
+        porsi_mobil: porsiMobil,
         wifi,
         hadir,
         catatan,
@@ -476,7 +443,6 @@
     }
   }
 
-  // ---------- Hapus ----------
   async function hapusLaporan(id) {
     const row = _state.data.find((x) => String(x.id) === String(id));
     if (!row) return;

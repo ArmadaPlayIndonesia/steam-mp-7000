@@ -1,740 +1,511 @@
 /* ============================================================
-   js/riwayat.js
-   Tab "Riwayat Laporan" untuk dashboard.html
-   Steam MP 7000
-   ------------------------------------------------------------
-   Dependensi (dari file sebelumnya):
-   - Core.apiRead(sheet, filter)        -> Promise<Array>
-   - Core.apiUpdate(sheet, id, payload) -> Promise<Object>
-   - Core.apiDelete(sheet, id)          -> Promise<Object>
-   - Core.getUserSession()              -> { id, nama, role, cabang_id }
-   - Core.normalisasiTanggal(str)       -> "YYYY-MM-DD"
-   - Core.tanggalLokalISO()             -> "YYYY-MM-DD"
-   - Core.formatRupiah(num)             -> "Rp1.000"
-   - Core.showToast(msg, tipe)          -> void
-   - Core.showConfirm(msg)              -> Promise<boolean>
-   - Core.catatLog/jenis, pesan, warna  -> (lihat catatan di bawah)
-   - Auth.setModalTerbuka(bool)         -> void
-   - Core.getCacheCabang()              -> Array<{id,nama}>
-   - Core.getCacheUsers()               -> Array<{id,nama,cabang_id,role}>
-   ============================================================ */
+ * js/riwayat.js — Tab Riwayat Laporan
+ * Steam MP 7000
+ * ============================================================ */
 
 (function () {
-  'use strict';
+  "use strict";
 
-  // ---------- State modul ----------
-  const state = {
+  const Riwayat = {};
+  let _state = {
     user: null,
-    filter: {
-      tanggal: null,      // "YYYY-MM-DD"
-      cabang_id: ''       // '' = semua cabang (hanya Admin/Owner)
-    },
-    data: [],             // seluruh hasil load (sudah terfilter di server)
-    limit: 20,            // jumlah tampil per halaman
-    shown: 20,            // jumlah yang sedang ditampilkan
-    container: null,
-    modalEl: null,
-    editingRow: null
+    tanggal: "",
+    cabangFilter: "",
+    data: [],
+    cabang: [],
+    users: [],
+    tampil: 0,
+    perHalaman: 20
   };
 
-  // ---------- Util kecil ----------
-  const ROLE = {
-    KARYAWAN: 'KARYAWAN',
-    KEPALA_TOKO: 'KEPALA TOKO',
-    ADMIN: 'ADMIN',
-    OWNER: 'OWNER'
-  };
+  // ---------- Helper ----------
+  function getUser() {
+    if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
+    if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
+    try { return JSON.parse(localStorage.getItem("user") || "null"); }
+    catch { return null; }
+  }
 
-  function isAdminOrOwner(user) {
-    return user && (user.role === ROLE.ADMIN || user.role === ROLE.OWNER);
+  function esc(s) {
+    if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
   }
-  function isKepalaToko(user) {
-    return user && user.role === ROLE.KEPALA_TOKO;
+
+  function tglISO(d) {
+    if (window.Core && typeof Core.tanggalLokalISO === "function") return Core.tanggalLokalISO(d || new Date());
+    const x = d || new Date();
+    const y = x.getFullYear();
+    const m = String(x.getMonth() + 1).padStart(2, "0");
+    const dd = String(x.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dd}`;
   }
-  function isKaryawan(user) {
-    return user && user.role === ROLE.KARYAWAN;
+
+  function tglKemarin() {
+    if (window.Core && typeof Core.tanggalKemarin === "function") return Core.tanggalKemarin();
+    const d = new Date(); d.setDate(d.getDate() - 1); return tglISO(d);
   }
+
+  function normTgl(v) {
+    if (window.Core && typeof Core.normalisasiTanggal === "function") return Core.normalisasiTanggal(v);
+    if (!v) return "";
+    if (v instanceof Date) return tglISO(v);
+    const s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    return "";
+  }
+
+  function fmtTglIndo(iso) {
+    if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
+    return iso || "-";
+  }
+
+  function fmtRp(n) {
+    if (window.Core && typeof Core.formatRupiah === "function") return Core.formatRupiah(Number(n) || 0);
+    return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+  }
+
+  function toast(msg, tipe) {
+    if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
+    else alert(msg);
+  }
+
+  async function confirm(pesan, judul) {
+    if (window.Core && typeof Core.showConfirm === "function") return await Core.showConfirm(pesan, judul || "Konfirmasi");
+    return window.confirm(pesan);
+  }
+
+  function setModal(flag) {
+    if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
+  }
+
+  function uidBaru(prefix) {
+    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  }
+
+  function roleOf(u) { return (u?.role || "").toUpperCase(); }
+  function isOwner(u) { return roleOf(u) === "OWNER"; }
+  function isAdmin(u) { return roleOf(u) === "ADMIN"; }
+  function isKT(u) { return roleOf(u) === "KEPALA_TOKO"; }
+  function isKaryawan(u) { return roleOf(u) === "KARYAWAN"; }
+  function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
+
+  async function catatLog(aksi, detail, statusWarna) {
+    try {
+      const u = getUser();
+      await Core.apiInsert("log_aktivitas", {
+        id: uidBaru("log"),
+        timestamp: new Date().toISOString(),
+        user_id: u?.id || "",
+        aksi, detail,
+        status_warna: statusWarna || "KUNING",
+        is_anomali: false
+      });
+    } catch (e) { console.warn("Gagal log:", e); }
+  }
+
+  // ---------- Data ----------
+  async function loadCabang(force) {
+    if (window.Core && typeof Core.getCabang === "function") return await Core.getCabang(force === true);
+    const res = await Core.apiRead("cabang");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadUsers(force) {
+    if (window.Core && typeof Core.getUsers === "function") return await Core.getUsers(force === true);
+    const res = await Core.apiRead("users");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadLaporanRaw(filter) {
+    const res = await Core.apiRead("laporan_harian", filter || {});
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  function namaCabangById(id) {
+    const c = _state.cabang.find((x) => String(x.id) === String(id));
+    return c ? c.nama : "-";
+  }
+
+  function namaUserById(id) {
+    const u = _state.users.find((x) => String(x.id) === String(id));
+    if (u) return u.nama;
+    const s = String(id || "");
+    if (s.toUpperCase().startsWith("FREELANCE:")) return s.slice("FREELANCE:".length).trim();
+    return id || "-";
+  }
+
   function isFreelanceRow(row) {
-    return row && typeof row.user_id === 'string' &&
-           row.user_id.indexOf('FREELANCE:') === 0;
+    return String(row.user_id || "").toUpperCase().startsWith("FREELANCE:");
   }
-  function isMutasiAsal(row) {
-    return row && typeof row.catatan === 'string' &&
-           row.catatan.indexOf('MUTASI_ASAL') !== -1;
-  }
-  function isMutasiTujuan(row) {
-    return row && typeof row.catatan === 'string' &&
-           row.catatan.indexOf('MUTASI_TUJUAN') !== -1;
-  }
-  function escapeHtml(s) {
-    if (s === null || s === undefined) return '';
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-  function toNumber(v) {
-    if (v === null || v === undefined || v === '') return 0;
-    const n = Number(String(v).replace(/[^0-9.-]/g, ''));
-    return isNaN(n) ? 0 : n;
-  }
-  function formatTanggalIndo(iso) {
-    if (!iso) return '-';
-    const parts = String(iso).split('-');
-    if (parts.length !== 3) return iso;
-    const bulan = [
-      'Januari','Februari','Maret','April','Mei','Juni',
-      'Juli','Agustus','September','Oktober','November','Desember'
-    ];
-    const y = parts[0], m = parseInt(parts[1], 10), d = parseInt(parts[2], 10);
-    if (!m || m < 1 || m > 12) return iso;
-    return d + ' ' + bulan[m - 1] + ' ' + y;
-  }
-  function tanggalKemarinISO() {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return y + '-' + m + '-' + day;
-  }
-  function getNamaCabang(cabang_id) {
-    try {
-      const list = (Core.getCacheCabang && Core.getCacheCabang()) || [];
-      const found = list.find(c => String(c.id) === String(cabang_id));
-      return found ? found.nama : (cabang_id || '-');
-    } catch (e) { return cabang_id || '-'; }
-  }
-  function getNamaUser(row) {
-    if (isFreelanceRow(row)) {
-      return String(row.user_id).replace('FREELANCE:', '') || 'Freelance';
+
+  function badgeMutasi(row) {
+    const cat = String(row.catatan || "").toUpperCase();
+    if (cat.includes("MUTASI_ASAL")) return `<span class="badge badge-orange">MUTASI ASAL</span>`;
+    if (cat.includes("MUTASI_TUJUAN")) return `<span class="badge badge-orange">MUTASI TUJUAN</span>`;
+    if (row.mutasi_porsi && String(row.mutasi_porsi).toUpperCase().includes("ASAL")) {
+      return `<span class="badge badge-orange">MUTASI ASAL</span>`;
     }
-    try {
-      const list = (Core.getCacheUsers && Core.getCacheUsers()) || [];
-      const found = list.find(u => String(u.id) === String(row.user_id));
-      if (found && found.nama) return found.nama;
-    } catch (e) { /* ignore */ }
-    return row.nama || row.user_id || '-';
-  }
-  function catatLog(jenis, pesan, warna) {
-    // Sesuaikan dengan fungsi log di core.js Anda.
-    // Jika Core.catatLog tersedia, pakai. Jika tidak, coba Core.logAktivitas.
-    try {
-      if (typeof Core.catatLog === 'function') {
-        Core.catatLog(jenis, pesan, warna);
-      } else if (typeof Core.logAktivitas === 'function') {
-        Core.logAktivitas(jenis, pesan, warna);
-      } else {
-        console.log('[LOG]', jenis, warna, pesan);
-      }
-    } catch (e) { console.warn('Gagal catat log:', e); }
+    if (row.mutasi_porsi && String(row.mutasi_porsi).toUpperCase().includes("TUJUAN")) {
+      return `<span class="badge badge-orange">MUTASI TUJUAN</span>`;
+    }
+    return "";
   }
 
-  // ---------- A. INIT ----------
-  /**
-   * initRiwayat(user)
-   * Siapkan container #tab-riwayat, default filter tanggal hari ini,
-   * lalu load laporan sesuai role user.
-   */
-  function initRiwayat(user) {
-    state.user = user || (Core.getUserSession && Core.getUserSession());
-    if (!state.user) {
-      console.warn('[Riwayat] user session tidak tersedia');
-      return;
-    }
+  // ---------- Render Kerangka ----------
+  function renderKerangka() {
+    const c = document.getElementById("tab-riwayat");
+    if (!c) return;
+    const u = _state.user;
+    const bolehFilterCabang = isOwnerOrAdmin(u);
+    const cabOpt = _state.cabang.map((x) =>
+      `<option value="${esc(x.id)}" ${String(_state.cabangFilter) === String(x.id) ? "selected" : ""}>${esc(x.nama)}</option>`
+    ).join("");
 
-    // default filter
-    state.filter.tanggal = Core.tanggalLokalISO();
-    state.filter.cabang_id = '';
-    state.shown = state.limit;
-    state.data = [];
+    c.innerHTML = `
+      <div class="page">
+        <div class="card">
+          <div class="card-title">Riwayat Laporan</div>
+          <div class="form-row">
+            <div class="field">
+              <label for="rw-filter-tanggal">Filter Tanggal</label>
+              <input type="date" id="rw-filter-tanggal" class="input" value="${esc(_state.tanggal)}">
+            </div>
+            ${bolehFilterCabang ? `
+            <div class="field">
+              <label for="rw-filter-cabang">Filter Cabang</label>
+              <select id="rw-filter-cabang" class="input">
+                <option value="">Semua Cabang</option>
+                ${cabOpt}
+              </select>
+            </div>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="rw-btn-hariini">Hari Ini</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="rw-btn-kemarin">Kemarin</button>
+          </div>
+          <div id="rw-info" style="margin-top:10px;font-size:14px;color:#616161;"></div>
+        </div>
+        <div id="rw-list" style="margin-top:12px;"></div>
+        <div id="rw-more-wrap" style="margin-top:12px;text-align:center;display:none;">
+          <button type="button" class="btn btn-secondary" id="rw-btn-more">Muat Lebih Banyak</button>
+        </div>
+      </div>`;
 
-    // container
-    const container = document.getElementById('tab-riwayat');
-    if (!container) {
-      console.warn('[Riwayat] container #tab-riwayat tidak ditemukan');
-      return;
-    }
-    state.container = container;
-
-    buildShell(container);
-    bindEvents(container);
-    loadRiwayat(state.filter);
+    document.getElementById("rw-filter-tanggal").addEventListener("change", (e) => {
+      _state.tanggal = e.target.value || tglISO();
+      muatDaftar();
+    });
+    const selCab = document.getElementById("rw-filter-cabang");
+    if (selCab) selCab.addEventListener("change", (e) => {
+      _state.cabangFilter = e.target.value;
+      muatDaftar();
+    });
+    document.getElementById("rw-btn-hariini").addEventListener("click", () => {
+      _state.tanggal = tglISO();
+      document.getElementById("rw-filter-tanggal").value = _state.tanggal;
+      muatDaftar();
+    });
+    document.getElementById("rw-btn-kemarin").addEventListener("click", () => {
+      _state.tanggal = tglKemarin();
+      document.getElementById("rw-filter-tanggal").value = _state.tanggal;
+      muatDaftar();
+    });
+    document.getElementById("rw-btn-more").addEventListener("click", () => {
+      _state.tampil += _state.perHalaman;
+      renderList();
+    });
   }
 
-  // ---------- B. SHELL UI ----------
-  /**
-   * buildShell(container)
-   * Bangun struktur HTML tab riwayat: filter, info, daftar, load more.
-   */
-  function buildShell(container) {
-    const user = state.user;
-    const showCabangFilter = isAdminOrOwner(user);
+  // ---------- Render daftar ----------
+  function renderList() {
+    const list = document.getElementById("rw-list");
+    const info = document.getElementById("rw-info");
+    const moreWrap = document.getElementById("rw-more-wrap");
+    if (!list) return;
 
-    let cabangOptions = '<option value="">Semua Cabang</option>';
-    if (showCabangFilter) {
-      const list = (Core.getCacheCabang && Core.getCacheCabang()) || [];
-      cabangOptions += list.map(c =>
-        '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.nama) + '</option>'
-      ).join('');
-    }
-
-    container.innerHTML =
-      '<div class="riwayat-wrap">' +
-        '<div class="riwayat-filter">' +
-          '<label>Tanggal:</label>' +
-          '<input type="date" id="riwayat-filter-tanggal" value="' + escapeHtml(state.filter.tanggal) + '" />' +
-          '<button type="button" class="btn btn-sm" id="riwayat-btn-hariini">Hari Ini</button>' +
-          '<button type="button" class="btn btn-sm" id="riwayat-btn-kemarin">Kemarin</button>' +
-          (showCabangFilter
-            ? '<label style="margin-left:12px;">Cabang:</label>' +
-              '<select id="riwayat-filter-cabang">' + cabangOptions + '</select>'
-            : '') +
-        '</div>' +
-        '<div class="riwayat-info" id="riwayat-info" style="margin:8px 0;font-weight:600;"></div>' +
-        '<div class="riwayat-list" id="riwayat-list"></div>' +
-        '<div class="riwayat-loadmore" id="riwayat-loadmore" style="text-align:center;margin:12px 0;"></div>' +
-      '</div>';
-  }
-
-  // ---------- EVENT BINDING ----------
-  /**
-   * bindEvents(container)
-   * Pasang event listener untuk filter, tombol cepat, dan load more.
-   */
-  function bindEvents(container) {
-    const inpTanggal = container.querySelector('#riwayat-filter-tanggal');
-    const btnHariIni = container.querySelector('#riwayat-btn-hariini');
-    const btnKemarin = container.querySelector('#riwayat-btn-kemarin');
-    const selCabang = container.querySelector('#riwayat-filter-cabang');
-    const btnLoadMore = container.querySelector('#riwayat-loadmore');
-
-    if (inpTanggal) {
-      inpTanggal.addEventListener('change', function () {
-        const val = Core.normalisasiTanggal(this.value) || this.value;
-        state.filter.tanggal = val;
-        state.shown = state.limit;
-        loadRiwayat(state.filter);
-      });
-    }
-    if (btnHariIni) {
-      btnHariIni.addEventListener('click', function () {
-        state.filter.tanggal = Core.tanggalLokalISO();
-        if (inpTanggal) inpTanggal.value = state.filter.tanggal;
-        state.shown = state.limit;
-        loadRiwayat(state.filter);
-      });
-    }
-    if (btnKemarin) {
-      btnKemarin.addEventListener('click', function () {
-        state.filter.tanggal = tanggalKemarinISO();
-        if (inpTanggal) inpTanggal.value = state.filter.tanggal;
-        state.shown = state.limit;
-        loadRiwayat(state.filter);
-      });
-    }
-    if (selCabang) {
-      selCabang.addEventListener('change', function () {
-        state.filter.cabang_id = this.value;
-        state.shown = state.limit;
-        loadRiwayat(state.filter);
-      });
-    }
-    if (btnLoadMore) {
-      btnLoadMore.addEventListener('click', function (e) {
-        if (e.target && e.target.id === 'riwayat-btn-loadmore') {
-          state.shown += state.limit;
-          renderRiwayat(state.data, state.user);
-        }
-      });
-    }
-  }
-
-  // ---------- A. LOAD ----------
-  /**
-   * loadRiwayat(filter)
-   * Ambil data laporan_harian sesuai role + filter tanggal/cabang,
-   * lalu render ke container.
-   */
-  function loadRiwayat(filter) {
-    const user = state.user;
-    const listEl = state.container && state.container.querySelector('#riwayat-list');
-    if (listEl) listEl.innerHTML = '<div class="riwayat-loading">Memuat...</div>';
-
-    // Susun filter read ke server
-    const readFilter = {};
-    if (filter && filter.tanggal) {
-      readFilter.tanggal = Core.normalisasiTanggal(filter.tanggal) || filter.tanggal;
-    }
-    if (isAdminOrOwner(user)) {
-      if (filter && filter.cabang_id) readFilter.cabang_id = filter.cabang_id;
-    } else if (isKepalaToko(user)) {
-      readFilter.cabang_id = user.cabang_id;
-    } else if (isKaryawan(user)) {
-      readFilter.user_id = user.id;
-    }
-
-    Core.apiRead('laporan_harian', readFilter)
-      .then(function (rows) {
-        let data = Array.isArray(rows) ? rows.slice() : [];
-
-        // Safety filter di frontend (jaga-jaga jika server belum menerapkan)
-        if (isKaryawan(user)) {
-          data = data.filter(r => String(r.user_id) === String(user.id));
-        } else if (isKepalaToko(user)) {
-          data = data.filter(r => String(r.cabang_id) === String(user.cabang_id));
-        }
-
-        // Filter tanggal juga di frontend jika kolom tanggal ada
-        const tgl = Core.normalisasiTanggal(filter && filter.tanggal);
-        if (tgl) {
-          data = data.filter(r => {
-            const rt = Core.normalisasiTanggal(r.tanggal || r.tgl || r.date);
-            return !rt || rt === tgl;
-          });
-        }
-        // Filter cabang untuk admin/owner jika dipilih
-        if (isAdminOrOwner(user) && filter && filter.cabang_id) {
-          data = data.filter(r => String(r.cabang_id) === String(filter.cabang_id));
-        }
-
-        // Urut terbaru dulu (jika ada kolom id/timestamp)
-        data.sort(function (a, b) {
-          const ai = toNumber(a.id || a.row_index || a.timestamp);
-          const bi = toNumber(b.id || b.row_index || b.timestamp);
-          return bi - ai;
-        });
-
-        state.data = data;
-        state.shown = state.limit;
-        renderRiwayat(data, user);
-      })
-      .catch(function (err) {
-        console.error('[Riwayat] gagal load:', err);
-        if (listEl) {
-          listEl.innerHTML = '<div class="riwayat-empty">Gagal memuat laporan. ' +
-            escapeHtml(err && err.message ? err.message : '') + '</div>';
-        }
-        if (Core.showToast) Core.showToast('Gagal memuat riwayat laporan', 'error');
-      });
-  }
-
-  // ---------- A/B. RENDER ----------
-  /**
-   * renderRiwayat(data, user)
-   * Tampilkan info jumlah data + daftar card laporan (maks state.shown)
-   * + tombol "Muat Lebih Banyak" jika masih ada sisa.
-   */
-  function renderRiwayat(data, user) {
-    if (!state.container) return;
-    const infoEl = state.container.querySelector('#riwayat-info');
-    const listEl = state.container.querySelector('#riwayat-list');
-    const loadMoreEl = state.container.querySelector('#riwayat-loadmore');
-
-    if (!listEl) return;
-
-    const tglTampil = formatTanggalIndo(state.filter.tanggal);
-    const total = data.length;
-
-    if (infoEl) {
-      infoEl.textContent = 'Menampilkan laporan tanggal ' + tglTampil +
-        ' — ' + total + ' data';
-    }
+    const u = _state.user;
+    const total = _state.data.length;
+    const tampil = Math.min(_state.tampil, total);
+    const potong = _state.data.slice(0, tampil);
 
     if (total === 0) {
-      listEl.innerHTML = '<div class="riwayat-empty">Tidak ada laporan pada tanggal ini</div>';
-      if (loadMoreEl) loadMoreEl.innerHTML = '';
+      list.innerHTML = `<div class="empty-state">Tidak ada laporan pada tanggal ini</div>`;
+      info.textContent = `Menampilkan laporan tanggal ${fmtTglIndo(_state.tanggal)} — 0 data`;
+      moreWrap.style.display = "none";
       return;
     }
 
-    const slice = data.slice(0, state.shown);
-    const html = slice.map(function (row) {
-      return buildCard(row, user);
-    }).join('');
-    listEl.innerHTML = html;
+    info.textContent = `Menampilkan laporan tanggal ${fmtTglIndo(_state.tanggal)} — ${total} data`;
 
-    // load more
-    if (loadMoreEl) {
-      if (state.shown < total) {
-        loadMoreEl.innerHTML =
-          '<button type="button" class="btn btn-sm" id="riwayat-btn-loadmore">' +
-          'Muat Lebih Banyak (' + (total - state.shown) + ' lagi)</button>';
-      } else {
-        loadMoreEl.innerHTML = '';
-      }
-    }
+    list.innerHTML = potong.map((r) => {
+      const motor = Number(r.motor_dicuci) || 0;
+      const um = Number(r.unit_mobil) || 0;
+      const tips = Number(r.tips) || 0;
+      const bonus = Number(r.bonus) || 0;
+      const kasbon = Number(r.kasbon) || 0;
+      const wifi = Number(r.wifi) || 0;
+      const porsiMobil = Number(r.porsi_mobil) || 0;
+      const totalGaji = (motor * 3000) + tips + porsiMobil + bonus - kasbon - wifi;
+      const hadir = String(r.hadir).toLowerCase() !== "false";
+      const tembus = String(r.tembus_target).toLowerCase() === "true";
+      const freelance = isFreelanceRow(r);
+      const nama = namaUserById(r.user_id);
 
-    // Pasang aksi edit/hapus
-    bindCardActions(listEl);
-  }
+      const badgeFreelance = freelance ? `<span class="badge badge-yellow">FREELANCE</span>` : "";
+      const badgeTembus = tembus ? `<span class="badge badge-gold">TEMBUS TARGET</span>` : "";
+      const badgeMut = badgeMutasi(r);
 
-  /**
-   * buildCard(row, user)
-   * Bangun satu card laporan beserta badge & tombol aksi sesuai role.
-   */
-  function buildCard(row, user) {
-    const nama = getNamaUser(row);
-    const cabangNama = getNamaCabang(row.cabang_id);
-    const tanggal = formatTanggalIndo(Core.normalisasiTanggal(row.tanggal || row.tgl || row.date) || row.tanggal);
+      const bolehEdit = isOwnerOrAdmin(u) || (isKT(u) && String(r.cabang_id) === String(u.cabang_id));
+      const bolehHapus = isOwnerOrAdmin(u);
 
-    const motor = toNumber(row.motor_dicuci);
-    const unitMobil = toNumber(row.unit_mobil);
-    const tips = toNumber(row.tips);
-    const bonus = toNumber(row.bonus);
-    const kasbon = toNumber(row.kasbon);
-    const wifi = toNumber(row.wifi);
-    const hadir = row.hadir;
-    const totalGaji = toNumber(
-      row.total_gaji !== undefined ? row.total_gaji :
-      (row.total !== undefined ? row.total : 0)
-    );
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div>
+              <b>${esc(nama)}</b> ${badgeFreelance} ${badgeMut} ${badgeTembus}
+              <div style="font-size:13px;color:#616161;">
+                ${esc(fmtTglIndo(normTgl(r.tanggal)))} • ${esc(namaCabangById(r.cabang_id))} • ${hadir ? "Hadir" : "Tidak Hadir"}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:18px;font-weight:700;color:#B71C1C;">${fmtRp(totalGaji)}</div>
+              <div style="font-size:12px;color:#616161;">total gaji</div>
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:14px;">
+            <div style="display:flex;justify-content:space-between;"><span>Motor dicuci</span><span>${motor} motor</span></div>
+            ${um > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Unit mobil</span><span>${um} mobil</span></div>` : ""}
+            <div style="display:flex;justify-content:space-between;"><span>Tips</span><span>${fmtRp(tips)}</span></div>
+            ${porsiMobil > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Porsi mobil</span><span>${fmtRp(porsiMobil)}</span></div>` : ""}
+            <div style="display:flex;justify-content:space-between;"><span>Bonus</span><span>${fmtRp(bonus)}</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Kasbon</span><span>${fmtRp(kasbon)}</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Wifi</span><span>${fmtRp(wifi)}</span></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+            ${bolehEdit ? `<button type="button" class="btn btn-secondary btn-sm" data-rw-edit="${esc(r.id)}">Edit</button>` : ""}
+            ${bolehHapus ? `<button type="button" class="btn btn-danger btn-sm" data-rw-hapus="${esc(r.id)}">Hapus</button>` : ""}
+          </div>
+        </div>`;
+    }).join("");
 
-    const badges = [];
-    if (isFreelanceRow(row)) {
-      badges.push('<span class="badge badge-freelance">FREELANCE</span>');
-    }
-    if (isMutasiAsal(row)) {
-      badges.push('<span class="badge badge-mutasi-asal">MUTASI ASAL</span>');
-    }
-    if (isMutasiTujuan(row)) {
-      badges.push('<span class="badge badge-mutasi-tujuan">MUTASI TUJUAN</span>');
-    }
-    if (row.tembus_target === true || row.tembus_target === 'TRUE' ||
-        row.tembus_target === 'true' || row.tembus_target === 1) {
-      badges.push('<span class="badge badge-emas">TEMBUS TARGET</span>');
-    }
-
-    // Tombol aksi sesuai role
-    const canEdit = isAdminOrOwner(user) || isKepalaToko(user);
-    const canDelete = isAdminOrOwner(user);
-    const rowId = row.id || row.row_index || row._id;
-
-    let aksiHtml = '';
-    if (canEdit || canDelete) {
-      aksiHtml = '<div class="riwayat-aksi">' +
-        (canEdit
-          ? '<button type="button" class="btn btn-sm btn-edit" data-aksi="edit" data-id="' +
-            escapeHtml(rowId) + '">Edit</button>'
-          : '') +
-        (canDelete
-          ? '<button type="button" class="btn btn-sm btn-hapus" data-aksi="hapus" data-id="' +
-            escapeHtml(rowId) + '">Hapus</button>'
-          : '') +
-        '</div>';
-    }
-
-    return (
-      '<div class="riwayat-card" data-id="' + escapeHtml(rowId) + '">' +
-        '<div class="riwayat-card-head">' +
-          '<strong>' + escapeHtml(nama) + '</strong> ' +
-          badges.join(' ') +
-          '<span class="riwayat-tanggal">' + escapeHtml(tanggal) + '</span>' +
-        '</div>' +
-        '<div class="riwayat-card-body">' +
-          '<div>Cabang: <b>' + escapeHtml(cabangNama) + '</b></div>' +
-          '<div>Motor: <b>' + motor + '</b>' +
-            (unitMobil > 0 ? ' &nbsp;|&nbsp; Unit Mobil: <b>' + unitMobil + '</b>' : '') +
-          '</div>' +
-          '<div>Tips: <b>' + escapeHtml(Core.formatRupiah(tips)) + '</b>' +
-            ' &nbsp;|&nbsp; Bonus: <b>' + escapeHtml(Core.formatRupiah(bonus)) + '</b>' +
-          '</div>' +
-          '<div>Kasbon: <b>' + escapeHtml(Core.formatRupiah(kasbon)) + '</b>' +
-            ' &nbsp;|&nbsp; Wifi: <b>' + escapeHtml(Core.formatRupiah(wifi)) + '</b>' +
-          '</div>' +
-          '<div>Hadir: <b>' + escapeHtml(hadir === undefined || hadir === null ? '-' : hadir) + '</b>' +
-            ' &nbsp;|&nbsp; Total Gaji: <b>' + escapeHtml(Core.formatRupiah(totalGaji)) + '</b>' +
-          '</div>' +
-          (row.catatan
-            ? '<div class="riwayat-catatan">Catatan: ' + escapeHtml(row.catatan) + '</div>'
-            : '') +
-        '</div>' +
-        aksiHtml +
-      '</div>'
-    );
-  }
-
-  /**
-   * bindCardActions(listEl)
-   * Pasang listener tombol Edit & Hapus pada card yang baru dirender.
-   */
-  function bindCardActions(listEl) {
-    if (!listEl) return;
-    listEl.querySelectorAll('button[data-aksi]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const aksi = this.getAttribute('data-aksi');
-        const id = this.getAttribute('data-id');
-        const row = state.data.find(function (r) {
-          const rid = r.id || r.row_index || r._id;
-          return String(rid) === String(id);
-        });
-        if (!row) {
-          if (Core.showToast) Core.showToast('Data laporan tidak ditemukan', 'error');
-          return;
-        }
-        if (aksi === 'edit') {
-          editLaporan(id, row);
-        } else if (aksi === 'hapus') {
-          hapusLaporan(id, row);
-        }
+    list.querySelectorAll("[data-rw-edit]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.getAttribute("data-rw-edit");
+        const row = _state.data.find((x) => String(x.id) === String(id));
+        if (row) bukaFormEdit(row);
       });
     });
-  }
-
-  // ---------- E. EDIT ----------
-  /**
-   * editLaporan(id, row)
-   * Buka modal edit laporan. Field: motor_dicuci, unit_mobil, tips, bonus,
-   * kasbon, wifi (read-only), hadir, catatan.
-   * Hanya Admin/Owner/KT yang boleh.
-   */
-  function editLaporan(id, row) {
-    const user = state.user;
-    if (!user) return;
-
-    // Cek hak akses
-    if (isKaryawan(user)) {
-      if (Core.showToast) Core.showToast('Anda tidak dapat mengedit laporan', 'error');
-      return;
-    }
-    if (isKepalaToko(user) && String(row.cabang_id) !== String(user.cabang_id)) {
-      if (Core.showToast) Core.showToast('Tidak boleh mengedit laporan cabang lain', 'error');
-      return;
-    }
-
-    state.editingRow = row;
-    const rowId = id || row.id || row.row_index || row._id;
-
-    // Hapus modal lama jika ada
-    if (state.modalEl && state.modalEl.parentNode) {
-      state.modalEl.parentNode.removeChild(state.modalEl);
-    }
-
-    const modal = document.createElement('div');
-    modal.className = 'modal-overlay riwayat-modal';
-    modal.id = 'riwayat-modal-edit';
-    modal.innerHTML =
-      '<div class="modal-box" role="dialog" aria-modal="true">' +
-        '<div class="modal-header">' +
-          '<h3>Edit Laporan</h3>' +
-          '<button type="button" class="modal-close" id="riwayat-modal-close">&times;</button>' +
-        '</div>' +
-        '<div class="modal-body">' +
-          '<div class="form-row">' +
-            '<label>Motor Dicuci</label>' +
-            '<input type="number" id="edit-motor" min="0" step="1" value="' + toNumber(row.motor_dicuci) + '" />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Unit Mobil</label>' +
-            '<input type="number" id="edit-mobil" min="0" step="1" value="' + toNumber(row.unit_mobil) + '" />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Tips</label>' +
-            '<input type="number" id="edit-tips" min="0" step="1000" value="' + toNumber(row.tips) + '" />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Bonus</label>' +
-            '<input type="number" id="edit-bonus" min="0" step="1000" value="' + toNumber(row.bonus) + '" />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Kasbon (maks 20.000)</label>' +
-            '<input type="number" id="edit-kasbon" min="0" max="20000" step="1000" value="' + toNumber(row.kasbon) + '" />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Wifi (otomatis)</label>' +
-            '<input type="text" id="edit-wifi" value="' + escapeHtml(Core.formatRupiah(toNumber(row.wifi))) + '" readonly />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Hadir</label>' +
-            '<input type="number" id="edit-hadir" min="0" step="1" value="' + escapeHtml(row.hadir === undefined || row.hadir === null ? '' : row.hadir) + '" />' +
-          '</div>' +
-          '<div class="form-row">' +
-            '<label>Catatan</label>' +
-            '<textarea id="edit-catatan" rows="2">' + escapeHtml(row.catatan || '') + '</textarea>' +
-          '</div>' +
-        '</div>' +
-        '<div class="modal-footer">' +
-          '<button type="button" class="btn" id="riwayat-modal-cancel">Batal</button>' +
-          '<button type="button" class="btn btn-primary" id="riwayat-modal-save">Simpan</button>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(modal);
-    state.modalEl = modal;
-
-    if (Auth && typeof Auth.setModalTerbuka === 'function') {
-      Auth.setModalTerbuka(true);
-    }
-
-    function tutupModal() {
-      if (state.modalEl && state.modalEl.parentNode) {
-        state.modalEl.parentNode.removeChild(state.modalEl);
-      }
-      state.modalEl = null;
-      state.editingRow = null;
-      if (Auth && typeof Auth.setModalTerbuka === 'function') {
-        Auth.setModalTerbuka(false);
-      }
-    }
-
-    modal.querySelector('#riwayat-modal-close').addEventListener('click', tutupModal);
-    modal.querySelector('#riwayat-modal-cancel').addEventListener('click', tutupModal);
-    modal.addEventListener('click', function (e) {
-      if (e.target === modal) tutupModal();
+    list.querySelectorAll("[data-rw-hapus]").forEach((b) => {
+      b.addEventListener("click", () => hapusLaporan(b.getAttribute("data-rw-hapus")));
     });
 
-    modal.querySelector('#riwayat-modal-save').addEventListener('click', function () {
-      // Validasi
-      const motor = toNumber(modal.querySelector('#edit-motor').value);
-      const mobil = toNumber(modal.querySelector('#edit-mobil').value);
-      const tips = toNumber(modal.querySelector('#edit-tips').value);
-      const bonus = toNumber(modal.querySelector('#edit-bonus').value);
-      const kasbon = toNumber(modal.querySelector('#edit-kasbon').value);
-      const hadirRaw = modal.querySelector('#edit-hadir').value;
-      const hadir = hadirRaw === '' ? '' : toNumber(hadirRaw);
-      const catatan = modal.querySelector('#edit-catatan').value;
+    moreWrap.style.display = total > tampil ? "block" : "none";
+  }
 
-      if (motor < 0 || mobil < 0) {
-        if (Core.showToast) Core.showToast('Motor / unit mobil tidak boleh negatif', 'error');
-        return;
-      }
-      if (kasbon < 0 || kasbon > 20000) {
-        if (Core.showToast) Core.showToast('Kasbon maksimal Rp20.000', 'error');
-        return;
-      }
-      if (tips < 0 || bonus < 0) {
-        if (Core.showToast) Core.showToast('Tips / bonus tidak boleh negatif', 'error');
-        return;
+  // ---------- Muat data sesuai role ----------
+  async function muatDaftar() {
+    const list = document.getElementById("rw-list");
+    if (list) list.innerHTML = `<div class="loading-inline">Memuat laporan...</div>`;
+
+    const u = _state.user;
+    try {
+      let data = await loadLaporanRaw(_state.tanggal ? { tanggal: _state.tanggal } : {});
+      // normalisasi tanggal & fallback filter di frontend
+      data = data.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+
+      if (_state.tanggal) {
+        let filtered = data.filter((r) => r._tanggal === _state.tanggal);
+        if (filtered.length === 0 && data.length > 0) {
+          const semua = await loadLaporanRaw();
+          data = semua.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+          filtered = data.filter((r) => r._tanggal === _state.tanggal);
+        }
+        data = filtered;
       }
 
-      // Siapkan payload perubahan + detail log
-      const lama = {
-        motor_dicuci: toNumber(row.motor_dicuci),
-        unit_mobil: toNumber(row.unit_mobil),
-        tips: toNumber(row.tips),
-        bonus: toNumber(row.bonus),
-        kasbon: toNumber(row.kasbon),
-        hadir: row.hadir,
-        catatan: row.catatan || ''
-      };
-      const baru = {
-        motor_dicuci: motor,
-        unit_mobil: mobil,
-        tips: tips,
-        bonus: bonus,
-        kasbon: kasbon,
-        hadir: hadir,
-        catatan: catatan
-        // wifi tidak diubah (read-only, aturan Rp1.000)
-      };
+      // Filter role
+      if (isKT(u)) {
+        data = data.filter((r) => String(r.cabang_id) === String(u.cabang_id));
+      } else if (isKaryawan(u)) {
+        data = data.filter((r) => String(r.user_id) === String(u.id));
+      }
 
+      // Filter cabang (Owner/Admin)
+      if (_state.cabangFilter) {
+        data = data.filter((r) => String(r.cabang_id) === String(_state.cabangFilter));
+      }
+
+      // Urutkan
+      data.sort((a, b) => {
+        const ta = String(a.tanggal || "");
+        const tb = String(b.tanggal || "");
+        if (ta !== tb) return tb.localeCompare(ta);
+        return String(a.user_id || "").localeCompare(String(b.user_id || ""));
+      });
+
+      _state.data = data;
+      _state.tampil = _state.perHalaman;
+      renderList();
+    } catch (err) {
+      if (list) list.innerHTML = `<div class="empty-state">Gagal memuat: ${esc(err.message || err)}</div>`;
+    }
+  }
+
+  // ---------- Form Edit ----------
+  function modalEditHTML(row) {
+    return `
+      <div class="modal-overlay" id="rw-edit-overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>Edit Laporan</h3>
+            <div style="font-size:13px;color:#616161;">${esc(namaUserById(row.user_id))} • ${esc(namaCabangById(row.cabang_id))} • ${esc(fmtTglIndo(normTgl(row.tanggal)))}</div>
+          </div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="field">
+                <label for="rw-e-motor">Motor Dicuci</label>
+                <input type="number" id="rw-e-motor" class="input" min="0" value="${esc(row.motor_dicuci ?? 0)}">
+              </div>
+              <div class="field">
+                <label for="rw-e-mobil">Unit Mobil</label>
+                <input type="number" id="rw-e-mobil" class="input" min="0" value="${esc(row.unit_mobil ?? 0)}">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="rw-e-tips">Tips (Rp)</label>
+                <input type="text" id="rw-e-tips" class="input" inputmode="numeric" value="${esc(row.tips ?? 0)}">
+              </div>
+              <div class="field">
+                <label for="rw-e-bonus">Bonus (Rp)</label>
+                <input type="text" id="rw-e-bonus" class="input" inputmode="numeric" value="${esc(row.bonus ?? 0)}">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="rw-e-kasbon">Kasbon (Rp) — maks 20.000</label>
+                <input type="text" id="rw-e-kasbon" class="input" inputmode="numeric" value="${esc(row.kasbon ?? 0)}">
+              </div>
+              <div class="field">
+                <label>Wifi (wajib)</label>
+                <input type="text" class="input" value="Rp 1.000" readonly>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rw-e-hadir">Hadir</label>
+              <select id="rw-e-hadir" class="input">
+                <option value="TRUE" ${String(row.hadir).toLowerCase() !== "false" ? "selected" : ""}>Hadir</option>
+                <option value="FALSE" ${String(row.hadir).toLowerCase() === "false" ? "selected" : ""}>Tidak Hadir</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rw-e-catatan">Catatan (opsional)</label>
+              <input type="text" id="rw-e-catatan" class="input" value="${esc(row.catatan || "")}">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="rw-e-batal">Batal</button>
+            <button type="button" class="btn btn-primary" id="rw-e-simpan">Simpan</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function bukaFormEdit(row) {
+    const lama = document.getElementById("rw-edit-overlay");
+    if (lama) lama.remove();
+    const wrap = document.createElement("div");
+    wrap.innerHTML = modalEditHTML(row);
+    document.body.appendChild(wrap.firstElementChild);
+    const overlay = document.getElementById("rw-edit-overlay");
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) tutupFormEdit(); });
+    document.getElementById("rw-e-batal").addEventListener("click", tutupFormEdit);
+    document.getElementById("rw-e-simpan").addEventListener("click", () => simpanEdit(row));
+    setModal(true);
+  }
+
+  function tutupFormEdit() {
+    const o = document.getElementById("rw-edit-overlay");
+    if (o) o.remove();
+    setModal(false);
+  }
+
+  async function simpanEdit(row) {
+    const motor = Number(document.getElementById("rw-e-motor").value) || 0;
+    const unitMobil = Number(document.getElementById("rw-e-mobil").value) || 0;
+    const tips = Core.parseAngkaRibuan(document.getElementById("rw-e-tips").value);
+    const bonus = Core.parseAngkaRibuan(document.getElementById("rw-e-bonus").value);
+    const kasbon = Core.parseAngkaRibuan(document.getElementById("rw-e-kasbon").value);
+    const hadir = document.getElementById("rw-e-hadir").value;
+    const catatan = document.getElementById("rw-e-catatan").value.trim();
+
+    if (motor < 0 || unitMobil < 0) { toast("Motor/mobil tidak boleh negatif.", "error"); return; }
+    if (kasbon > 20000) { toast("Kasbon maksimal 20.000.", "error"); return; }
+
+    const wifi = 1000;
+    const porsiMobil = Number(row.porsi_mobil) || 0;
+
+    try {
       const changes = [];
-      Object.keys(baru).forEach(function (k) {
-        const lv = lama[k] === undefined || lama[k] === null ? '' : String(lama[k]);
-        const nv = baru[k] === undefined || baru[k] === null ? '' : String(baru[k]);
-        if (lv !== nv) {
-          changes.push(k + ': "' + lv + '" → "' + nv + '"');
-        }
+      if (Number(row.motor_dicuci) !== motor) changes.push(`motor ${row.motor_dicuci} → ${motor}`);
+      if (Number(row.unit_mobil) !== unitMobil) changes.push(`mobil ${row.unit_mobil} → ${unitMobil}`);
+      if (Number(row.tips) !== tips) changes.push(`tips ${row.tips} → ${tips}`);
+      if (Number(row.bonus) !== bonus) changes.push(`bonus ${row.bonus} → ${bonus}`);
+      if (Number(row.kasbon) !== kasbon) changes.push(`kasbon ${row.kasbon} → ${kasbon}`);
+      if (String(row.hadir).toUpperCase() !== hadir) changes.push(`hadir ${row.hadir} → ${hadir}`);
+
+      await Core.apiUpdate("laporan_harian", row.id, {
+        motor_dicuci: motor,
+        unit_mobil: unitMobil,
+        tips, bonus, kasbon,
+        wifi,
+        hadir,
+        catatan,
+        updated_at: new Date().toISOString()
       });
 
-      if (changes.length === 0) {
-        if (Core.showToast) Core.showToast('Tidak ada perubahan', 'info');
-        return;
-      }
+      await catatLog("EDIT_LAPORAN", `Edit laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(normTgl(row.tanggal))}: ${changes.join(", ") || "tanpa perubahan"}`, "KUNING");
 
-      Core.apiUpdate('laporan_harian', rowId, baru)
-        .then(function () {
-          const nama = getNamaUser(row);
-          const tglIndo = formatTanggalIndo(
-            Core.normalisasiTanggal(row.tanggal || row.tgl || row.date) || row.tanggal
-          );
-          catatLog(
-            'EDIT_LAPORAN',
-            nama + ' tanggal ' + tglIndo + ': ' + changes.join('; '),
-            'KUNING'
-          );
-          if (Core.showToast) Core.showToast('Laporan berhasil diperbarui', 'success');
-          tutupModal();
-          loadRiwayat(state.filter);
-        })
-        .catch(function (err) {
-          console.error('[Riwayat] gagal update:', err);
-          if (Core.showToast) {
-            Core.showToast('Gagal menyimpan perubahan: ' +
-              (err && err.message ? err.message : 'unknown'), 'error');
-          }
-        });
-    });
+      tutupFormEdit();
+      toast("Laporan tersimpan.", "sukses");
+      await muatDaftar();
+    } catch (err) {
+      toast("Gagal simpan: " + (err.message || err), "error");
+    }
   }
 
-  // ---------- F. HAPUS ----------
-  /**
-   * hapusLaporan(id, row)
-   * Konfirmasi → Core.apiDelete('laporan_harian', id) → catat log HAPUS_LAPORAN.
-   * Hanya Admin & Owner.
-   */
-  function hapusLaporan(id, row) {
-    const user = state.user;
-    if (!isAdminOrOwner(user)) {
-      if (Core.showToast) Core.showToast('Hanya Admin/Owner yang dapat menghapus', 'error');
-      return;
+  // ---------- Hapus ----------
+  async function hapusLaporan(id) {
+    const row = _state.data.find((x) => String(x.id) === String(id));
+    if (!row) return;
+    const ok = await confirm(`Yakin hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(normTgl(row.tanggal))}?`, "Hapus Laporan");
+    if (!ok) return;
+    try {
+      await Core.apiDelete("laporan_harian", id);
+      await catatLog("HAPUS_LAPORAN", `Hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(normTgl(row.tanggal))}`, "MERAH");
+      toast("Laporan dihapus.", "sukses");
+      await muatDaftar();
+    } catch (err) {
+      toast("Gagal hapus: " + (err.message || err), "error");
     }
-
-    const rowId = id || (row && (row.id || row.row_index || row._id));
-    if (!rowId) {
-      if (Core.showToast) Core.showToast('ID laporan tidak ditemukan', 'error');
-      return;
-    }
-
-    const nama = row ? getNamaUser(row) : '-';
-    const tglIndo = row
-      ? formatTanggalIndo(Core.normalisasiTanggal(row.tanggal || row.tgl || row.date) || row.tanggal)
-      : '-';
-
-    const konfirmasi = Core.showConfirm
-      ? Core.showConfirm('Hapus laporan ' + nama + ' tanggal ' + tglIndo + '? Tindakan ini tidak dapat dibatalkan.')
-      : Promise.resolve(window.confirm('Hapus laporan ini?'));
-
-    Promise.resolve(konfirmasi).then(function (ok) {
-      if (!ok) return;
-
-      Core.apiDelete('laporan_harian', rowId)
-        .then(function () {
-          catatLog(
-            'HAPUS_LAPORAN',
-            nama + ' tanggal ' + tglIndo + ' (id=' + rowId + ')',
-            'MERAH'
-          );
-          if (Core.showToast) Core.showToast('Laporan berhasil dihapus', 'success');
-          loadRiwayat(state.filter);
-        })
-        .catch(function (err) {
-          console.error('[Riwayat] gagal hapus:', err);
-          if (Core.showToast) {
-            Core.showToast('Gagal menghapus laporan: ' +
-              (err && err.message ? err.message : 'unknown'), 'error');
-          }
-        });
-    });
   }
 
-  // ---------- Ekspor ke global ----------
-  window.Riwayat = {
-    initRiwayat: initRiwayat,
-    loadRiwayat: loadRiwayat,
-    renderRiwayat: renderRiwayat,
-    editLaporan: editLaporan,
-    hapusLaporan: hapusLaporan,
-    // helper opsional
-    _state: state
-  };
+  // ---------- Init ----------
+  async function initRiwayat(user) {
+    const u = user || getUser();
+    if (!u) return;
+    _state.user = u;
+    if (!_state.tanggal) _state.tanggal = tglISO();
+    _state.cabang = await loadCabang(true);
+    _state.users = await loadUsers(true);
+    renderKerangka();
+    await muatDaftar();
+  }
 
-  // Ekspos juga sebagai top-level global jika dibutuhkan
-  window.initRiwayat = initRiwayat;
-  window.loadRiwayat = loadRiwayat;
-  window.renderRiwayat = renderRiwayat;
-  window.editLaporan = editLaporan;
-  window.hapusLaporan = hapusLaporan;
+  Riwayat.initRiwayat = initRiwayat;
+  Riwayat.muatDaftar = muatDaftar;
 
+  window.Riwayat = Riwayat;
 })();

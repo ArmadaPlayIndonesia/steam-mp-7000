@@ -1,5 +1,5 @@
 /* ============================================================
- * js/dashboard.js — Tab Dashboard (semua role) + porsi mobil
+ * js/dashboard.js — Tab Dashboard (semua role) — versi perbaikan
  * Steam MP 7000
  * ============================================================ */
 
@@ -12,6 +12,7 @@
     laporan: [], pengeluaran: [], mutasi: []
   };
 
+  // ---------- Helper ----------
   function getUser() {
     if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
     if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
@@ -43,6 +44,10 @@
     if (window.Core && typeof Core.formatRupiah === "function") return Core.formatRupiah(Number(n) || 0);
     return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
   }
+  function toast(msg, tipe) {
+    if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
+    else alert(msg);
+  }
   function roleOf(u) { return (u?.role || "").toUpperCase(); }
   function isOwner(u) { return roleOf(u) === "OWNER"; }
   function isAdmin(u) { return roleOf(u) === "ADMIN"; }
@@ -50,28 +55,36 @@
   function isKaryawan(u) { return roleOf(u) === "KARYAWAN"; }
   function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
 
+  function unwrapArray(res) {
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
+  }
+
+  // ---------- Load data ----------
   async function loadCabang(force) {
-    if (window.Core && typeof Core.getCabang === "function") return await Core.getCabang(force === true);
-    const res = await Core.apiRead("cabang");
-    return Array.isArray(res) ? res : (res && res.data) || [];
+    if (window.Core && typeof Core.getCabang === "function") return unwrapArray(await Core.getCabang(force === true));
+    return unwrapArray(await Core.apiRead("cabang"));
   }
   async function loadUsers(force) {
-    if (window.Core && typeof Core.getUsers === "function") return await Core.getUsers(force === true);
-    const res = await Core.apiRead("users");
-    return Array.isArray(res) ? res : (res && res.data) || [];
+    if (window.Core && typeof Core.getUsers === "function") return unwrapArray(await Core.getUsers(force === true));
+    return unwrapArray(await Core.apiRead("users"));
   }
   async function loadLaporanRaw() {
-    const res = await Core.apiRead("laporan_harian");
-    return Array.isArray(res) ? res : (res && res.data) || [];
+    let data = unwrapArray(await Core.apiRead("laporan_harian"));
+    return data.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
   }
   async function loadPengeluaranRaw() {
-    try { const res = await Core.apiRead("pengeluaran"); return Array.isArray(res) ? res : (res && res.data) || []; }
-    catch { return []; }
+    try {
+      let data = unwrapArray(await Core.apiRead("pengeluaran"));
+      return data.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+    } catch { return []; }
   }
   async function loadMutasiRaw() {
-    try { const res = await Core.apiRead("mutasi"); return Array.isArray(res) ? res : (res && res.data) || []; }
+    try { return unwrapArray(await Core.apiRead("mutasi")); }
     catch { return []; }
   }
+
   function namaCabang(id) {
     const c = _state.cabang.find((x) => String(x.id) === String(id));
     return c ? c.nama : "-";
@@ -94,10 +107,15 @@
   function kasbonBaris(r) { return Number(r.kasbon) || 0; }
   function wifiBaris(r) { return Number(r.wifi) || 0; }
 
+  function hitungGajiBaris(r) {
+    return motorBaris(r) * 3000 + tipsBaris(r) + porsiMobilBaris(r) + bonusBaris(r) - kasbonBaris(r) - wifiBaris(r);
+  }
+
+  // ---------- Rekap ----------
   function totalMotorPerCabangHariIni(laporan, tgl) {
     const map = {};
     laporan.forEach((r) => {
-      if (normTgl(r.tanggal) !== tgl) return;
+      if (r._tanggal !== tgl) return;
       const cid = String(r.cabang_id || ""); if (!cid) return;
       map[cid] = (map[cid] || 0) + motorBaris(r);
     });
@@ -106,69 +124,105 @@
   function totalMotorPerCabangBulanIni(laporan) {
     const prefix = bulanBerjalanPrefix(); const map = {};
     laporan.forEach((r) => {
-      const tgl = normTgl(r.tanggal); if (!tgl.startsWith(prefix)) return;
+      if (!r._tanggal.startsWith(prefix)) return;
       const cid = String(r.cabang_id || ""); if (!cid) return;
       map[cid] = (map[cid] || 0) + motorBaris(r);
     });
     return map;
   }
   function totalMobilPerCabangHariIni(laporan, tgl) {
+    // ambil MAX unit_mobil per cabang per tanggal (agar tidak double)
     const map = {};
     laporan.forEach((r) => {
-      if (normTgl(r.tanggal) !== tgl) return;
+      if (r._tanggal !== tgl) return;
       const cid = String(r.cabang_id || ""); if (!cid) return;
-      map[cid] = (map[cid] || 0) + mobilBaris(r);
+      const um = mobilBaris(r);
+      map[cid] = Math.max(map[cid] || 0, um);
     });
     return map;
   }
   function totalMobilPerCabangBulanIni(laporan) {
-    const prefix = bulanBerjalanPrefix(); const map = {};
+    // jumlahkan MAX per tanggal per cabang
+    const prefix = bulanBerjalanPrefix();
+    const map = {};
+    const perTanggal = {};
     laporan.forEach((r) => {
-      const tgl = normTgl(r.tanggal); if (!tgl.startsWith(prefix)) return;
+      if (!r._tanggal.startsWith(prefix)) return;
       const cid = String(r.cabang_id || ""); if (!cid) return;
-      map[cid] = (map[cid] || 0) + mobilBaris(r);
+      const key = `${cid}|${r._tanggal}`;
+      perTanggal[key] = Math.max(perTanggal[key] || 0, mobilBaris(r));
+    });
+    Object.keys(perTanggal).forEach((key) => {
+      const [cid, tgl] = key.split("|");
+      map[cid] = (map[cid] || 0) + perTanggal[key];
     });
     return map;
   }
+  function totalMobilSemuaHariIni(laporan, tgl) {
+    const perCab = totalMobilPerCabangHariIni(laporan, tgl);
+    return Object.values(perCab).reduce((s, v) => s + v, 0);
+  }
+  function totalMobilSemuaBulanIni(laporan) {
+    const perCab = totalMobilPerCabangBulanIni(laporan);
+    return Object.values(perCab).reduce((s, v) => s + v, 0);
+  }
+
+  function totalMotorSemuaHariIni(laporan, tgl) {
+    return laporan.filter((r) => r._tanggal === tgl).reduce((s, r) => s + motorBaris(r), 0);
+  }
+  function totalMotorSemuaBulanIni(laporan) {
+    const prefix = bulanBerjalanPrefix();
+    return laporan.filter((r) => r._tanggal.startsWith(prefix)).reduce((s, r) => s + motorBaris(r), 0);
+  }
 
   function totalMotorUserHariIni(laporan, userId, tgl) {
-    return laporan.filter((r) => String(r.user_id) === String(userId) && normTgl(r.tanggal) === tgl)
+    return laporan.filter((r) => String(r.user_id) === String(userId) && r._tanggal === tgl)
       .reduce((s, r) => s + motorBaris(r), 0);
   }
   function totalMotorUserBulanIni(laporan, userId) {
     const prefix = bulanBerjalanPrefix();
-    return laporan.filter((r) => String(r.user_id) === String(userId) && normTgl(r.tanggal).startsWith(prefix))
+    return laporan.filter((r) => String(r.user_id) === String(userId) && r._tanggal.startsWith(prefix))
       .reduce((s, r) => s + motorBaris(r), 0);
   }
   function totalPorsiMobilUserHariIni(laporan, userId, tgl) {
-    return laporan.filter((r) => String(r.user_id) === String(userId) && normTgl(r.tanggal) === tgl)
+    return laporan.filter((r) => String(r.user_id) === String(userId) && r._tanggal === tgl)
       .reduce((s, r) => s + porsiMobilBaris(r), 0);
   }
   function totalPorsiMobilUserBulanIni(laporan, userId) {
     const prefix = bulanBerjalanPrefix();
-    return laporan.filter((r) => String(r.user_id) === String(userId) && normTgl(r.tanggal).startsWith(prefix))
+    return laporan.filter((r) => String(r.user_id) === String(userId) && r._tanggal.startsWith(prefix))
       .reduce((s, r) => s + porsiMobilBaris(r), 0);
   }
-  function hitungGajiBaris(r) {
-    return motorBaris(r) * 3000 + tipsBaris(r) + porsiMobilBaris(r) + bonusBaris(r) - kasbonBaris(r) - wifiBaris(r);
-  }
   function totalGajiUserHariIni(laporan, userId, tgl) {
-    return laporan.filter((r) => String(r.user_id) === String(userId) && normTgl(r.tanggal) === tgl)
+    return laporan.filter((r) => String(r.user_id) === String(userId) && r._tanggal === tgl)
       .reduce((s, r) => s + hitungGajiBaris(r), 0);
   }
   function totalGajiUserBulanIni(laporan, userId) {
     const prefix = bulanBerjalanPrefix();
-    return laporan.filter((r) => String(r.user_id) === String(userId) && normTgl(r.tanggal).startsWith(prefix))
+    return laporan.filter((r) => String(r.user_id) === String(userId) && r._tanggal.startsWith(prefix))
       .reduce((s, r) => s + hitungGajiBaris(r), 0);
   }
   function totalPengeluaranHariIni(pengeluaran, tgl) {
-    return pengeluaran.filter((r) => normTgl(r.tanggal) === tgl).reduce((s, r) => s + (Number(r.total) || 0), 0);
+    return pengeluaran.filter((r) => r._tanggal === tgl).reduce((s, r) => s + (Number(r.total) || 0), 0);
   }
   function totalPengeluaranBulanIni(pengeluaran) {
     const prefix = bulanBerjalanPrefix();
-    return pengeluaran.filter((r) => normTgl(r.tanggal).startsWith(prefix)).reduce((s, r) => s + (Number(r.total) || 0), 0);
+    return pengeluaran.filter((r) => r._tanggal.startsWith(prefix)).reduce((s, r) => s + (Number(r.total) || 0), 0);
   }
 
+  function hitungHariTembusBulanIni(laporan, cabangId, target) {
+    if (target <= 0) return 0;
+    const prefix = bulanBerjalanPrefix();
+    const map = {};
+    laporan.forEach((r) => {
+      if (String(r.cabang_id) !== String(cabangId)) return;
+      if (!r._tanggal.startsWith(prefix)) return;
+      map[r._tanggal] = (map[r._tanggal] || 0) + motorBaris(r);
+    });
+    return Object.values(map).filter((v) => v >= target).length;
+  }
+
+  // ---------- Render ----------
   function renderKerangka() {
     const c = document.getElementById("tab-dashboard");
     if (!c) return;
@@ -182,12 +236,11 @@
     const tgl = tglISO();
     const laporan = _state.laporan;
     const pengeluaran = _state.pengeluaran;
-    const prefixBulan = bulanBerjalanPrefix();
 
-    const totalMotorHari = laporan.filter((r) => normTgl(r.tanggal) === tgl).reduce((s, r) => s + motorBaris(r), 0);
-    const totalMobilHari = laporan.filter((r) => normTgl(r.tanggal) === tgl).reduce((s, r) => s + mobilBaris(r), 0);
-    const totalMotorBulan = laporan.filter((r) => normTgl(r.tanggal).startsWith(prefixBulan)).reduce((s, r) => s + motorBaris(r), 0);
-    const totalMobilBulan = laporan.filter((r) => normTgl(r.tanggal).startsWith(prefixBulan)).reduce((s, r) => s + mobilBaris(r), 0);
+    const totalMotorHari = totalMotorSemuaHariIni(laporan, tgl);
+    const totalMobilHari = totalMobilSemuaHariIni(laporan, tgl);
+    const totalMotorBulan = totalMotorSemuaBulanIni(laporan);
+    const totalMobilBulan = totalMobilSemuaBulanIni(laporan);
 
     const pengeluaranHari = totalPengeluaranHariIni(pengeluaran, tgl);
     const pengeluaranBulan = totalPengeluaranBulanIni(pengeluaran);
@@ -230,7 +283,7 @@
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
           <div class="card-title">Hari Ini (${esc(fmtTglIndo(tgl))})</div>
-          ${motorHari > 0 || gajiHari > 0 || porsiMobilHari > 0 ? `
+          ${motorHari > 0 || gajiHari !== 0 || porsiMobilHari > 0 ? `
             <div class="grid-2">
               <div class="stat-card"><div class="stat-label">Motor Dicuci</div><div class="stat-value">${motorHari}</div></div>
               <div class="stat-card"><div class="stat-label">Porsi Mobil</div><div class="stat-value">${fmtRp(porsiMobilHari)}</div></div>
@@ -247,7 +300,7 @@
           </div>
           <div class="grid-2" style="margin-top:8px;">
             <div class="stat-card"><div class="stat-label">Total Porsi Mobil</div><div class="stat-value">${fmtRp(porsiMobilBulan)}</div></div>
-            <div class="stat-card"><div class="stat-label">Total Unit Mobil</div><div class="stat-value">${totalMobilBulan}</div></div>
+            <div class="stat-card"><div class="stat-label">Total Unit Mobil (Cabang)</div><div class="stat-value">${totalMobilBulan}</div></div>
           </div>
           <div style="font-size:13px;color:#616161;margin-top:6px;">Detail riwayat ada di tab Riwayat.</div>
         </div>
@@ -377,19 +430,6 @@
     c.innerHTML = konten;
   }
 
-  function hitungHariTembusBulanIni(laporan, cabangId, target) {
-    if (target <= 0) return 0;
-    const prefix = bulanBerjalanPrefix();
-    const map = {};
-    laporan.forEach((r) => {
-      if (String(r.cabang_id) !== String(cabangId)) return;
-      const tgl = normTgl(r.tanggal);
-      if (!tgl.startsWith(prefix)) return;
-      map[tgl] = (map[tgl] || 0) + motorBaris(r);
-    });
-    return Object.values(map).filter((v) => v >= target).length;
-  }
-
   function renderCabangHarian(cabangHarian) {
     if (!cabangHarian || cabangHarian.length === 0) return `<div class="empty-state">Belum ada cabang</div>`;
     return cabangHarian.map((cb, idx) => {
@@ -424,6 +464,7 @@
     }).join("");
   }
 
+  // ---------- Init ----------
   async function initDashboard(user) {
     const u = user || getUser();
     if (!u) return;
@@ -437,6 +478,7 @@
       _state.pengeluaran = pengeluaran; _state.mutasi = mutasi;
       renderDashboard();
     } catch (err) {
+      console.error("Dashboard gagal muat:", err);
       const c = document.getElementById("db-page");
       if (c) c.innerHTML = `<div class="empty-state">Gagal memuat dashboard: ${esc(err.message || err)}</div>`;
     }

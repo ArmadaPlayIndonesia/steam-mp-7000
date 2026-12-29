@@ -1,927 +1,644 @@
 /* ============================================================
-   Steam MP 7000 — js/mutasi.js
-   Menu Mutasi (pengajuan, penerimaan, penyelesaian, pembatalan)
-   ============================================================ */
+ * js/mutasi.js — Menu Mutasi (pengajuan, penerimaan, penyelesaian)
+ * Steam MP 7000
+ * ============================================================ */
+
 (function () {
-  'use strict';
+  "use strict";
 
-  var Mutasi = {};
-
-  /* ---------- STATE ---------- */
-  var state = {
+  const Mutasi = {};
+  let _state = {
     user: null,
     data: [],
-    filter: {
-      status: 'SEMUA',
-      tanggalDari: '',
-      tanggalSampai: '',
-      modeTanggal: 'tanggal_ajuan'
-    },
-    page: 1,
-    perPage: 20,
-    container: null,
-    modalEl: null,
-    modalOpen: false,
-    karyawanCache: null,
-    cabangCache: null
+    cabang: [],
+    users: [],
+    filterStatus: "",
+    tanggalDari: "",
+    tanggalSampai: "",
+    tampil: 0,
+    perHalaman: 20
   };
 
-  /* ---------- HELPER ---------- */
-  function todayStr() {
-    var d = new Date();
-    return Core.normalisasiTanggal(d);
+  // ---------- Helper ----------
+  function getUser() {
+    if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
+    if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
+    try { return JSON.parse(localStorage.getItem("user") || "null"); }
+    catch { return null; }
   }
 
-  function firstDayMonthStr() {
-    var d = new Date();
-    d.setDate(1);
-    return Core.normalisasiTanggal(d);
+  function esc(s) {
+    if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
   }
 
-  function lastDayMonthStr() {
-    var d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    d.setDate(0);
-    return Core.normalisasiTanggal(d);
+  function tglISO(d) {
+    if (window.Core && typeof Core.tanggalLokalISO === "function") return Core.tanggalLokalISO(d || new Date());
+    const x = d || new Date();
+    const y = x.getFullYear();
+    const m = String(x.getMonth() + 1).padStart(2, "0");
+    const dd = String(x.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dd}`;
   }
 
-  function nowIso() {
-    return new Date().toISOString();
+  function normTgl(v) {
+    if (window.Core && typeof Core.normalisasiTanggal === "function") return Core.normalisasiTanggal(v);
+    if (!v) return "";
+    if (v instanceof Date) return tglISO(v);
+    const s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    return "";
   }
 
-  function uid(prefix) {
-    return (prefix || 'MUT') + '-' + Date.now() + '-' +
-      Math.random().toString(36).substr(2, 6).toUpperCase();
+  function fmtTglIndo(iso) {
+    if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
+    return iso || "-";
   }
 
-  function escapeHtml(s) {
-    if (s === null || s === undefined) return '';
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function toast(msg, tipe) {
+    if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
+    else alert(msg);
   }
 
-  function getRole(user) {
-    return (user && (user.role || user.hak_akses || '')).toString().toUpperCase();
+  async function confirm(pesan, judul) {
+    if (window.Core && typeof Core.showConfirm === "function") return await Core.showConfirm(pesan, judul || "Konfirmasi");
+    return window.confirm(pesan);
   }
 
-  function isAdminOwner(user) {
-    var r = getRole(user);
-    return r === 'ADMIN' || r === 'OWNER';
+  function setModal(flag) {
+    if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
 
-  function isKepalaToko(user) {
-    return getRole(user) === 'KEPALA TOKO';
+  function uidBaru(prefix) {
+    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
   }
 
-  function isKaryawan(user) {
-    return getRole(user) === 'KARYAWAN';
+  function roleOf(u) { return (u?.role || "").toUpperCase(); }
+  function isOwner(u) { return roleOf(u) === "OWNER"; }
+  function isAdmin(u) { return roleOf(u) === "ADMIN"; }
+  function isKT(u) { return roleOf(u) === "KEPALA_TOKO"; }
+  function isKaryawan(u) { return roleOf(u) === "KARYAWAN"; }
+  function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
+
+  async function catatLog(aksi, detail, statusWarna) {
+    try {
+      const u = getUser();
+      await Core.apiInsert("log_aktivitas", {
+        id: uidBaru("log"),
+        timestamp: new Date().toISOString(),
+        user_id: u?.id || "",
+        aksi, detail,
+        status_warna: statusWarna || "KUNING",
+        is_anomali: false
+      });
+    } catch (e) { console.warn("Gagal log:", e); }
   }
 
-  /* ---------- CACHE CABANG & USERS ---------- */
-  async function ensureCabang() {
-    if (!state.cabangCache) {
-      try {
-        state.cabangCache = await Core.getCabang();
-      } catch (e) {
-        state.cabangCache = [];
-      }
+  // ---------- Data ----------
+  async function loadCabang(force) {
+    if (window.Core && typeof Core.getCabang === "function") return await Core.getCabang(force === true);
+    const res = await Core.apiRead("cabang");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadUsers(force) {
+    if (window.Core && typeof Core.getUsers === "function") return await Core.getUsers(force === true);
+    const res = await Core.apiRead("users");
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  async function loadMutasiRaw(filter) {
+    const res = await Core.apiRead("mutasi", filter || {});
+    return Array.isArray(res) ? res : (res && res.data) || [];
+  }
+
+  function namaCabangById(id) {
+    const c = _state.cabang.find((x) => String(x.id) === String(id));
+    return c ? c.nama : "-";
+  }
+
+  function namaUserById(id) {
+    const u = _state.users.find((x) => String(x.id) === String(id));
+    return u ? u.nama : (id ? String(id) : "-");
+  }
+
+  function ktCabang(cabangId) {
+    return _state.users.find((u) =>
+      String(u.cabang_id) === String(cabangId) &&
+      (String(u.role).toUpperCase() === "KEPALA_TOKO" || String(u.jabatan).toUpperCase() === "KEPALA_TOKO")
+    );
+  }
+
+  function labelJenis(j) {
+    const s = String(j || "").toUpperCase();
+    return s === "MENETAP" ? "Menetap" : s === "SEMENTARA" ? "Sementara" : (j || "-");
+  }
+
+  function badgeStatus(status) {
+    const s = String(status || "").toUpperCase();
+    const map = {
+      MENUNGGU: "badge badge-yellow",
+      AKTIF: "badge badge-gold",
+      SELESAI: "badge badge-green",
+      BATAL: "badge badge-red"
+    };
+    return map[s] || "badge";
+  }
+
+  // ---------- Kerangka ----------
+  function renderKerangka() {
+    const c = document.getElementById("tab-mutasi");
+    if (!c) return;
+    const u = _state.user;
+    const bisaAjukan = isOwnerOrAdmin(u) || isKT(u);
+
+    c.innerHTML = `
+      <div class="page">
+        <div class="card">
+          <div class="card-title">Menu Mutasi</div>
+          <div style="font-size:13px;color:#616161;margin-bottom:10px;">
+            Mutasi karyawan antar cabang. Diajukan oleh Kepala Toko asal, diterima Kepala Toko tujuan.
+            Mutasi menetap otomatis memindahkan karyawan ke cabang tujuan.
+          </div>
+          ${bisaAjukan ? `<button type="button" class="btn btn-primary" id="mt-btn-ajukan">+ Ajukan Mutasi</button>` : ""}
+          <div class="form-row" style="margin-top:10px;">
+            <div class="field">
+              <label for="mt-filter-status">Filter Status</label>
+              <select id="mt-filter-status" class="input">
+                <option value="">Semua</option>
+                <option value="MENUNGGU">Menunggu</option>
+                <option value="AKTIF">Aktif</option>
+                <option value="SELESAI">Selesai</option>
+                <option value="BATAL">Batal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mt-filter-dari">Dari Tanggal</label>
+              <input type="date" id="mt-filter-dari" class="input" value="${esc(_state.tanggalDari)}">
+            </div>
+            <div class="field">
+              <label for="mt-filter-sampai">Sampai Tanggal</label>
+              <input type="date" id="mt-filter-sampai" class="input" value="${esc(_state.tanggalSampai)}">
+            </div>
+          </div>
+          <div id="mt-info" style="margin-top:8px;font-size:13px;color:#616161;"></div>
+        </div>
+
+        <div id="mt-list" style="margin-top:12px;"></div>
+        <div id="mt-more-wrap" style="margin-top:12px;text-align:center;display:none;">
+          <button type="button" class="btn btn-secondary" id="mt-btn-more">Muat Lebih Banyak</button>
+        </div>
+      </div>`;
+
+    const btnAjukan = document.getElementById("mt-btn-ajukan");
+    if (btnAjukan) btnAjukan.addEventListener("click", bukaFormAjukan);
+
+    document.getElementById("mt-filter-status").addEventListener("change", (e) => {
+      _state.filterStatus = e.target.value;
+      muatDaftar();
+    });
+    document.getElementById("mt-filter-dari").addEventListener("change", (e) => {
+      _state.tanggalDari = e.target.value;
+      muatDaftar();
+    });
+    document.getElementById("mt-filter-sampai").addEventListener("change", (e) => {
+      _state.tanggalSampai = e.target.value;
+      muatDaftar();
+    });
+    document.getElementById("mt-btn-more").addEventListener("click", () => {
+      _state.tampil += _state.perHalaman;
+      renderList();
+    });
+  }
+
+  // ---------- Daftar ----------
+  function statusPerluDiselesaikan(row) {
+    if (String(row.status).toUpperCase() !== "AKTIF") return false;
+    if (String(row.jenis).toUpperCase() !== "SEMENTARA") return false;
+    const selesai = normTgl(row.tanggal_selesai);
+    if (!selesai) return false;
+    return tglISO() > selesai;
+  }
+
+  function bolehTerima(row, u) {
+    if (String(row.status).toUpperCase() !== "MENUNGGU") return false;
+    if (isOwnerOrAdmin(u)) return true;
+    if (isKT(u) && String(row.cabang_tujuan_id) === String(u.cabang_id)) return true;
+    return false;
+  }
+
+  function bolehSelesaikan(row, u) {
+    if (String(row.status).toUpperCase() !== "AKTIF") return false;
+    if (isOwnerOrAdmin(u)) return true;
+    if (isKT(u) && String(row.cabang_asal_id) === String(u.cabang_id)) return true;
+    return false;
+  }
+
+  function bolehBatalkan(row, u) {
+    if (!isOwnerOrAdmin(u)) return false;
+    const s = String(row.status).toUpperCase();
+    return s === "MENUNGGU" || s === "AKTIF";
+  }
+
+  function renderList() {
+    const list = document.getElementById("mt-list");
+    const info = document.getElementById("mt-info");
+    const moreWrap = document.getElementById("mt-more-wrap");
+    if (!list) return;
+
+    const u = _state.user;
+    const total = _state.data.length;
+    const tampil = Math.min(_state.tampil, total);
+    const potong = _state.data.slice(0, tampil);
+
+    if (total === 0) {
+      list.innerHTML = `<div class="empty-state">Belum ada mutasi</div>`;
+      if (info) info.textContent = "0 data mutasi";
+      moreWrap.style.display = "none";
+      return;
     }
-    return state.cabangCache || [];
+
+    if (info) info.textContent = `Menampilkan ${total} data mutasi`;
+
+    list.innerHTML = potong.map((r) => {
+      const asal = namaCabangById(r.cabang_asal_id);
+      const tujuan = namaCabangById(r.cabang_tujuan_id);
+      const karyawan = namaUserById(r.user_id);
+      const perluSelesai = statusPerluDiselesaikan(r);
+      const btnTerima = bolehTerima(r, u) ? `<button type="button" class="btn btn-primary btn-sm" data-mt-terima="${esc(r.id)}">Terima</button>` : "";
+      const btnSelesai = bolehSelesaikan(r, u) ? `<button type="button" class="btn btn-primary btn-sm" data-mt-selesai="${esc(r.id)}">Selesaikan</button>` : "";
+      const btnBatal = bolehBatalkan(r, u) ? `<button type="button" class="btn btn-danger btn-sm" data-mt-batal="${esc(r.id)}">Batalkan</button>` : "";
+
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div>
+              <b>${esc(karyawan)}</b>
+              <div style="font-size:13px;color:#616161;">
+                ${esc(asal)} → ${esc(tujuan)} • ${esc(labelJenis(r.jenis))}
+              </div>
+            </div>
+            <span class="${badgeStatus(r.status)}">${esc(String(r.status).toUpperCase())}</span>
+          </div>
+          <div style="font-size:13px;color:#616161;margin-top:6px;">
+            Ajuan: ${esc(fmtTglIndo(normTgl(r.tanggal_ajuan)))}<br>
+            Mulai: ${esc(fmtTglIndo(normTgl(r.tanggal_mulai)))}${r.tanggal_selesai ? ` • Selesai: ${esc(fmtTglIndo(normTgl(r.tanggal_selesai)))}` : ""}<br>
+            Diajukan: ${esc(namaUserById(r.diajukan_oleh))}${r.diterima_oleh ? ` • Diterima: ${esc(namaUserById(r.diterima_oleh))}` : ""}
+          </div>
+          ${r.catatan ? `<div style="margin-top:6px;">Catatan: ${esc(r.catatan)}</div>` : ""}
+          ${perluSelesai ? `<div style="margin-top:6px;"><span class="badge badge-red">Perlu Diselesaikan</span></div>` : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+            ${btnTerima}${btnSelesai}${btnBatal}
+          </div>
+        </div>`;
+    }).join("");
+
+    list.querySelectorAll("[data-mt-terima]").forEach((b) => {
+      b.addEventListener("click", () => terimaMutasi(b.getAttribute("data-mt-terima")));
+    });
+    list.querySelectorAll("[data-mt-selesai]").forEach((b) => {
+      b.addEventListener("click", () => selesaikanMutasi(b.getAttribute("data-mt-selesai")));
+    });
+    list.querySelectorAll("[data-mt-batal]").forEach((b) => {
+      b.addEventListener("click", () => batalkanMutasi(b.getAttribute("data-mt-batal")));
+    });
+
+    moreWrap.style.display = total > tampil ? "block" : "none";
   }
 
-  async function ensureUsers(force) {
-    if (force || !state.karyawanCache) {
-      try {
-        state.karyawanCache = await Core.getUsers();
-      } catch (e) {
-        state.karyawanCache = [];
-      }
+  // ---------- Filter data sesuai role ----------
+  function filterUntukRole(data, u) {
+    if (isOwnerOrAdmin(u)) return data;
+    if (isKT(u)) {
+      return data.filter((r) =>
+        String(r.cabang_asal_id) === String(u.cabang_id) ||
+        String(r.cabang_tujuan_id) === String(u.cabang_id)
+      );
     }
-    return state.karyawanCache || [];
-  }
-
-  function namaCabang(cabangId, cabangList) {
-    var list = cabangList || state.cabangCache || [];
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      if (String(c.id || c.cabang_id) === String(cabangId)) {
-        return c.nama || c.nama_cabang || c.cabang || String(cabangId);
-      }
+    if (isKaryawan(u)) {
+      return data.filter((r) => String(r.user_id) === String(u.id));
     }
-    return cabangId ? ('Cabang ' + cabangId) : '-';
+    return [];
   }
 
-  function cariUser(userId, users) {
-    var list = users || state.karyawanCache || [];
-    for (var i = 0; i < list.length; i++) {
-      var u = list[i];
-      if (String(u.id || u.user_id) === String(userId)) return u;
+  function applyFilter(data) {
+    let out = data;
+    if (_state.filterStatus) {
+      out = out.filter((r) => String(r.status).toUpperCase() === _state.filterStatus.toUpperCase());
     }
-    return null;
-  }
-
-  function namaKaryawan(userId, users) {
-    var u = cariUser(userId, users);
-    if (!u) return '-';
-    return u.nama || u.nama_lengkap || u.username || String(userId);
-  }
-
-  function getKaryawanByCabang(cabangId, users) {
-    var list = users || state.karyawanCache || [];
-    var out = [];
-    for (var i = 0; i < list.length; i++) {
-      var u = list[i];
-      var cid = u.cabang_id !== undefined ? u.cabang_id : u.cabang;
-      var aktif = u.aktif === undefined ? true : !(u.aktif === false || u.aktif === 'FALSE' || u.aktif === '0' || u.aktif === 0);
-      if (String(cid) === String(cabangId) && aktif) out.push(u);
+    if (_state.tanggalDari) {
+      out = out.filter((r) => normTgl(r.tanggal_ajuan) >= _state.tanggalDari);
     }
+    if (_state.tanggalSampai) {
+      out = out.filter((r) => normTgl(r.tanggal_ajuan) <= _state.tanggalSampai);
+    }
+    out.sort((a, b) => {
+      const ta = new Date(a.tanggal_ajuan || 0).getTime();
+      const tb = new Date(b.tanggal_ajuan || 0).getTime();
+      return tb - ta;
+    });
     return out;
   }
 
-  function getKepalaTokoCabang(cabangId, users) {
-    var list = users || state.karyawanCache || [];
-    for (var i = 0; i < list.length; i++) {
-      var u = list[i];
-      var cid = u.cabang_id !== undefined ? u.cabang_id : u.cabang;
-      if (String(cid) === String(cabangId) && getRole(u) === 'KEPALA TOKO') {
-        return u;
-      }
-    }
-    return null;
-  }
-
-  /* ---------- LOG AKTIVITAS ---------- */
-  async function catatLog(jenis, keterangan, warna, refId) {
+  async function muatDaftar() {
+    const list = document.getElementById("mt-list");
+    if (list) list.innerHTML = `<div class="loading-inline">Memuat mutasi...</div>`;
     try {
-      await Core.apiInsert('log_aktivitas', {
-        id: uid('LOG'),
-        tanggal: nowIso(),
-        user_id: state.user ? (state.user.id || state.user.user_id) : '',
-        nama_user: state.user ? (state.user.nama || state.user.username || '') : '',
-        jenis: jenis,
-        keterangan: keterangan,
-        warna: warna || 'KUNING',
-        ref_id: refId || '',
-        created_at: nowIso()
-      });
-    } catch (e) {
-      console.warn('[Mutasi] gagal catat log:', e);
+      let data = await loadMutasiRaw();
+      data = filterUntukRole(data, _state.user);
+      data = applyFilter(data);
+      _state.data = data;
+      _state.tampil = _state.perHalaman;
+      renderList();
+    } catch (err) {
+      if (list) list.innerHTML = `<div class="empty-state">Gagal memuat: ${esc(err.message || err)}</div>`;
     }
   }
 
-  /* ============================================================
-     A. INIT
-     ============================================================ */
-  Mutasi.initMutasi = async function (user) {
-    state.user = user || Core.getUserSession();
-    state.container = document.getElementById('tab-mutasi');
-    if (!state.container) {
-      console.warn('[Mutasi] container #tab-mutasi tidak ditemukan');
-      return;
+  // ---------- Form Ajukan ----------
+  function modalAjukanHTML() {
+    const u = _state.user;
+    let kandidatUsers = [];
+    if (isKT(u)) {
+      kandidatUsers = _state.users.filter((x) =>
+        String(x.cabang_id) === String(u.cabang_id) &&
+        String(x.aktif).toLowerCase() !== "false" &&
+        (String(x.role).toUpperCase() === "KARYAWAN" || String(x.role).toUpperCase() === "KEPALA_TOKO")
+      );
+    } else {
+      kandidatUsers = _state.users.filter((x) =>
+        String(x.aktif).toLowerCase() !== "false" &&
+        (String(x.role).toUpperCase() === "KARYAWAN" || String(x.role).toUpperCase() === "KEPALA_TOKO")
+      );
     }
 
-    state.filter.status = 'SEMUA';
-    state.filter.modeTanggal = 'tanggal_ajuan';
-    state.filter.tanggalDari = firstDayMonthStr();
-    state.filter.tanggalSampai = lastDayMonthStr();
-    state.page = 1;
+    const userOpt = kandidatUsers.map((x) =>
+      `<option value="${esc(x.id)}" data-cabang="${esc(x.cabang_id || "")}">${esc(x.nama)} (${esc(x.role)}${x.cabang_id ? " - " + esc(namaCabangById(x.cabang_id)) : ""})</option>`
+    ).join("");
 
-    await ensureCabang();
-    await ensureUsers(true);
+    const cabangOpt = _state.cabang.map((c) =>
+      `<option value="${esc(c.id)}">${esc(c.nama)}</option>`
+    ).join("");
 
-    renderShell();
-    await loadMutasi(state.filter);
-  };
-
-  /* ---------- RENDER SHELL (filter + list + tombol ajukan) ---------- */
-  function renderShell() {
-    var user = state.user;
-    var role = getRole(user);
-    var bolehAjukan = isAdminOwner(user) || isKepalaToko(user);
-
-    var html = '';
-    html += '<div class="mutasi-toolbar">';
-    html += '  <div class="mutasi-filter">';
-    html += '    <label>Status';
-    html += '      <select id="mutasi-filter-status">';
-    html += '        <option value="SEMUA">Semua</option>';
-    html += '        <option value="MENUNGGU">MENUNGGU</option>';
-    html += '        <option value="AKTIF">AKTIF</option>';
-    html += '        <option value="SELESAI">SELESAI</option>';
-    html += '        <option value="BATAL">BATAL</option>';
-    html += '      </select>';
-    html += '    </label>';
-    html += '    <label>Berdasarkan';
-    html += '      <select id="mutasi-filter-mode">';
-    html += '        <option value="tanggal_ajuan">Tanggal Ajuan</option>';
-    html += '        <option value="tanggal_mulai">Tanggal Mulai</option>';
-    html += '      </select>';
-    html += '    </label>';
-    html += '    <label>Dari';
-    html += '      <input type="date" id="mutasi-filter-dari" value="' + escapeHtml(state.filter.tanggalDari) + '">';
-    html += '    </label>';
-    html += '    <label>Sampai';
-    html += '      <input type="date" id="mutasi-filter-sampai" value="' + escapeHtml(state.filter.tanggalSampai) + '">';
-    html += '    </label>';
-    html += '    <button type="button" id="mutasi-btn-filter" class="btn btn-primary">Terapkan</button>';
-    html += '  </div>';
-    if (bolehAjukan) {
-      html += '  <div class="mutasi-aksi-top">';
-      html += '    <button type="button" id="mutasi-btn-ajukan" class="btn btn-success">+ Ajukan Mutasi</button>';
-      html += '  </div>';
-    }
-    html += '</div>';
-    html += '<div id="mutasi-list" class="mutasi-list"></div>';
-    html += '<div id="mutasi-loadmore-wrap" class="mutasi-loadmore-wrap"></div>';
-
-    state.container.innerHTML = html;
-
-    // set nilai filter
-    var selStatus = document.getElementById('mutasi-filter-status');
-    if (selStatus) selStatus.value = state.filter.status;
-    var selMode = document.getElementById('mutasi-filter-mode');
-    if (selMode) selMode.value = state.filter.modeTanggal;
-
-    // event
-    var btnFilter = document.getElementById('mutasi-btn-filter');
-    if (btnFilter) {
-      btnFilter.addEventListener('click', function () {
-        state.filter.status = document.getElementById('mutasi-filter-status').value;
-        state.filter.modeTanggal = document.getElementById('mutasi-filter-mode').value;
-        state.filter.tanggalDari = document.getElementById('mutasi-filter-dari').value;
-        state.filter.tanggalSampai = document.getElementById('mutasi-filter-sampai').value;
-        state.page = 1;
-        loadMutasi(state.filter);
-      });
-    }
-
-    var btnAjukan = document.getElementById('mutasi-btn-ajukan');
-    if (btnAjukan) {
-      btnAjukan.addEventListener('click', function () {
-        Mutasi.openFormAjukan();
-      });
-    }
+    return `
+      <div class="modal-overlay" id="mt-modal-overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>Ajukan Mutasi</h3>
+          </div>
+          <div class="modal-body">
+            <div class="field">
+              <label for="mt-f-user">Pilih Karyawan</label>
+              <select id="mt-f-user" class="input">
+                <option value="">-- Pilih --</option>
+                ${userOpt}
+              </select>
+            </div>
+            <div class="field">
+              <label for="mt-f-cabang-tujuan">Cabang Tujuan</label>
+              <select id="mt-f-cabang-tujuan" class="input">
+                <option value="">-- Pilih --</option>
+                ${cabangOpt}
+              </select>
+              <div id="mt-f-kt-tujuan" style="font-size:13px;color:#616161;margin-top:4px;"></div>
+            </div>
+            <div class="field">
+              <label for="mt-f-jenis">Jenis Mutasi</label>
+              <select id="mt-f-jenis" class="input">
+                <option value="SEMENTARA">Sementara</option>
+                <option value="MENETAP">Menetap</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="mt-f-mulai">Tanggal Mulai</label>
+                <input type="date" id="mt-f-mulai" class="input" value="${esc(tglISO())}">
+              </div>
+              <div class="field" id="mt-f-selesai-wrap">
+                <label for="mt-f-selesai">Tanggal Selesai (wajib untuk Sementara)</label>
+                <input type="date" id="mt-f-selesai" class="input">
+              </div>
+            </div>
+            <div class="field">
+              <label for="mt-f-catatan">Catatan / Alasan (opsional)</label>
+              <textarea id="mt-f-catatan" class="input" rows="3"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="mt-f-batal">Batal</button>
+            <button type="button" class="btn btn-primary" id="mt-f-simpan">Ajukan</button>
+          </div>
+        </div>
+      </div>`;
   }
 
-  /* ============================================================
-     B. LOAD & FILTER DATA
-     ============================================================ */
-  Mutasi.loadMutasi = async function (filter) {
-    if (!filter) filter = state.filter;
-    state.filter = filter;
+  function bukaFormAjukan() {
+    const lama = document.getElementById("mt-modal-overlay");
+    if (lama) lama.remove();
+    const wrap = document.createElement("div");
+    wrap.innerHTML = modalAjukanHTML();
+    document.body.appendChild(wrap.firstElementChild);
 
-    var listEl = document.getElementById('mutasi-list');
-    if (listEl) listEl.innerHTML = '<div class="mutasi-loading">Memuat data mutasi...</div>';
+    const overlay = document.getElementById("mt-modal-overlay");
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) tutupModalAjukan(); });
+    document.getElementById("mt-f-batal").addEventListener("click", tutupModalAjukan);
+    document.getElementById("mt-f-simpan").addEventListener("click", ajukanMutasi);
 
-    var rows = [];
-    try {
-      rows = await Core.apiRead('mutasi');
-    } catch (e) {
-      console.error('[Mutasi] gagal baca sheet mutasi:', e);
-      rows = [];
+    const selJenis = document.getElementById("mt-f-jenis");
+    const wrapSelesai = document.getElementById("mt-f-selesai-wrap");
+    function cekJenis() {
+      const sementara = selJenis.value === "SEMENTARA";
+      wrapSelesai.style.display = sementara ? "block" : "none";
     }
-    if (!Array.isArray(rows)) rows = [];
+    selJenis.addEventListener("change", cekJenis);
+    cekJenis();
 
-    var user = state.user;
-    var role = getRole(user);
-    var users = await ensureUsers();
-
-    // filter role
-    rows = rows.filter(function (r) {
-      if (isAdminOwner(user)) return true;
-
-      if (isKaryawan(user)) {
-        var uidMe = user.id || user.user_id;
-        return String(r.user_id) === String(uidMe);
-      }
-
-      if (isKepalaToko(user)) {
-        var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-        var asal = String(r.cabang_asal_id);
-        var tujuan = String(r.cabang_tujuan_id);
-        var st = (r.status || '').toUpperCase();
-        // mutasi yang diajukan cabangnya (asal cabang saya, semua status)
-        if (asal === String(cabangSaya)) return true;
-        // mutasi masuk untuk cabangnya (tujuan cabang saya, status MENUNGGU atau AKTIF)
-        if (tujuan === String(cabangSaya) && (st === 'MENUNGGU' || st === 'AKTIF')) return true;
-        return false;
-      }
-
-      return false;
+    const selCabangTujuan = document.getElementById("mt-f-cabang-tujuan");
+    const infoKT = document.getElementById("mt-f-kt-tujuan");
+    selCabangTujuan.addEventListener("change", () => {
+      const kt = ktCabang(selCabangTujuan.value);
+      infoKT.textContent = kt ? `Kepala Toko tujuan: ${kt.nama}` : "";
     });
 
-    // filter status
-    if (filter.status && filter.status !== 'SEMUA') {
-      rows = rows.filter(function (r) {
-        return (r.status || '').toUpperCase() === filter.status;
-      });
-    }
-
-    // filter tanggal
-    if (filter.tanggalDari || filter.tanggalSampai) {
-      var mode = filter.modeTanggal || 'tanggal_ajuan';
-      var dari = filter.tanggalDari ? Core.normalisasiTanggal(filter.tanggalDari) : '';
-      var sampai = filter.tanggalSampai ? Core.normalisasiTanggal(filter.tanggalSampai) : '';
-      rows = rows.filter(function (r) {
-        var tgl = Core.normalisasiTanggal(r[mode] || '');
-        if (!tgl) return false;
-        if (dari && tgl < dari) return false;
-        if (sampai && tgl > sampai) return false;
-        return true;
-      });
-    }
-
-    // urutkan terbaru di atas
-    rows.sort(function (a, b) {
-      var ta = Core.normalisasiTanggal(a.tanggal_ajuan || a.created_at || '');
-      var tb = Core.normalisasiTanggal(b.tanggal_ajuan || b.created_at || '');
-      if (ta < tb) return 1;
-      if (ta > tb) return -1;
-      return 0;
-    });
-
-    state.data = rows;
-    renderMutasi(rows, user);
-  };
-
-  /* ============================================================
-     C. RENDER LIST CARD
-     ============================================================ */
-  function badgeStatus(status) {
-    var st = (status || '').toUpperCase();
-    var cls = 'badge';
-    if (st === 'MENUNGGU') cls += ' badge-kuning';
-    else if (st === 'AKTIF') cls += ' badge-biru';
-    else if (st === 'SELESAI') cls += ' badge-hijau';
-    else if (st === 'BATAL') cls += ' badge-merah';
-    else cls += ' badge-abu';
-    return '<span class="' + cls + '">' + escapeHtml(st || '-') + '</span>';
+    setModal(true);
   }
 
-  function isPerluDiselesaikan(r) {
-    var st = (r.status || '').toUpperCase();
-    if (st !== 'AKTIF') return false;
-    if ((r.jenis || '').toUpperCase() !== 'SEMENTARA') return false;
-    if (!r.tanggal_selesai) return false;
-    var hariIni = todayStr();
-    var tglSelesai = Core.normalisasiTanggal(r.tanggal_selesai);
-    return tglSelesai && tglSelesai < hariIni;
+  function tutupModalAjukan() {
+    const o = document.getElementById("mt-modal-overlay");
+    if (o) o.remove();
+    setModal(false);
   }
 
-  function tombolAksi(r, user) {
-    var role = getRole(user);
-    var st = (r.status || '').toUpperCase();
-    var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-    var asal = String(r.cabang_asal_id);
-    var tujuan = String(r.cabang_tujuan_id);
-    var html = '';
+  async function ajukanMutasi() {
+    const u = _state.user;
+    const userId = document.getElementById("mt-f-user").value;
+    const cabangTujuanId = document.getElementById("mt-f-cabang-tujuan").value;
+    const jenis = document.getElementById("mt-f-jenis").value;
+    const mulai = document.getElementById("mt-f-mulai").value;
+    const selesai = document.getElementById("mt-f-selesai").value;
+    const catatan = document.getElementById("mt-f-catatan").value.trim();
 
-    if (isAdminOwner(user)) {
-      if (st === 'MENUNGGU') {
-        html += '<button type="button" class="btn btn-primary btn-sm" data-aksi="terima" data-id="' + escapeHtml(r.id) + '">Terima</button> ';
-        html += '<button type="button" class="btn btn-danger btn-sm" data-aksi="batal" data-id="' + escapeHtml(r.id) + '">Batalkan</button>';
-      } else if (st === 'AKTIF') {
-        html += '<button type="button" class="btn btn-success btn-sm" data-aksi="selesai" data-id="' + escapeHtml(r.id) + '">Selesaikan</button> ';
-        html += '<button type="button" class="btn btn-danger btn-sm" data-aksi="batal" data-id="' + escapeHtml(r.id) + '">Batalkan</button>';
+    if (!userId) { toast("Karyawan wajib dipilih.", "error"); return; }
+    if (!cabangTujuanId) { toast("Cabang tujuan wajib dipilih.", "error"); return; }
+    if (!mulai) { toast("Tanggal mulai wajib diisi.", "error"); return; }
+    if (jenis === "SEMENTARA" && !selesai) { toast("Tanggal selesai wajib untuk mutasi sementara.", "error"); return; }
+    if (selesai && selesai < mulai) { toast("Tanggal selesai harus >= tanggal mulai.", "error"); return; }
+
+    const target = _state.users.find((x) => String(x.id) === String(userId));
+    if (!target) { toast("Karyawan tidak ditemukan.", "error"); return; }
+
+    const cabangAsalId = String(target.cabang_id || "");
+    if (!cabangAsalId) { toast("Karyawan belum punya cabang asal.", "error"); return; }
+    if (String(cabangAsalId) === String(cabangTujuanId)) { toast("Cabang tujuan tidak boleh sama dengan cabang asal.", "error"); return; }
+
+    // anti double: cek mutasi MENUNGGU/AKTIF untuk user ini
+    try {
+      const semua = await loadMutasiRaw();
+      const bentrok = semua.find((r) =>
+        String(r.user_id) === String(userId) &&
+        ["MENUNGGU", "AKTIF"].includes(String(r.status).toUpperCase())
+      );
+      if (bentrok) {
+        toast("Karyawan masih punya mutasi MENUNGGU/AKTIF. Selesaikan dulu.", "error");
+        return;
       }
-      return html;
+
+      const row = {
+        id: uidBaru("mt"),
+        tanggal_ajuan: new Date().toISOString(),
+        user_id: userId,
+        cabang_asal_id: cabangAsalId,
+        cabang_tujuan_id: cabangTujuanId,
+        jenis,
+        tanggal_mulai: mulai,
+        tanggal_selesai: jenis === "SEMENTARA" ? selesai : (selesai || ""),
+        status: "MENUNGGU",
+        diajukan_oleh: u.id || "",
+        diterima_oleh: "",
+        catatan,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      await Core.apiInsert("mutasi", row);
+      await catatLog("MUTASI_AJUAN", `Ajukan mutasi ${target.nama}: ${namaCabangById(cabangAsalId)} → ${namaCabangById(cabangTujuanId)} (${jenis})`, "KUNING");
+
+      tutupModalAjukan();
+      toast("Mutasi diajukan.", "sukses");
+      await muatDaftar();
+    } catch (err) {
+      toast("Gagal ajukan: " + (err.message || err), "error");
     }
-
-    if (isKepalaToko(user)) {
-      if (st === 'MENUNGGU' && tujuan === String(cabangSaya)) {
-        html += '<button type="button" class="btn btn-primary btn-sm" data-aksi="terima" data-id="' + escapeHtml(r.id) + '">Terima</button> ';
-      }
-      if (st === 'MENUNGGU' && asal === String(cabangSaya)) {
-        html += '<button type="button" class="btn btn-danger btn-sm" data-aksi="batal" data-id="' + escapeHtml(r.id) + '">Batalkan</button> ';
-      }
-      if (st === 'AKTIF' && asal === String(cabangSaya)) {
-        html += '<button type="button" class="btn btn-success btn-sm" data-aksi="selesai" data-id="' + escapeHtml(r.id) + '">Selesaikan</button> ';
-      }
-      return html;
-    }
-
-    // KARYAWAN: tidak ada tombol
-    return html;
   }
 
-  Mutasi.renderMutasi = function (data, user) {
-    user = user || state.user;
-    var listEl = document.getElementById('mutasi-list');
-    var loadWrap = document.getElementById('mutasi-loadmore-wrap');
-    if (!listEl) return;
+  // ---------- Aksi ----------
+  async function terimaMutasi(id) {
+    const row = _state.data.find((x) => String(x.id) === String(id));
+    if (!row) return;
+    const u = _state.user;
+    const ok = await confirm(`Terima mutasi ${namaUserById(row.user_id)} ke ${namaCabangById(row.cabang_tujuan_id)}?`, "Terima Mutasi");
+    if (!ok) return;
 
-    var users = state.karyawanCache || [];
-    var cabang = state.cabangCache || [];
-    var total = data.length;
-    var batas = state.page * state.perPage;
-    var tampil = data.slice(0, batas);
+    try {
+      const nowIso = new Date().toISOString();
+      let statusBaru = "AKTIF";
+      let pindahSekarang = false;
 
-    if (total === 0) {
-      listEl.innerHTML = '<div class="mutasi-empty">Belum ada mutasi</div>';
-      if (loadWrap) loadWrap.innerHTML = '';
-      return;
-    }
-
-    var html = '';
-    for (var i = 0; i < tampil.length; i++) {
-      var r = tampil[i];
-      var st = (r.status || '').toUpperCase();
-      var jenis = (r.jenis || '').toUpperCase();
-      var perlu = isPerluDiselesaikan(r);
-
-      html += '<div class="mutasi-card" data-id="' + escapeHtml(r.id) + '">';
-      html += '  <div class="mutasi-card-head">';
-      html += '    <div class="mutasi-card-title">' + escapeHtml(namaKaryawan(r.user_id, users)) + '</div>';
-      html += '    <div class="mutasi-card-badges">';
-      html += '      ' + badgeStatus(st);
-      html += '      ' + (jenis === 'MENETAP'
-        ? '<span class="badge badge-abu">MENETAP</span>'
-        : '<span class="badge badge-abu">SEMENTARA</span>');
-      if (perlu) html += '      <span class="badge badge-merah">Perlu Diselesaikan</span>';
-      html += '    </div>';
-      html += '  </div>';
-
-      html += '  <div class="mutasi-card-body">';
-      html += '    <div class="mutasi-row"><span class="mutasi-label">Cabang</span><span class="mutasi-val">' +
-        escapeHtml(namaCabang(r.cabang_asal_id, cabang)) + ' &rarr; ' +
-        escapeHtml(namaCabang(r.cabang_tujuan_id, cabang)) + '</span></div>';
-      html += '    <div class="mutasi-row"><span class="mutasi-label">Tanggal Ajuan</span><span class="mutasi-val">' +
-        escapeHtml(Core.normalisasiTanggal(r.tanggal_ajuan || '') || '-') + '</span></div>';
-      html += '    <div class="mutasi-row"><span class="mutasi-label">Mulai–Selesai</span><span class="mutasi-val">' +
-        escapeHtml(Core.normalisasiTanggal(r.tanggal_mulai || '') || '-') + ' &ndash; ' +
-        escapeHtml(r.tanggal_selesai ? Core.normalisasiTanggal(r.tanggal_selesai) : '-') + '</span></div>';
-      html += '    <div class="mutasi-row"><span class="mutasi-label">Diajukan oleh</span><span class="mutasi-val">' +
-        escapeHtml(namaKaryawan(r.diajukan_oleh, users)) + '</span></div>';
-      html += '    <div class="mutasi-row"><span class="mutasi-label">Diterima oleh</span><span class="mutasi-val">' +
-        escapeHtml(r.diterima_oleh ? namaKaryawan(r.diterima_oleh, users) : '-') + '</span></div>';
-      if (r.catatan) {
-        html += '    <div class="mutasi-row"><span class="mutasi-label">Catatan</span><span class="mutasi-val">' +
-          escapeHtml(r.catatan) + '</span></div>';
-      }
-      html += '  </div>';
-
-      var aksi = tombolAksi(r, user);
-      if (aksi) {
-        html += '  <div class="mutasi-card-actions">' + aksi + '</div>';
-      }
-      html += '</div>';
-    }
-
-    listEl.innerHTML = html;
-
-    // load more
-    if (loadWrap) {
-      if (total > batas) {
-        loadWrap.innerHTML = '<button type="button" id="mutasi-btn-loadmore" class="btn btn-outline">Muat lebih banyak (' +
-          (total - batas) + ')</button>';
-        var btn = document.getElementById('mutasi-btn-loadmore');
-        if (btn) {
-          btn.addEventListener('click', function () {
-            state.page += 1;
-            renderMutasi(state.data, state.user);
-          });
+      // MENETAP: auto pindah cabang saat mulai sudah tiba/sudah lewat
+      if (String(row.jenis).toUpperCase() === "MENETAP") {
+        const mulai = normTgl(row.tanggal_mulai);
+        if (mulai && tglISO() >= mulai) {
+          pindahSekarang = true;
+          statusBaru = "SELESAI";
         }
+      }
+
+      await Core.apiUpdate("mutasi", id, {
+        status: statusBaru,
+        diterima_oleh: u.id || "",
+        updated_at: nowIso
+      });
+
+      if (pindahSekarang) {
+        await Core.apiUpdate("users", row.user_id, { cabang_id: row.cabang_tujuan_id });
+        if (window.Core && typeof Core.clearCache === "function") Core.clearCache();
+        if (typeof Freelance !== "undefined" && Freelance.clearFreelanceCache) Freelance.clearFreelanceCache();
+        _state.users = await loadUsers(true);
+        await catatLog("MUTASI_SELESAI", `Mutasi menetap selesai & pindah cabang: ${namaUserById(row.user_id)} → ${namaCabangById(row.cabang_tujuan_id)}`, "HIJAU");
       } else {
-        loadWrap.innerHTML = '';
+        await catatLog("MUTASI_TERIMA", `Terima mutasi ${namaUserById(row.user_id)}: ${namaCabangById(row.cabang_asal_id)} → ${namaCabangById(row.cabang_tujuan_id)}`, "KUNING");
       }
-    }
 
-    // delegasi aksi
-    listEl.querySelectorAll('button[data-aksi]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var aksi = btn.getAttribute('data-aksi');
-        var id = btn.getAttribute('data-id');
-        if (aksi === 'terima') Mutasi.terimaMutasi(id);
-        else if (aksi === 'selesai') Mutasi.selesaikanMutasi(id);
-        else if (aksi === 'batal') Mutasi.batalkanMutasi(id);
-      });
-    });
-  };
-
-  /* ============================================================
-     D. FORM PENGAJUAN
-     ============================================================ */
-  Mutasi.openFormAjukan = async function () {
-    var user = state.user;
-    if (!isAdminOwner(user) && !isKepalaToko(user)) {
-      Core.showToast('Anda tidak berhak mengajukan mutasi', 'error');
-      return;
-    }
-
-    await ensureCabang();
-    await ensureUsers(true);
-    var cabangList = state.cabangCache || [];
-    var users = state.karyawanCache || [];
-
-    var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-    var karyawanList = isAdminOwner(user)
-      ? users.filter(function (u) {
-          var aktif = u.aktif === undefined ? true : !(u.aktif === false || u.aktif === 'FALSE' || u.aktif === '0' || u.aktif === 0);
-          return aktif;
-        })
-      : getKaryawanByCabang(cabangSaya, users);
-
-    // cabang tujuan = selain cabang asal karyawan (default: selain cabang saya)
-    var cabangTujuanList = cabangList.filter(function (c) {
-      var cid = c.id || c.cabang_id;
-      return String(cid) !== String(cabangSaya);
-    });
-
-    var optKaryawan = '<option value="">-- Pilih Karyawan --</option>';
-    karyawanList.forEach(function (u) {
-      var uidv = u.id || u.user_id;
-      var cid = u.cabang_id !== undefined ? u.cabang_id : u.cabang;
-      optKaryawan += '<option value="' + escapeHtml(uidv) + '" data-cabang="' + escapeHtml(cid) + '">' +
-        escapeHtml(u.nama || u.nama_lengkap || u.username || uidv) +
-        ' (' + escapeHtml(namaCabang(cid, cabangList)) + ')</option>';
-    });
-
-    var optCabang = '<option value="">-- Pilih Cabang Tujuan --</option>';
-    cabangTujuanList.forEach(function (c) {
-      var cid = c.id || c.cabang_id;
-      var kt = getKepalaTokoCabang(cid, users);
-      var ktNama = kt ? (kt.nama || kt.username || '') : '';
-      optCabang += '<option value="' + escapeHtml(cid) + '" data-kt="' + escapeHtml(ktNama) + '">' +
-        escapeHtml(c.nama || c.nama_cabang || cid) + '</option>';
-    });
-
-    var modalHtml = '';
-    modalHtml += '<div class="modal-overlay" id="mutasi-modal">';
-    modalHtml += '  <div class="modal-box">';
-    modalHtml += '    <div class="modal-head">';
-    modalHtml += '      <h3>Ajukan Mutasi</h3>';
-    modalHtml += '      <button type="button" class="modal-close" id="mutasi-modal-close">&times;</button>';
-    modalHtml += '    </div>';
-    modalHtml += '    <div class="modal-body">';
-    modalHtml += '      <div class="form-group"><label>Karyawan *</label><select id="mutasi-f-karyawan">' + optKaryawan + '</select></div>';
-    modalHtml += '      <div class="form-group"><label>Cabang Tujuan *</label><select id="mutasi-f-cabang">' + optCabang + '</select></div>';
-    modalHtml += '      <div class="form-group"><label>Kepala Toko Tujuan</label><input type="text" id="mutasi-f-kt" readonly placeholder="Otomatis"></div>';
-    modalHtml += '      <div class="form-group"><label>Jenis Mutasi *</label><select id="mutasi-f-jenis"><option value="SEMENTARA">SEMENTARA</option><option value="MENETAP">MENETAP</option></select></div>';
-    modalHtml += '      <div class="form-group"><label>Tanggal Mulai *</label><input type="date" id="mutasi-f-mulai" value="' + escapeHtml(todayStr()) + '"></div>';
-    modalHtml += '      <div class="form-group" id="mutasi-grp-selesai"><label>Tanggal Selesai (wajib untuk SEMENTARA)</label><input type="date" id="mutasi-f-selesai"></div>';
-    modalHtml += '      <div class="form-group"><label>Catatan/Alasan</label><textarea id="mutasi-f-catatan" rows="2"></textarea></div>';
-    modalHtml += '    </div>';
-    modalHtml += '    <div class="modal-foot">';
-    modalHtml += '      <button type="button" class="btn btn-outline" id="mutasi-modal-cancel">Batal</button>';
-    modalHtml += '      <button type="button" class="btn btn-primary" id="mutasi-modal-save">Simpan</button>';
-    modalHtml += '    </div>';
-    modalHtml += '  </div>';
-    modalHtml += '</div>';
-
-    // hapus modal lama jika ada
-    var old = document.getElementById('mutasi-modal');
-    if (old && old.parentNode) old.parentNode.removeChild(old);
-
-    var wrap = document.createElement('div');
-    wrap.innerHTML = modalHtml;
-    document.body.appendChild(wrap.firstChild);
-
-    state.modalEl = document.getElementById('mutasi-modal');
-    state.modalOpen = true;
-    if (window.Auth && typeof Auth.setModalTerbuka === 'function') {
-      Auth.setModalTerbuka(true);
-    }
-
-    // event tutup
-    var btnClose = document.getElementById('mutasi-modal-close');
-    var btnCancel = document.getElementById('mutasi-modal-cancel');
-    if (btnClose) btnClose.addEventListener('click', closeFormAjukan);
-    if (btnCancel) btnCancel.addEventListener('click', closeFormAjukan);
-
-    // event cabang tujuan -> tampil KT
-    var selCabang = document.getElementById('mutasi-f-cabang');
-    if (selCabang) {
-      selCabang.addEventListener('change', function () {
-        var opt = selCabang.options[selCabang.selectedIndex];
-        var kt = opt ? (opt.getAttribute('data-kt') || '') : '';
-        var inp = document.getElementById('mutasi-f-kt');
-        if (inp) inp.value = kt || '-';
-      });
-    }
-
-    // event karyawan -> jika admin, sesuaikan cabang tujuan (exclude cabang karyawan)
-    var selKaryawan = document.getElementById('mutasi-f-karyawan');
-    if (selKaryawan && isAdminOwner(user)) {
-      selKaryawan.addEventListener('change', function () {
-        var opt = selKaryawan.options[selKaryawan.selectedIndex];
-        var cidKaryawan = opt ? opt.getAttribute('data-cabang') : '';
-        var selC = document.getElementById('mutasi-f-cabang');
-        if (!selC) return;
-        // rebuild opsi cabang tujuan
-        var baru = '<option value="">-- Pilih Cabang Tujuan --</option>';
-        cabangList.forEach(function (c) {
-          var cid = c.id || c.cabang_id;
-          if (String(cid) === String(cidKaryawan)) return;
-          var kt = getKepalaTokoCabang(cid, users);
-          var ktNama = kt ? (kt.nama || kt.username || '') : '';
-          baru += '<option value="' + escapeHtml(cid) + '" data-kt="' + escapeHtml(ktNama) + '">' +
-            escapeHtml(c.nama || c.nama_cabang || cid) + '</option>';
-        });
-        selC.innerHTML = baru;
-        var inp = document.getElementById('mutasi-f-kt');
-        if (inp) inp.value = '';
-      });
-    }
-
-    // event jenis -> toggle tanggal selesai
-    var selJenis = document.getElementById('mutasi-f-jenis');
-    if (selJenis) {
-      selJenis.addEventListener('change', function () {
-        var grp = document.getElementById('mutasi-grp-selesai');
-        if (grp) grp.style.display = selJenis.value === 'SEMENTARA' ? '' : 'none';
-      });
-    }
-
-    // save
-    var btnSave = document.getElementById('mutasi-modal-save');
-    if (btnSave) btnSave.addEventListener('click', Mutasi.ajukanMutasi);
-  };
-
-  function closeFormAjukan() {
-    var m = document.getElementById('mutasi-modal');
-    if (m && m.parentNode) m.parentNode.removeChild(m);
-    state.modalEl = null;
-    state.modalOpen = false;
-    if (window.Auth && typeof Auth.setModalTerbuka === 'function') {
-      Auth.setModalTerbuka(false);
+      toast("Mutasi diterima.", "sukses");
+      await muatDaftar();
+    } catch (err) {
+      toast("Gagal terima: " + (err.message || err), "error");
     }
   }
 
-  /* ---------- AJUKAN MUTASI ---------- */
-  Mutasi.ajukanMutasi = async function () {
-    var user = state.user;
-    var karyawanId = (document.getElementById('mutasi-f-karyawan') || {}).value;
-    var cabangTujuanId = (document.getElementById('mutasi-f-cabang') || {}).value;
-    var jenis = ((document.getElementById('mutasi-f-jenis') || {}).value || '').toUpperCase();
-    var tglMulai = (document.getElementById('mutasi-f-mulai') || {}).value;
-    var tglSelesai = (document.getElementById('mutasi-f-selesai') || {}).value;
-    var catatan = (document.getElementById('mutasi-f-catatan') || {}).value || '';
-
-    if (!karyawanId) return Core.showToast('Pilih karyawan terlebih dahulu', 'error');
-    if (!cabangTujuanId) return Core.showToast('Pilih cabang tujuan', 'error');
-    if (jenis !== 'SEMENTARA' && jenis !== 'MENETAP') return Core.showToast('Jenis mutasi tidak valid', 'error');
-    if (!tglMulai) return Core.showToast('Tanggal mulai wajib diisi', 'error');
-    if (jenis === 'SEMENTARA' && !tglSelesai) return Core.showToast('Tanggal selesai wajib untuk mutasi SEMENTARA', 'error');
-
-    tglMulai = Core.normalisasiTanggal(tglMulai);
-    if (tglSelesai) tglSelesai = Core.normalisasiTanggal(tglSelesai);
-    if (tglSelesai && tglSelesai < tglMulai) {
-      return Core.showToast('Tanggal selesai tidak boleh sebelum tanggal mulai', 'error');
-    }
-
-    var users = await ensureUsers();
-    var karyawan = cariUser(karyawanId, users);
-    if (!karyawan) return Core.showToast('Karyawan tidak ditemukan', 'error');
-
-    var cabangAsal = karyawan.cabang_id !== undefined ? karyawan.cabang_id : karyawan.cabang;
-    var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-
-    // validasi karyawan aktif
-    var aktif = karyawan.aktif === undefined ? true : !(karyawan.aktif === false || karyawan.aktif === 'FALSE' || karyawan.aktif === '0' || karyawan.aktif === 0);
-    if (!aktif) return Core.showToast('Karyawan tidak aktif', 'error');
-
-    // KT hanya boleh karyawan cabangnya
-    if (isKepalaToko(user) && String(cabangAsal) !== String(cabangSaya)) {
-      return Core.showToast('Karyawan bukan dari cabang Anda', 'error');
-    }
-
-    // tujuan tidak boleh sama dengan asal
-    if (String(cabangTujuanId) === String(cabangAsal)) {
-      return Core.showToast('Cabang tujuan tidak boleh sama dengan cabang asal', 'error');
-    }
-
-    // anti double: cek mutasi MENUNGGU/AKTIF untuk karyawan ini
-    var existing = [];
-    try {
-      existing = await Core.apiRead('mutasi');
-    } catch (e) {
-      existing = [];
-    }
-    if (!Array.isArray(existing)) existing = [];
-    var double = existing.some(function (r) {
-      var st = (r.status || '').toUpperCase();
-      return String(r.user_id) === String(karyawanId) && (st === 'MENUNGGU' || st === 'AKTIF');
-    });
-    if (double) {
-      return Core.showToast('Karyawan masih memiliki mutasi MENUNGGU/AKTIF', 'error');
-    }
-
-    var id = uid('MUT');
-    var payload = {
-      id: id,
-      tanggal_ajuan: nowIso(),
-      user_id: karyawanId,
-      cabang_asal_id: cabangAsal,
-      cabang_tujuan_id: cabangTujuanId,
-      jenis: jenis,
-      tanggal_mulai: tglMulai,
-      tanggal_selesai: tglSelesai || '',
-      status: 'MENUNGGU',
-      diajukan_oleh: user.id || user.user_id,
-      diterima_oleh: '',
-      catatan: catatan,
-      created_at: nowIso(),
-      updated_at: nowIso()
-    };
+  async function selesaikanMutasi(id) {
+    const row = _state.data.find((x) => String(x.id) === String(id));
+    if (!row) return;
+    const u = _state.user;
+    const ok = await confirm(`Selesaikan mutasi ${namaUserById(row.user_id)}? Karyawan kembali normal di cabang asal (jika sementara) atau pindah (jika menetap).`, "Selesaikan Mutasi");
+    if (!ok) return;
 
     try {
-      await Core.apiInsert('mutasi', payload);
-    } catch (e) {
-      console.error('[Mutasi] gagal insert:', e);
-      return Core.showToast('Gagal menyimpan pengajuan mutasi', 'error');
-    }
+      const nowIso = new Date().toISOString();
+      await Core.apiUpdate("mutasi", id, { status: "SELESAI", updated_at: nowIso });
 
-    await catatLog('MUTASI_AJUAN', 'Pengajuan mutasi ' + jenis + ' untuk ' + namaKaryawan(karyawanId, users), 'KUNING', id);
-
-    closeFormAjukan();
-    Core.showToast('Pengajuan mutasi berhasil disimpan', 'success');
-    await loadMutasi(state.filter);
-  };
-
-  /* ============================================================
-     E. TERIMA MUTASI
-     ============================================================ */
-  Mutasi.terimaMutasi = async function (id) {
-    var user = state.user;
-    var rows = [];
-    try {
-      rows = await Core.apiRead('mutasi');
-    } catch (e) { rows = []; }
-    if (!Array.isArray(rows)) rows = [];
-
-    var mut = null;
-    for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i].id) === String(id)) { mut = rows[i]; break; }
-    }
-    if (!mut) return Core.showToast('Mutasi tidak ditemukan', 'error');
-
-    var st = (mut.status || '').toUpperCase();
-    if (st !== 'MENUNGGU') return Core.showToast('Mutasi tidak dalam status MENUNGGU', 'error');
-
-    var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-    if (!isAdminOwner(user)) {
-      if (!isKepalaToko(user) || String(mut.cabang_tujuan_id) !== String(cabangSaya)) {
-        return Core.showToast('Anda tidak berhak menerima mutasi ini', 'error');
+      if (String(row.jenis).toUpperCase() === "MENETAP") {
+        await Core.apiUpdate("users", row.user_id, { cabang_id: row.cabang_tujuan_id });
+        if (window.Core && typeof Core.clearCache === "function") Core.clearCache();
+        _state.users = await loadUsers(true);
+        await catatLog("MUTASI_SELESAI", `Mutasi menetap selesai & pindah cabang: ${namaUserById(row.user_id)} → ${namaCabangById(row.cabang_tujuan_id)}`, "HIJAU");
+      } else {
+        await catatLog("MUTASI_SELESAI", `Mutasi sementara selesai: ${namaUserById(row.user_id)} kembali ke ${namaCabangById(row.cabang_asal_id)}`, "HIJAU");
       }
+
+      toast("Mutasi diselesaikan.", "sukses");
+      await muatDaftar();
+    } catch (err) {
+      toast("Gagal selesaikan: " + (err.message || err), "error");
     }
-
-    var users = await ensureUsers();
-    var jenis = (mut.jenis || '').toUpperCase();
-
-    // update status ke AKTIF + diterima_oleh
-    var update = {
-      status: 'AKTIF',
-      diterima_oleh: user.id || user.user_id,
-      updated_at: nowIso()
-    };
-
-    try {
-      await Core.apiUpdate('mutasi', id, update);
-    } catch (e) {
-      console.error('[Mutasi] gagal update terima:', e);
-      return Core.showToast('Gagal menerima mutasi', 'error');
-    }
-
-    await catatLog('MUTASI_TERIMA', 'Penerimaan mutasi ' + jenis + ' untuk ' + namaKaryawan(mut.user_id, users), 'KUNING', id);
-
-    // Jika MENETAP dan tanggal_mulai <= hari ini -> pindah cabang & selesai
-    if (jenis === 'MENETAP') {
-      var hariIni = todayStr();
-      var tglMulai = Core.normalisasiTanggal(mut.tanggal_mulai || '');
-      if (!tglMulai || tglMulai <= hariIni) {
-        await pindahCabangDanSelesai(mut, user, users);
-      }
-    }
-
-    Core.showToast('Mutasi diterima', 'success');
-    await loadMutasi(state.filter);
-  };
-
-  async function pindahCabangDanSelesai(mut, user, users) {
-    // update users.cabang_id -> cabang_tujuan_id
-    try {
-      await Core.apiUpdate('users', mut.user_id, { cabang_id: mut.cabang_tujuan_id });
-      if (typeof Core.clearCache === 'function') Core.clearCache();
-    } catch (e) {
-      console.error('[Mutasi] gagal pindah cabang:', e);
-    }
-
-    try {
-      await Core.apiUpdate('mutasi', mut.id, {
-        status: 'SELESAI',
-        updated_at: nowIso()
-      });
-    } catch (e) {
-      console.error('[Mutasi] gagal set SELESAI:', e);
-    }
-
-    var cabangList = state.cabangCache || [];
-    await catatLog('MUTASI_SELESAI',
-      'Pindah menetap ke cabang ' + namaCabang(mut.cabang_tujuan_id, cabangList) +
-      ' untuk ' + namaKaryawan(mut.user_id, users),
-      'HIJAU', mut.id);
   }
 
-  /* ============================================================
-     F. SELESAIKAN MUTASI SEMENTARA
-     ============================================================ */
-  Mutasi.selesaikanMutasi = async function (id) {
-    var user = state.user;
-    var rows = [];
-    try { rows = await Core.apiRead('mutasi'); } catch (e) { rows = []; }
-    if (!Array.isArray(rows)) rows = [];
-
-    var mut = null;
-    for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i].id) === String(id)) { mut = rows[i]; break; }
-    }
-    if (!mut) return Core.showToast('Mutasi tidak ditemukan', 'error');
-
-    var st = (mut.status || '').toUpperCase();
-    if (st !== 'AKTIF') return Core.showToast('Mutasi tidak dalam status AKTIF', 'error');
-
-    var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-    if (!isAdminOwner(user)) {
-      if (!isKepalaToko(user) || String(mut.cabang_asal_id) !== String(cabangSaya)) {
-        return Core.showToast('Anda tidak berhak menyelesaikan mutasi ini', 'error');
-      }
-    }
-
+  async function batalkanMutasi(id) {
+    const row = _state.data.find((x) => String(x.id) === String(id));
+    if (!row) return;
+    const ok = await confirm(`Batalkan mutasi ${namaUserById(row.user_id)}?`, "Batalkan Mutasi");
+    if (!ok) return;
     try {
-      await Core.apiUpdate('mutasi', id, {
-        status: 'SELESAI',
-        updated_at: nowIso()
-      });
-    } catch (e) {
-      console.error('[Mutasi] gagal selesaikan:', e);
-      return Core.showToast('Gagal menyelesaikan mutasi', 'error');
+      const nowIso = new Date().toISOString();
+      await Core.apiUpdate("mutasi", id, { status: "BATAL", updated_at: nowIso });
+      await catatLog("MUTASI_BATAL", `Batalkan mutasi ${namaUserById(row.user_id)}`, "MERAH");
+      toast("Mutasi dibatalkan.", "sukses");
+      await muatDaftar();
+    } catch (err) {
+      toast("Gagal batalkan: " + (err.message || err), "error");
     }
+  }
 
-    var users = await ensureUsers();
-    await catatLog('MUTASI_SELESAI',
-      'Penyelesaian mutasi SEMENTARA untuk ' + namaKaryawan(mut.user_id, users),
-      'HIJAU', id);
-
-    Core.showToast('Mutasi diselesaikan', 'success');
-    await loadMutasi(state.filter);
-  };
-
-  /* ============================================================
-     G. BATALKAN MUTASI
-     ============================================================ */
-  Mutasi.batalkanMutasi = async function (id) {
-    var user = state.user;
-    var rows = [];
-    try { rows = await Core.apiRead('mutasi'); } catch (e) { rows = []; }
-    if (!Array.isArray(rows)) rows = [];
-
-    var mut = null;
-    for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i].id) === String(id)) { mut = rows[i]; break; }
+  // ---------- Init ----------
+  async function initMutasi(user) {
+    const u = user || getUser();
+    if (!u) return;
+    _state.user = u;
+    if (!_state.tanggalDari) {
+      const d = new Date();
+      _state.tanggalDari = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
     }
-    if (!mut) return Core.showToast('Mutasi tidak ditemukan', 'error');
+    if (!_state.tanggalSampai) _state.tanggalSampai = tglISO();
 
-    var st = (mut.status || '').toUpperCase();
-    if (st === 'SELESAI' || st === 'BATAL') {
-      return Core.showToast('Mutasi tidak dapat dibatalkan', 'error');
-    }
+    _state.cabang = await loadCabang(true);
+    _state.users = await loadUsers(true);
+    renderKerangka();
+    await muatDaftar();
+  }
 
-    var cabangSaya = user.cabang_id !== undefined ? user.cabang_id : user.cabang;
-    if (!isAdminOwner(user)) {
-      // KT asal hanya boleh batalkan saat MENUNGGU
-      if (!isKepalaToko(user) || String(mut.cabang_asal_id) !== String(cabangSaya) || st !== 'MENUNGGU') {
-        return Core.showToast('Anda tidak berhak membatalkan mutasi ini', 'error');
-      }
-    }
+  Mutasi.initMutasi = initMutasi;
+  Mutasi.muatDaftar = muatDaftar;
 
-    var konfirmasi = await Core.showConfirm('Batalkan mutasi ini?');
-    if (!konfirmasi) return;
-
-    try {
-      await Core.apiUpdate('mutasi', id, {
-        status: 'BATAL',
-        updated_at: nowIso()
-      });
-    } catch (e) {
-      console.error('[Mutasi] gagal batalkan:', e);
-      return Core.showToast('Gagal membatalkan mutasi', 'error');
-    }
-
-    var users = await ensureUsers();
-    await catatLog('MUTASI_BATAL',
-      'Pembatalan mutasi untuk ' + namaKaryawan(mut.user_id, users),
-      'MERAH', id);
-
-    Core.showToast('Mutasi dibatalkan', 'success');
-    await loadMutasi(state.filter);
-  };
-
-  /* ---------- EXPORT GLOBAL ---------- */
   window.Mutasi = Mutasi;
-  window.initMutasi = Mutasi.initMutasi;
-
 })();

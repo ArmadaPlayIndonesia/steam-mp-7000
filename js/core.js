@@ -1,13 +1,12 @@
 /* ============================================================
  * js/core.js — Fungsi Inti (API, Cache, Tanggal, Rupiah, Modal, Toast)
- * Steam MP 7000 — versi perbaikan normalisasi tanggal
+ * Steam MP 7000 — final
  * ============================================================ */
 
 (function () {
   "use strict";
 
   const Core = {};
-
   const _cache = { cabang: null, users: null, lastFetch: { cabang: 0, users: 0 } };
 
   function clearCache() {
@@ -31,7 +30,6 @@
     if (json && json.error) throw new Error(json.error);
     return json;
   }
-
   async function apiRead(sheet, filter) {
     const data = { sheet };
     if (filter && Object.keys(filter).length > 0) data.filter = filter;
@@ -69,8 +67,7 @@
 
   // ---------- Session ----------
   function getUserSession() {
-    try { return JSON.parse(localStorage.getItem("user") || "null"); }
-    catch { return null; }
+    try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
   }
 
   // ---------- Tanggal ----------
@@ -81,13 +78,9 @@
     const dd = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${dd}`;
   }
-
   function tanggalKemarin() {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return tanggalLokalISO(d);
+    const d = new Date(); d.setDate(d.getDate() - 1); return tanggalLokalISO(d);
   }
-
   function bulanBerjalan() {
     const d = new Date();
     return {
@@ -97,7 +90,6 @@
     };
   }
 
-  // Nama bulan Indonesia -> angka (1-12)
   const BULAN_ID = {
     jan: 1, januari: 1,
     feb: 2, februari: 2,
@@ -115,79 +107,54 @@
 
   function normalisasiTanggal(val) {
     if (val === undefined || val === null || val === "") return "";
-
-    // Date object
     if (val instanceof Date) {
       if (isNaN(val.getTime())) return "";
       return tanggalLokalISO(val);
     }
-
-    // Serial number Google Sheets (hari sejak 1899-12-30)
     if (typeof val === "number" && isFinite(val)) {
-      // 45292 = 2024-01-01 kira-kira; valid range 20000-60000
       if (val > 20000 && val < 60000) {
         const d = new Date(Date.UTC(1899, 11, 30) + val * 86400000);
-        // geser ke lokal
         return tanggalLokalISO(d);
       }
     }
-
     const s = String(val).trim();
     if (!s) return "";
 
-    // ISO YYYY-MM-DD...
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (m) {
-      return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
-    }
+    if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
 
-    // DD/MM/YYYY atau D/M/YYYY
     m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (m) {
-      return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
-    }
+    if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
 
-    // DD-MM-YYYY
     m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
-    if (m) {
-      return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
-    }
+    if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
 
-    // "21 Des 2026" / "21 Desember 2026"
     m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
     if (m) {
-      const blnKey = m[2].toLowerCase();
-      const bln = BULAN_ID[blnKey];
-      if (bln) {
-        return `${m[3]}-${String(bln).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
-      }
+      const bln = BULAN_ID[m[2].toLowerCase()];
+      if (bln) return `${m[3]}-${String(bln).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
     }
 
-    // Fallback: Date.parse
     const d = new Date(s);
     if (!isNaN(d.getTime())) return tanggalLokalISO(d);
-
     return "";
   }
 
   const NAMA_BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
-
   function formatTanggalIndo(iso) {
     const t = normalisasiTanggal(iso);
     if (!t) return iso || "-";
     const [y, m, d] = t.split("-");
-    const idx = Number(m) - 1;
-    const bln = NAMA_BULAN[idx] || m;
+    const bln = NAMA_BULAN[Number(m) - 1] || m;
     return `${Number(d)} ${bln} ${y}`;
   }
 
-  // ---------- Angka & Rupiah ----------
+  // ---------- Rupiah & Angka ----------
   function formatRupiah(n) {
     const num = Number(n) || 0;
     const s = Math.abs(num).toLocaleString("id-ID");
     return (num < 0 ? "-Rp " : "Rp ") + s;
   }
-
   function parseAngkaRibuan(str) {
     if (str === undefined || str === null) return 0;
     if (typeof str === "number") return str;
@@ -197,7 +164,6 @@
     const n = Number(s) || 0;
     return neg ? -n : n;
   }
-
   function formatAngkaInput(el) {
     if (!el) return;
     el.addEventListener("input", () => {
@@ -259,7 +225,7 @@
     });
   }
 
-  // ---------- Modal generik ----------
+  // ---------- Modal ----------
   function showModal(html, opsi) {
     closeModal();
     const overlay = document.createElement("div");

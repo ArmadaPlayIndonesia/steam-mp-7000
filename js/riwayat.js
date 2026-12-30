@@ -1,5 +1,6 @@
 /* ============================================================
  * js/riwayat.js — Tab Riwayat Laporan
+ * Setelah edit/hapus → panggil updateRekap
  * ============================================================ */
 
 (function () {
@@ -318,6 +319,7 @@
     if (kasbon > 20000) { toast("Kasbon maksimal 20.000.", "error"); return; }
     const wifi = 1000;
     const iso = row._tanggal || normTgl(row.tanggal);
+    const cid = String(row.cabang_id || "");
     try {
       const changes = [];
       if (Number(row.motor_dicuci) !== motor) changes.push(`motor ${row.motor_dicuci} → ${motor}`);
@@ -334,7 +336,12 @@
         tanggal_iso: iso,
         updated_at: new Date().toISOString()
       });
-      await catatLog("EDIT_LAPORAN", `Edit laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(iso)}: ${changes.join(", ") || "tanpa perubahan"}`, "KUNING");
+
+      await Promise.all([
+        catatLog("EDIT_LAPORAN", `Edit laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(iso)}: ${changes.join(", ") || "tanpa perubahan"}`, "KUNING"),
+        cid && iso ? Core.api("updateRekap", { cabang_id: cid, tanggal_iso: iso }).catch((e) => console.warn("updateRekap gagal:", e)) : Promise.resolve()
+      ]);
+
       tutupFormEdit();
       toast("Laporan tersimpan.", "sukses");
       await muatDaftar();
@@ -348,9 +355,14 @@
     if (!row) return;
     const ok = await confirm(`Yakin hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(row._tanggal || normTgl(row.tanggal))}?`, "Hapus Laporan");
     if (!ok) return;
+    const iso = row._tanggal || normTgl(row.tanggal);
+    const cid = String(row.cabang_id || "");
     try {
       await Core.apiDelete("laporan_harian", id);
-      await catatLog("HAPUS_LAPORAN", `Hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(row._tanggal || normTgl(row.tanggal))}`, "MERAH");
+      await Promise.all([
+        catatLog("HAPUS_LAPORAN", `Hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(iso)}`, "MERAH"),
+        cid && iso ? Core.api("updateRekap", { cabang_id: cid, tanggal_iso: iso }).catch((e) => console.warn("updateRekap gagal:", e)) : Promise.resolve()
+      ]);
       toast("Laporan dihapus.", "sukses");
       await muatDaftar();
     } catch (err) { toast("Gagal hapus: " + (err.message || err), "error"); }

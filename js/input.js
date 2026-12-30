@@ -1,5 +1,6 @@
 /* ============================================================
  * js/input.js — Input Harian (unit mobil 1 box per cabang)
+ * Steam MP 7000 — final (cabang_id selalu terkirim)
  * ============================================================ */
 
 (function () {
@@ -96,6 +97,10 @@
     } catch { return []; }
   }
   function cabangById(id) { return _state.cabang.find((c) => String(c.id) === String(id)); }
+  function cabangUserById(userId) {
+    const usr = _state.users.find((x) => String(x.id) === String(userId) || String(x.user_id) === String(userId));
+    return usr ? String(usr.cabang_id || "") : "";
+  }
   function targetCabang(cabangId) { const c = cabangById(cabangId); return c ? Number(c.target_harian) || 0 : 0; }
   function bonusKT(cabangId) { const c = cabangById(cabangId); return c ? Number(c.bonus_kepala_toko) || 10000 : 10000; }
   function bonusKaryawan(cabangId) { const c = cabangById(cabangId); return c ? Number(c.bonus_karyawan) || 5000 : 5000; }
@@ -139,7 +144,10 @@
     const cid = isOwnerOrAdmin(u) ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
     const cab = cabangById(cid);
     if (!cab) { el.textContent = "Pilih cabang."; return; }
-    const laporanCab = _state.laporanAll.filter((r) => String(r.cabang_id) === String(cid) && r._tanggal === _state.tanggal);
+    const laporanCab = _state.laporanAll.filter((r) => {
+      const rcid = String(r.cabang_id || "") || cabangUserById(r.user_id);
+      return rcid === String(cid) && r._tanggal === _state.tanggal;
+    });
     const totalMotor = laporanCab.reduce((s, r) => s + (Number(r.motor_dicuci) || 0), 0);
     const target = targetCabang(cid);
     const tembus = target > 0 && totalMotor >= target;
@@ -160,11 +168,12 @@
     );
     const keys = new Set();
     _state.laporanAll.filter((r) => r._tanggal === _state.tanggal).forEach((r) => {
+      const rcid = String(r.cabang_id || "") || cabangUserById(r.user_id);
       const cat = String(r.catatan || "").toUpperCase();
       let jenis = "NORMAL";
       if (cat.includes("MUTASI_ASAL")) jenis = "MUTASI_ASAL";
       else if (cat.includes("MUTASI_TUJUAN")) jenis = "MUTASI_TUJUAN";
-      keys.add(kunciDobel(r.cabang_id, r.user_id, _state.tanggal, jenis));
+      keys.add(kunciDobel(rcid, r.user_id, _state.tanggal, jenis));
     });
     _state.existingKeys = keys;
   }
@@ -391,6 +400,7 @@
     const cid = adminOwner ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
     const cab = cabangById(cid);
     if (!cab) { toast("Cabang tidak ditemukan.", "error"); return; }
+    if (!cid) { toast("Cabang tidak terdeteksi.", "error"); return; }
     const tanggal = _state.tanggal;
     const unitMobil = Number(document.getElementById("in-m-mobil-total")?.value) || 0;
     const checkedMobil = Array.from(document.querySelectorAll(".in-mobil-check:checked")).map((c) => c.value).filter((v) => v);
@@ -449,7 +459,10 @@
     if (unitMobil > 0 && checkedMobil.length === 0) { toast("Pilih minimal 1 orang yang ikut nyuci mobil.", "error"); return; }
 
     const existingMotor = _state.laporanAll
-      .filter((r) => r._tanggal === tanggal && String(r.cabang_id) === String(cid))
+      .filter((r) => {
+        const rcid = String(r.cabang_id || "") || cabangUserById(r.user_id);
+        return r._tanggal === tanggal && rcid === String(cid);
+      })
       .reduce((s, r) => s + (Number(r.motor_dicuci) || 0), 0);
     const baruMotor = barisKaryawanData.reduce((s, r) => s + (r.motor || 0), 0)
       + barisFreelanceData.reduce((s, r) => s + (r.motor || 0), 0);
@@ -480,7 +493,9 @@
 
     try {
       const nowIso = new Date().toISOString();
-      let inserted = 0;
+      const insertedIds = [];
+
+      console.log("[input] cid:", cid, "tanggal:", tanggal, "unitMobil:", unitMobil);
 
       for (const r of barisKaryawanData) {
         const isKT = String(r.user.role).toUpperCase() === "KEPALA_TOKO";
@@ -495,8 +510,9 @@
           porsiMobil = porsiPerOrang;
           if (penerimaSisa && String(r.user.id) === String(penerimaSisa)) porsiMobil += sisaPorsi;
         }
+        const lapId = uidBaru("lap");
         await Core.apiInsert("laporan_harian", {
-          id: uidBaru("lap"),
+          id: lapId,
           tanggal, tanggal_iso: tanggal,
           cabang_id: cid, user_id: r.user.id,
           motor_dicuci: r.motor, tips: r.tips, bonus,
@@ -510,7 +526,7 @@
           catatan: r.porsi !== "NORMAL" ? r.porsi : "",
           mutasi_porsi: r.porsi !== "NORMAL" ? r.porsi : ""
         });
-        inserted++;
+        insertedIds.push(lapId);
       }
 
       for (const r of barisFreelanceData) {
@@ -529,8 +545,9 @@
           porsiMobil = porsiPerOrang;
           if (penerimaSisa && String(penerimaSisa) === "FL:" + r.flId) porsiMobil += sisaPorsi;
         }
+        const lapId = uidBaru("lap");
         await Core.apiInsert("laporan_harian", {
-          id: uidBaru("lap"),
+          id: lapId,
           tanggal, tanggal_iso: tanggal,
           cabang_id: cid, user_id: userFreelanceId,
           motor_dicuci: r.motor, tips: r.tips, bonus,
@@ -544,12 +561,18 @@
           catatan: "FREELANCE" + (r.penuh ? "|PENUH" : ""),
           mutasi_porsi: ""
         });
-        inserted++;
+        insertedIds.push(lapId);
       }
 
+      console.log("[input] insertedIds:", insertedIds);
+
+      // Verifikasi longgar: cek apakah salah satu id ada di hasil read
       const cek = await loadLaporanAll();
-      const adaHariIni = cek.some((r) => r._tanggal === tanggal && String(r.cabang_id) === String(cid));
-      if (!adaHariIni && inserted > 0) throw new Error("Data tidak terkonfirmasi masuk ke sheet. Coba simpan ulang.");
+      const idSet = new Set(insertedIds.map(String));
+      const adaId = cek.some((r) => idSet.has(String(r.id)));
+      if (!adaId && insertedIds.length > 0) {
+        throw new Error("Data tidak terkonfirmasi masuk ke sheet. Coba simpan ulang.");
+      }
 
       await catatLog("INPUT_HARIAN", `Input harian ${cab.nama} tanggal ${tanggal}: ${totalMotorHariIni} motor total, ${unitMobil} mobil`, "HIJAU");
       tutupModal();

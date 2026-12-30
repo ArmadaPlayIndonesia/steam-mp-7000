@@ -1,16 +1,11 @@
 /* ============================================================
- * js/dashboard.js — Tab Dashboard (semua role) — final
- * Steam MP 7000
+ * js/dashboard.js — Tab Dashboard (semua role) — pakai tanggal_iso
  * ============================================================ */
 
 (function () {
   "use strict";
-
   const Dashboard = {};
-  let _state = {
-    user: null, cabang: [], users: [],
-    laporan: [], pengeluaran: [], mutasi: []
-  };
+  let _state = { user: null, cabang: [], users: [], laporan: [], pengeluaran: [], mutasi: [] };
 
   function getUser() {
     if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
@@ -34,6 +29,11 @@
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
     return "";
   }
+  function pilihTanggal(row) {
+    const iso = String(row.tanggal_iso || "").trim();
+    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    return normTgl(row.tanggal);
+  }
   function fmtTglIndo(iso) {
     if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
     return iso || "-";
@@ -48,7 +48,6 @@
   function isKT(u) { return roleOf(u) === "KEPALA_TOKO"; }
   function isKaryawan(u) { return roleOf(u) === "KARYAWAN"; }
   function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
-
   function unwrapArray(res) {
     if (Array.isArray(res)) return res;
     if (res && Array.isArray(res.data)) return res.data;
@@ -67,7 +66,7 @@
     const data = unwrapArray(await Core.apiRead("laporan_harian"));
     return data.map((r) => ({
       ...r,
-      _tanggal: normTgl(r.tanggal),
+      _tanggal: pilihTanggal(r),
       _cabang: String(r.cabang_id || ""),
       _user: String(r.user_id || "")
     }));
@@ -75,7 +74,7 @@
   async function loadPengeluaranRaw() {
     try {
       const data = unwrapArray(await Core.apiRead("pengeluaran"));
-      return data.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+      return data.map((r) => ({ ...r, _tanggal: pilihTanggal(r) }));
     } catch { return []; }
   }
   async function loadMutasiRaw() {
@@ -95,7 +94,6 @@
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
-
   function motorBaris(r) { return Number(r.motor_dicuci) || 0; }
   function mobilBaris(r) { return Number(r.unit_mobil) || 0; }
   function porsiMobilBaris(r) { return Number(r.porsi_mobil) || 0; }
@@ -135,8 +133,7 @@
     return map;
   }
   function totalMobilPerCabangBulanIni(laporan) {
-    const prefix = bulanBerjalanPrefix();
-    const map = {}; const perTanggal = {};
+    const prefix = bulanBerjalanPrefix(); const map = {}; const perTanggal = {};
     laporan.forEach((r) => {
       if (!r._tanggal.startsWith(prefix)) return;
       const cid = r._cabang; if (!cid) return;
@@ -256,7 +253,6 @@
       const motorBulan = totalMotorUserBulanIni(laporan, u.id);
       const gajiBulan = totalGajiUserBulanIni(laporan, u.id);
       const porsiMobilBulan = totalPorsiMobilUserBulanIni(laporan, u.id);
-
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
           <div class="card-title">Hari Ini (${esc(fmtTglIndo(tgl))})</div>
@@ -280,14 +276,8 @@
           </div>
           <div style="font-size:13px;color:#616161;margin-top:6px;">Detail riwayat ada di tab Riwayat.</div>
         </div>
-        <div class="card card-elevated" style="margin-top:12px;">
-          <div class="card-title">Cabang Terbaik Hari Ini</div>
-          ${renderCabangHarian(cabangHarian)}
-        </div>
-        <div class="card card-elevated" style="margin-top:12px;">
-          <div class="card-title">Cabang Terbaik Bulan Ini</div>
-          ${renderCabangBulanan(cabangBulanan)}
-        </div>`;
+        <div class="card card-elevated" style="margin-top:12px;"><div class="card-title">Cabang Terbaik Hari Ini</div>${renderCabangHarian(cabangHarian)}</div>
+        <div class="card card-elevated" style="margin-top:12px;"><div class="card-title">Cabang Terbaik Bulan Ini</div>${renderCabangBulanan(cabangBulanan)}</div>`;
     } else if (isKT(u)) {
       const cid = cabangIdUser(u);
       const motorHari = motorPerCabangHari[String(cid)] || 0;
@@ -299,28 +289,17 @@
       const hariTembus = hitungHariTembusBulanIni(laporan, cid, target);
       const gajiKTHari = totalGajiUserHariIni(laporan, u.id, tgl);
       const gajiKTBulan = totalGajiUserBulanIni(laporan, u.id);
-
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
           <div class="card-title">${esc(namaCabang(cid))}</div>
           <div style="font-size:13px;color:#616161;">Kepala Toko: <b>${esc(u.nama)}</b></div>
           <div class="grid-2" style="margin-top:10px;">
-            <div class="stat-card">
-              <div class="stat-label">Motor Hari Ini</div>
-              <div class="stat-value">${motorHari > 0 ? motorHari : "—"}</div>
-              <div style="font-size:12px;color:#616161;">${motorHari > 0 ? "sudah input" : "Belum ada input"}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Target Harian</div>
-              <div class="stat-value">${target}</div>
-            </div>
+            <div class="stat-card"><div class="stat-label">Motor Hari Ini</div><div class="stat-value">${motorHari > 0 ? motorHari : "—"}</div><div style="font-size:12px;color:#616161;">${motorHari > 0 ? "sudah input" : "Belum ada input"}</div></div>
+            <div class="stat-card"><div class="stat-label">Target Harian</div><div class="stat-value">${target}</div></div>
           </div>
-          <div class="progress" style="margin-top:10px;">
-            <div class="progress-bar" style="width:${target > 0 ? Math.min(100, Math.round(motorHari / target * 100)) : 0}%;"></div>
-          </div>
+          <div class="progress" style="margin-top:10px;"><div class="progress-bar" style="width:${target > 0 ? Math.min(100, Math.round(motorHari / target * 100)) : 0}%;"></div></div>
           <div style="display:flex;justify-content:space-between;font-size:12px;color:#616161;margin-top:4px;">
-            <span>${target > 0 ? Math.min(100, Math.round(motorHari / target * 100)) : 0}% tercapai</span>
-            <span>${motorHari}/${target}</span>
+            <span>${target > 0 ? Math.min(100, Math.round(motorHari / target * 100)) : 0}% tercapai</span><span>${motorHari}/${target}</span>
           </div>
           <div style="margin-top:10px;text-align:center;">
             ${tembus ? `<span class="badge badge-gold">TEMBUS TARGET</span>` : (motorHari > 0 ? `<span class="badge badge-yellow">Belum tembus (${Math.max(0, target - motorHari)} motor lagi)</span>` : `<span class="badge">Belum ada input hari ini</span>`)}
@@ -344,14 +323,8 @@
             <div class="stat-card"><div class="stat-label">Gaji Bersih Bulan Ini</div><div class="stat-value" style="color:#C9A227;">${fmtRp(gajiKTBulan)}</div></div>
           </div>
         </div>
-        <div class="card card-elevated" style="margin-top:12px;">
-          <div class="card-title">Cabang Terbaik Hari Ini</div>
-          ${renderCabangHarian(cabangHarian)}
-        </div>
-        <div class="card card-elevated" style="margin-top:12px;">
-          <div class="card-title">Cabang Terbaik Bulan Ini</div>
-          ${renderCabangBulanan(cabangBulanan)}
-        </div>`;
+        <div class="card card-elevated" style="margin-top:12px;"><div class="card-title">Cabang Terbaik Hari Ini</div>${renderCabangHarian(cabangHarian)}</div>
+        <div class="card card-elevated" style="margin-top:12px;"><div class="card-title">Cabang Terbaik Bulan Ini</div>${renderCabangBulanan(cabangBulanan)}</div>`;
     } else if (isOwnerOrAdmin(u)) {
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
@@ -384,16 +357,9 @@
             <div class="stat-card"><div class="stat-label">Pendapatan Owner Bersih</div><div class="stat-value" style="color:${pendapatanOwnerBersihBulan < 0 ? "#B71C1C" : "#2E7D32"};">${fmtRp(pendapatanOwnerBersihBulan)}</div></div>
           </div>
         </div>
-        <div class="card card-elevated" style="margin-top:12px;">
-          <div class="card-title">Cabang Terbaik Hari Ini</div>
-          ${renderCabangHarian(cabangHarian)}
-        </div>
-        <div class="card card-elevated" style="margin-top:12px;">
-          <div class="card-title">Cabang Terbaik Bulan Ini (3 Teratas)</div>
-          ${renderCabangBulanan(cabangBulanan)}
-        </div>`;
+        <div class="card card-elevated" style="margin-top:12px;"><div class="card-title">Cabang Terbaik Hari Ini</div>${renderCabangHarian(cabangHarian)}</div>
+        <div class="card card-elevated" style="margin-top:12px;"><div class="card-title">Cabang Terbaik Bulan Ini (3 Teratas)</div>${renderCabangBulanan(cabangBulanan)}</div>`;
     }
-
     c.innerHTML = konten;
   }
 
@@ -441,17 +407,6 @@
       ]);
       _state.cabang = cabang; _state.users = users; _state.laporan = laporan;
       _state.pengeluaran = pengeluaran; _state.mutasi = mutasi;
-
-      if (laporan.length > 0) {
-        console.log("[Dashboard] total baris:", laporan.length);
-        console.log("[Dashboard] hariIni:", tglISO());
-        console.log("[Dashboard] sample 5:", laporan.slice(-5).map(r => ({
-          mentah: r.tanggal, normal: r._tanggal, cabang: r._cabang, motor: r.motor_dicuci
-        })));
-      } else {
-        console.warn("[Dashboard] laporan_harian kosong!");
-      }
-
       renderDashboard();
     } catch (err) {
       console.error("Dashboard gagal muat:", err);

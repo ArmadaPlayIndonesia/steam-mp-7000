@@ -1,5 +1,6 @@
 /* ============================================================
- * js/dashboard.js — Tab Dashboard (semua role) — pakai tanggal_iso
+ * js/dashboard.js — Tab Dashboard (semua role)
+ * Steam MP 7000 — fallback cabang_id kosong
  * ============================================================ */
 
 (function () {
@@ -34,6 +35,14 @@
     if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
     return normTgl(row.tanggal);
   }
+  function resolveCabangId(r, users) {
+    let cid = String(r.cabang_id || "").trim();
+    if (cid) return cid;
+    const uid = String(r.user_id || "");
+    const usr = (users || []).find((x) => String(x.id) === uid || String(x.user_id) === uid);
+    if (usr && usr.cabang_id) return String(usr.cabang_id);
+    return "";
+  }
   function fmtTglIndo(iso) {
     if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
     return iso || "-";
@@ -62,12 +71,12 @@
     if (window.Core && typeof Core.getUsers === "function") return unwrapArray(await Core.getUsers(force === true));
     return unwrapArray(await Core.apiRead("users"));
   }
-  async function loadLaporanRaw() {
+  async function loadLaporanRaw(users) {
     const data = unwrapArray(await Core.apiRead("laporan_harian"));
     return data.map((r) => ({
       ...r,
       _tanggal: pilihTanggal(r),
-      _cabang: String(r.cabang_id || ""),
+      _cabang: resolveCabangId(r, users || _state.users),
       _user: String(r.user_id || "")
     }));
   }
@@ -402,11 +411,21 @@
     _state.user = u;
     renderKerangka();
     try {
-      const [cabang, users, laporan, pengeluaran, mutasi] = await Promise.all([
-        loadCabang(true), loadUsers(true), loadLaporanRaw(), loadPengeluaranRaw(), loadMutasiRaw()
+      const [cabang, users, pengeluaran, mutasi] = await Promise.all([
+        loadCabang(true), loadUsers(true), loadPengeluaranRaw(), loadMutasiRaw()
       ]);
-      _state.cabang = cabang; _state.users = users; _state.laporan = laporan;
+      _state.cabang = cabang; _state.users = users;
       _state.pengeluaran = pengeluaran; _state.mutasi = mutasi;
+      _state.laporan = await loadLaporanRaw(users);
+      if (_state.laporan.length > 0) {
+        console.log("[Dashboard] total baris:", _state.laporan.length);
+        console.log("[Dashboard] hariIni:", tglISO());
+        console.log("[Dashboard] sample 5:", _state.laporan.slice(-5).map((r) => ({
+          mentah: r.tanggal, normal: r._tanggal, cabang: r._cabang, motor: r.motor_dicuci
+        })));
+      } else {
+        console.warn("[Dashboard] laporan_harian kosong!");
+      }
       renderDashboard();
     } catch (err) {
       console.error("Dashboard gagal muat:", err);
@@ -417,6 +436,5 @@
 
   Dashboard.initDashboard = initDashboard;
   Dashboard.renderDashboard = renderDashboard;
-
   window.Dashboard = Dashboard;
 })();

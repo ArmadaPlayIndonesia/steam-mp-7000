@@ -1,21 +1,17 @@
 /* ============================================================
- * js/core.js — Fungsi Inti (API, Cache, Tanggal, Rupiah, Modal, Toast)
- * Steam MP 7000 — final
+ * js/core.js — Fungsi Inti
  * ============================================================ */
 
 (function () {
   "use strict";
-
   const Core = {};
   const _cache = { cabang: null, users: null, lastFetch: { cabang: 0, users: 0 } };
 
   function clearCache() {
-    _cache.cabang = null;
-    _cache.users = null;
+    _cache.cabang = null; _cache.users = null;
     _cache.lastFetch = { cabang: 0, users: 0 };
   }
 
-  // ---------- API ----------
   async function api(action, data) {
     const url = (window.APP_CONFIG && APP_CONFIG.GAS_URL) || "";
     if (!url) throw new Error("GAS_URL belum diset di config.js");
@@ -49,7 +45,6 @@
     return res && res.data;
   }
 
-  // ---------- Cache ----------
   async function getCabang(force) {
     if (!force && _cache.cabang) return _cache.cabang;
     const data = await apiRead("cabang");
@@ -65,12 +60,10 @@
     return _cache.users;
   }
 
-  // ---------- Session ----------
   function getUserSession() {
     try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
   }
 
-  // ---------- Tanggal ----------
   function tanggalLokalISO(date) {
     const d = date instanceof Date ? date : new Date();
     const y = d.getFullYear();
@@ -83,26 +76,15 @@
   }
   function bulanBerjalan() {
     const d = new Date();
-    return {
-      tahun: d.getFullYear(),
-      bulan: d.getMonth() + 1,
-      prefix: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-    };
+    return { tahun: d.getFullYear(), bulan: d.getMonth() + 1, prefix: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` };
   }
 
   const BULAN_ID = {
-    jan: 1, januari: 1,
-    feb: 2, februari: 2,
-    mar: 3, maret: 3,
-    apr: 4, april: 4,
-    mei: 5, may: 5,
-    jun: 6, juni: 6,
-    jul: 7, juli: 7,
+    jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3,
+    apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6, jul: 7, juli: 7,
     agu: 8, ags: 8, agt: 8, agustus: 8, aug: 8,
-    sep: 9, sept: 9, september: 9,
-    okt: 10, oktober: 10, oct: 10,
-    nov: 11, nop: 11, november: 11,
-    des: 12, desember: 12, dec: 12
+    sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10,
+    nov: 11, nop: 11, november: 11, des: 12, desember: 12, dec: 12
   };
 
   function normalisasiTanggal(val) {
@@ -119,22 +101,17 @@
     }
     const s = String(val).trim();
     if (!s) return "";
-
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
-
     m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
-
     m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
     if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
-
     m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
     if (m) {
       const bln = BULAN_ID[m[2].toLowerCase()];
       if (bln) return `${m[3]}-${String(bln).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
     }
-
     const d = new Date(s);
     if (!isNaN(d.getTime())) return tanggalLokalISO(d);
     return "";
@@ -149,7 +126,6 @@
     return `${Number(d)} ${bln} ${y}`;
   }
 
-  // ---------- Rupiah & Angka ----------
   function formatRupiah(n) {
     const num = Number(n) || 0;
     const s = Math.abs(num).toLocaleString("id-ID");
@@ -174,14 +150,12 @@
     });
   }
 
-  // ---------- Escape ----------
   function escapeHtml(str) {
     return String(str ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
 
-  // ---------- Toast ----------
   function pastikanToastRoot() {
     let root = document.getElementById("toast-root");
     if (!root) {
@@ -202,7 +176,6 @@
     setTimeout(() => el.remove(), duration || 2500);
   }
 
-  // ---------- Confirm ----------
   function showConfirm(pesan, judul) {
     return new Promise((resolve) => {
       const overlay = document.createElement("div");
@@ -225,7 +198,6 @@
     });
   }
 
-  // ---------- Modal ----------
   function showModal(html, opsi) {
     closeModal();
     const overlay = document.createElement("div");
@@ -243,7 +215,6 @@
     if (o) o.remove();
   }
 
-  // ---------- Lookup ----------
   function getCabangName(cabangId) {
     if (!cabangId) return "-";
     const list = _cache.cabang || [];
@@ -273,7 +244,6 @@
     };
   }
 
-  // ---------- Expose ----------
   Core.api = api;
   Core.apiRead = apiRead;
   Core.apiInsert = apiInsert;

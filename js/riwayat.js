@@ -1,29 +1,19 @@
 /* ============================================================
  * js/riwayat.js — Tab Riwayat Laporan
- * Steam MP 7000 — versi perbaikan
  * ============================================================ */
 
 (function () {
   "use strict";
-
   const Riwayat = {};
   let _state = {
-    user: null,
-    tanggal: "",
-    cabangFilter: "",
-    data: [],
-    cabang: [],
-    users: [],
-    tampil: 0,
-    perHalaman: 20
+    user: null, tanggal: "", cabangFilter: "",
+    data: [], cabang: [], users: [], tampil: 0, perHalaman: 20
   };
 
-  // ---------- Helper ----------
   function getUser() {
     if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
     if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
-    try { return JSON.parse(localStorage.getItem("user") || "null"); }
-    catch { return null; }
+    try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
   }
   function esc(s) {
     if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
@@ -45,6 +35,11 @@
     const s = String(v);
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
     return "";
+  }
+  function pilihTanggal(row) {
+    const iso = String(row.tanggal_iso || "").trim();
+    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    return normTgl(row.tanggal);
   }
   function fmtTglIndo(iso) {
     if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
@@ -80,6 +75,7 @@
       await Core.apiInsert("log_aktivitas", {
         id: uidBaru("log"),
         timestamp: new Date().toISOString(),
+        tanggal_iso: tglISO(),
         user_id: u?.id || "",
         aksi, detail,
         status_warna: statusWarna || "KUNING",
@@ -88,7 +84,6 @@
     } catch (e) { console.warn("Gagal log:", e); }
   }
 
-  // ---------- Data ----------
   async function loadCabang(force) {
     if (window.Core && typeof Core.getCabang === "function") return await Core.getCabang(force === true);
     const res = await Core.apiRead("cabang");
@@ -102,7 +97,7 @@
   async function loadLaporanAll() {
     const res = await Core.apiRead("laporan_harian");
     const arr = Array.isArray(res) ? res : (res && res.data) || [];
-    return arr.map((r) => ({ ...r, _tanggal: normTgl(r.tanggal) }));
+    return arr.map((r) => ({ ...r, _tanggal: pilihTanggal(r) }));
   }
   function namaCabangById(id) {
     const c = _state.cabang.find((x) => String(x.id) === String(id));
@@ -115,9 +110,7 @@
     if (s.toUpperCase().startsWith("FREELANCE:")) return s.slice("FREELANCE:".length).trim();
     return id || "-";
   }
-  function isFreelanceRow(row) {
-    return String(row.user_id || "").toUpperCase().startsWith("FREELANCE:");
-  }
+  function isFreelanceRow(row) { return String(row.user_id || "").toUpperCase().startsWith("FREELANCE:"); }
   function badgeMutasi(row) {
     const cat = String(row.catatan || "").toUpperCase();
     if (cat.includes("MUTASI_ASAL")) return `<span class="badge badge-orange">MUTASI ASAL</span>`;
@@ -125,7 +118,6 @@
     return "";
   }
 
-  // ---------- Kerangka ----------
   function renderKerangka() {
     const c = document.getElementById("tab-riwayat");
     if (!c) return;
@@ -134,24 +126,13 @@
     const cabOpt = _state.cabang.map((x) =>
       `<option value="${esc(x.id)}" ${String(_state.cabangFilter) === String(x.id) ? "selected" : ""}>${esc(x.nama)}</option>`
     ).join("");
-
     c.innerHTML = `
       <div class="page">
         <div class="card card-elevated">
           <div class="card-title">Riwayat Laporan</div>
           <div class="form-row">
-            <div class="field">
-              <label for="rw-filter-tanggal">Filter Tanggal</label>
-              <input type="date" id="rw-filter-tanggal" class="input" value="${esc(_state.tanggal)}">
-            </div>
-            ${bolehFilterCabang ? `
-            <div class="field">
-              <label for="rw-filter-cabang">Filter Cabang</label>
-              <select id="rw-filter-cabang" class="input">
-                <option value="">Semua Cabang</option>
-                ${cabOpt}
-              </select>
-            </div>` : ""}
+            <div class="field"><label for="rw-filter-tanggal">Filter Tanggal</label><input type="date" id="rw-filter-tanggal" class="input" value="${esc(_state.tanggal)}"></div>
+            ${bolehFilterCabang ? `<div class="field"><label for="rw-filter-cabang">Filter Cabang</label><select id="rw-filter-cabang" class="input"><option value="">Semua Cabang</option>${cabOpt}</select></div>` : ""}
           </div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="rw-btn-hariini">Hari Ini</button>
@@ -160,34 +141,14 @@
           <div id="rw-info" style="margin-top:10px;font-size:14px;color:#616161;"></div>
         </div>
         <div id="rw-list" style="margin-top:12px;"></div>
-        <div id="rw-more-wrap" style="margin-top:12px;text-align:center;display:none;">
-          <button type="button" class="btn btn-secondary" id="rw-btn-more">Muat Lebih Banyak</button>
-        </div>
+        <div id="rw-more-wrap" style="margin-top:12px;text-align:center;display:none;"><button type="button" class="btn btn-secondary" id="rw-btn-more">Muat Lebih Banyak</button></div>
       </div>`;
-
-    document.getElementById("rw-filter-tanggal").addEventListener("change", (e) => {
-      _state.tanggal = e.target.value || tglISO();
-      muatDaftar();
-    });
+    document.getElementById("rw-filter-tanggal").addEventListener("change", (e) => { _state.tanggal = e.target.value || tglISO(); muatDaftar(); });
     const selCab = document.getElementById("rw-filter-cabang");
-    if (selCab) selCab.addEventListener("change", (e) => {
-      _state.cabangFilter = e.target.value;
-      muatDaftar();
-    });
-    document.getElementById("rw-btn-hariini").addEventListener("click", () => {
-      _state.tanggal = tglISO();
-      document.getElementById("rw-filter-tanggal").value = _state.tanggal;
-      muatDaftar();
-    });
-    document.getElementById("rw-btn-kemarin").addEventListener("click", () => {
-      _state.tanggal = tglKemarin();
-      document.getElementById("rw-filter-tanggal").value = _state.tanggal;
-      muatDaftar();
-    });
-    document.getElementById("rw-btn-more").addEventListener("click", () => {
-      _state.tampil += _state.perHalaman;
-      renderList();
-    });
+    if (selCab) selCab.addEventListener("change", (e) => { _state.cabangFilter = e.target.value; muatDaftar(); });
+    document.getElementById("rw-btn-hariini").addEventListener("click", () => { _state.tanggal = tglISO(); document.getElementById("rw-filter-tanggal").value = _state.tanggal; muatDaftar(); });
+    document.getElementById("rw-btn-kemarin").addEventListener("click", () => { _state.tanggal = tglKemarin(); document.getElementById("rw-filter-tanggal").value = _state.tanggal; muatDaftar(); });
+    document.getElementById("rw-btn-more").addEventListener("click", () => { _state.tampil += _state.perHalaman; renderList(); });
   }
 
   function renderList() {
@@ -195,21 +156,17 @@
     const info = document.getElementById("rw-info");
     const moreWrap = document.getElementById("rw-more-wrap");
     if (!list) return;
-
     const u = _state.user;
     const total = _state.data.length;
     const tampil = Math.min(_state.tampil, total);
     const potong = _state.data.slice(0, tampil);
-
     if (total === 0) {
       list.innerHTML = `<div class="empty-state">Tidak ada laporan pada tanggal ini</div>`;
       info.textContent = `Menampilkan laporan tanggal ${fmtTglIndo(_state.tanggal)} — 0 data`;
       moreWrap.style.display = "none";
       return;
     }
-
     info.textContent = `Menampilkan laporan tanggal ${fmtTglIndo(_state.tanggal)} — ${total} data`;
-
     list.innerHTML = potong.map((r) => {
       const motor = Number(r.motor_dicuci) || 0;
       const um = Number(r.unit_mobil) || 0;
@@ -223,22 +180,17 @@
       const tembus = String(r.tembus_target).toLowerCase() === "true";
       const freelance = isFreelanceRow(r);
       const nama = namaUserById(r.user_id);
-
       const badgeFreelance = freelance ? `<span class="badge badge-yellow">FREELANCE</span>` : "";
       const badgeTembus = tembus ? `<span class="badge badge-gold">TEMBUS TARGET</span>` : "";
       const badgeMut = badgeMutasi(r);
-
       const bolehEdit = isOwnerOrAdmin(u) || (isKT(u) && String(r.cabang_id) === String(u.cabang_id));
       const bolehHapus = isOwnerOrAdmin(u);
-
       return `
         <div class="card" style="margin-bottom:10px;">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
             <div>
               <b>${esc(nama)}</b> ${badgeFreelance} ${badgeMut} ${badgeTembus}
-              <div style="font-size:13px;color:#616161;">
-                ${esc(fmtTglIndo(normTgl(r.tanggal)))} • ${esc(namaCabangById(r.cabang_id))} • ${hadir ? "Hadir" : "Tidak Hadir"}
-              </div>
+              <div style="font-size:13px;color:#616161;">${esc(fmtTglIndo(r._tanggal || normTgl(r.tanggal)))} • ${esc(namaCabangById(r.cabang_id))} • ${hadir ? "Hadir" : "Tidak Hadir"}</div>
             </div>
             <div style="text-align:right;">
               <div style="font-size:18px;font-weight:700;color:#B71C1C;">${fmtRp(totalGaji)}</div>
@@ -260,7 +212,6 @@
           </div>
         </div>`;
     }).join("");
-
     list.querySelectorAll("[data-rw-edit]").forEach((b) => {
       b.addEventListener("click", () => {
         const id = b.getAttribute("data-rw-edit");
@@ -271,44 +222,24 @@
     list.querySelectorAll("[data-rw-hapus]").forEach((b) => {
       b.addEventListener("click", () => hapusLaporan(b.getAttribute("data-rw-hapus")));
     });
-
     moreWrap.style.display = total > tampil ? "block" : "none";
   }
 
-  // ---------- Muat daftar: ambil semua, filter di frontend ----------
   async function muatDaftar() {
     const list = document.getElementById("rw-list");
     if (list) list.innerHTML = `<div class="loading-inline">Memuat laporan...</div>`;
-
     const u = _state.user;
     try {
       let data = await loadLaporanAll();
-
-      // Filter tanggal
-      if (_state.tanggal) {
-        data = data.filter((r) => r._tanggal === _state.tanggal);
-      }
-
-      // Filter role
-      if (isKT(u)) {
-        data = data.filter((r) => String(r.cabang_id) === String(u.cabang_id));
-      } else if (isKaryawan(u)) {
-        data = data.filter((r) => String(r.user_id) === String(u.id));
-      }
-
-      // Filter cabang (Owner/Admin)
-      if (_state.cabangFilter) {
-        data = data.filter((r) => String(r.cabang_id) === String(_state.cabangFilter));
-      }
-
-      // Urutkan
+      if (_state.tanggal) data = data.filter((r) => r._tanggal === _state.tanggal);
+      if (isKT(u)) data = data.filter((r) => String(r.cabang_id) === String(u.cabang_id));
+      else if (isKaryawan(u)) data = data.filter((r) => String(r.user_id) === String(u.id));
+      if (_state.cabangFilter) data = data.filter((r) => String(r.cabang_id) === String(_state.cabangFilter));
       data.sort((a, b) => {
-        const ta = String(a._tanggal || "");
-        const tb = String(b._tanggal || "");
+        const ta = String(a._tanggal || ""), tb = String(b._tanggal || "");
         if (ta !== tb) return tb.localeCompare(ta);
         return String(a.user_id || "").localeCompare(String(b.user_id || ""));
       });
-
       _state.data = data;
       _state.tampil = _state.perHalaman;
       renderList();
@@ -318,45 +249,26 @@
     }
   }
 
-  // ---------- Form Edit ----------
   function modalEditHTML(row) {
     return `
       <div class="modal-overlay" id="rw-edit-overlay">
         <div class="modal-card">
           <div class="modal-header">
             <h3>Edit Laporan</h3>
-            <div style="font-size:13px;color:#616161;">${esc(namaUserById(row.user_id))} • ${esc(namaCabangById(row.cabang_id))} • ${esc(fmtTglIndo(normTgl(row.tanggal)))}</div>
+            <div style="font-size:13px;color:#616161;">${esc(namaUserById(row.user_id))} • ${esc(namaCabangById(row.cabang_id))} • ${esc(fmtTglIndo(row._tanggal || normTgl(row.tanggal)))}</div>
           </div>
           <div class="modal-body">
             <div class="form-row">
-              <div class="field">
-                <label for="rw-e-motor">Motor Dicuci</label>
-                <input type="number" id="rw-e-motor" class="input" min="0" value="${esc(row.motor_dicuci ?? 0)}">
-              </div>
-              <div class="field">
-                <label for="rw-e-mobil">Unit Mobil (cabang)</label>
-                <input type="number" id="rw-e-mobil" class="input" min="0" value="${esc(row.unit_mobil ?? 0)}">
-              </div>
+              <div class="field"><label for="rw-e-motor">Motor Dicuci</label><input type="number" id="rw-e-motor" class="input" min="0" value="${esc(row.motor_dicuci ?? 0)}"></div>
+              <div class="field"><label for="rw-e-mobil">Unit Mobil (cabang)</label><input type="number" id="rw-e-mobil" class="input" min="0" value="${esc(row.unit_mobil ?? 0)}"></div>
             </div>
             <div class="form-row">
-              <div class="field">
-                <label for="rw-e-tips">Tips (Rp)</label>
-                <input type="text" id="rw-e-tips" class="input" inputmode="numeric" value="${esc(row.tips ?? 0)}">
-              </div>
-              <div class="field">
-                <label for="rw-e-bonus">Bonus (Rp)</label>
-                <input type="text" id="rw-e-bonus" class="input" inputmode="numeric" value="${esc(row.bonus ?? 0)}">
-              </div>
+              <div class="field"><label for="rw-e-tips">Tips (Rp)</label><input type="text" id="rw-e-tips" class="input" inputmode="numeric" value="${esc(row.tips ?? 0)}"></div>
+              <div class="field"><label for="rw-e-bonus">Bonus (Rp)</label><input type="text" id="rw-e-bonus" class="input" inputmode="numeric" value="${esc(row.bonus ?? 0)}"></div>
             </div>
             <div class="form-row">
-              <div class="field">
-                <label for="rw-e-kasbon">Kasbon (Rp) — maks 20.000</label>
-                <input type="text" id="rw-e-kasbon" class="input" inputmode="numeric" value="${esc(row.kasbon ?? 0)}">
-              </div>
-              <div class="field">
-                <label for="rw-e-porsimobil">Porsi Mobil (Rp)</label>
-                <input type="text" id="rw-e-porsimobil" class="input" inputmode="numeric" value="${esc(row.porsi_mobil ?? 0)}">
-              </div>
+              <div class="field"><label for="rw-e-kasbon">Kasbon (Rp) — maks 20.000</label><input type="text" id="rw-e-kasbon" class="input" inputmode="numeric" value="${esc(row.kasbon ?? 0)}"></div>
+              <div class="field"><label for="rw-e-porsimobil">Porsi Mobil (Rp)</label><input type="text" id="rw-e-porsimobil" class="input" inputmode="numeric" value="${esc(row.porsi_mobil ?? 0)}"></div>
             </div>
             <div class="field">
               <label for="rw-e-hadir">Hadir</label>
@@ -365,10 +277,7 @@
                 <option value="FALSE" ${String(row.hadir).toLowerCase() === "false" ? "selected" : ""}>Tidak Hadir</option>
               </select>
             </div>
-            <div class="field">
-              <label for="rw-e-catatan">Catatan (opsional)</label>
-              <input type="text" id="rw-e-catatan" class="input" value="${esc(row.catatan || "")}">
-            </div>
+            <div class="field"><label for="rw-e-catatan">Catatan (opsional)</label><input type="text" id="rw-e-catatan" class="input" value="${esc(row.catatan || "")}"></div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" id="rw-e-batal">Batal</button>
@@ -390,7 +299,6 @@
     document.getElementById("rw-e-simpan").addEventListener("click", () => simpanEdit(row));
     setModal(true);
   }
-
   function tutupFormEdit() {
     const o = document.getElementById("rw-edit-overlay");
     if (o) o.remove();
@@ -406,12 +314,10 @@
     const porsiMobil = Core.parseAngkaRibuan(document.getElementById("rw-e-porsimobil").value);
     const hadir = document.getElementById("rw-e-hadir").value;
     const catatan = document.getElementById("rw-e-catatan").value.trim();
-
     if (motor < 0 || unitMobil < 0) { toast("Motor/mobil tidak boleh negatif.", "error"); return; }
     if (kasbon > 20000) { toast("Kasbon maksimal 20.000.", "error"); return; }
-
     const wifi = 1000;
-
+    const iso = row._tanggal || normTgl(row.tanggal);
     try {
       const changes = [];
       if (Number(row.motor_dicuci) !== motor) changes.push(`motor ${row.motor_dicuci} → ${motor}`);
@@ -423,18 +329,12 @@
       if (String(row.hadir).toUpperCase() !== hadir) changes.push(`hadir ${row.hadir} → ${hadir}`);
 
       await Core.apiUpdate("laporan_harian", row.id, {
-        motor_dicuci: motor,
-        unit_mobil: unitMobil,
-        tips, bonus, kasbon,
-        porsi_mobil: porsiMobil,
-        wifi,
-        hadir,
-        catatan,
+        motor_dicuci: motor, unit_mobil: unitMobil, tips, bonus, kasbon,
+        porsi_mobil: porsiMobil, wifi, hadir, catatan,
+        tanggal_iso: iso,
         updated_at: new Date().toISOString()
       });
-
-      await catatLog("EDIT_LAPORAN", `Edit laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(normTgl(row.tanggal))}: ${changes.join(", ") || "tanpa perubahan"}`, "KUNING");
-
+      await catatLog("EDIT_LAPORAN", `Edit laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(iso)}: ${changes.join(", ") || "tanpa perubahan"}`, "KUNING");
       tutupFormEdit();
       toast("Laporan tersimpan.", "sukses");
       await muatDaftar();
@@ -446,19 +346,16 @@
   async function hapusLaporan(id) {
     const row = _state.data.find((x) => String(x.id) === String(id));
     if (!row) return;
-    const ok = await confirm(`Yakin hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(normTgl(row.tanggal))}?`, "Hapus Laporan");
+    const ok = await confirm(`Yakin hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(row._tanggal || normTgl(row.tanggal))}?`, "Hapus Laporan");
     if (!ok) return;
     try {
       await Core.apiDelete("laporan_harian", id);
-      await catatLog("HAPUS_LAPORAN", `Hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(normTgl(row.tanggal))}`, "MERAH");
+      await catatLog("HAPUS_LAPORAN", `Hapus laporan ${namaUserById(row.user_id)} tanggal ${fmtTglIndo(row._tanggal || normTgl(row.tanggal))}`, "MERAH");
       toast("Laporan dihapus.", "sukses");
       await muatDaftar();
-    } catch (err) {
-      toast("Gagal hapus: " + (err.message || err), "error");
-    }
+    } catch (err) { toast("Gagal hapus: " + (err.message || err), "error"); }
   }
 
-  // ---------- Init ----------
   async function initRiwayat(user) {
     const u = user || getUser();
     if (!u) return;
@@ -472,6 +369,5 @@
 
   Riwayat.initRiwayat = initRiwayat;
   Riwayat.muatDaftar = muatDaftar;
-
   window.Riwayat = Riwayat;
 })();

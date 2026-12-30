@@ -1,25 +1,16 @@
 /* ============================================================
- * js/log.js — Tab Log Aktivitas (khusus OWNER & ADMIN) — perbaikan
- * Steam MP 7000
+ * js/log.js — Tab Log Aktivitas (OWNER & ADMIN)
  * ============================================================ */
 
 (function () {
   "use strict";
-
   const Log = {};
-  let _state = {
-    tanggal: "",
-    data: [],
-    tampil: 0,
-    perHalaman: 20
-  };
+  let _state = { tanggal: "", data: [], tampil: 0, perHalaman: 20 };
 
-  // ---------- Helper ----------
   function getUser() {
     if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
     if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
-    try { return JSON.parse(localStorage.getItem("user") || "null"); }
-    catch { return null; }
+    try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
   }
   function esc(s) {
     if (window.Core && typeof Core.escapeHtml === "function") return Core.escapeHtml(String(s ?? ""));
@@ -44,33 +35,25 @@
     if (!isNaN(d.getTime())) return tglISO(d);
     return "";
   }
+  function pilihTanggal(row) {
+    const iso = String(row.tanggal_iso || "").trim();
+    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    return normTgl(row.timestamp);
+  }
   function fmtTanggalIndo(iso) {
     if (window.Core && typeof Core.formatTanggalIndo === "function") return Core.formatTanggalIndo(iso);
     return iso || "-";
   }
-  function toast(msg, tipe) {
-    if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
-    else alert(msg);
-  }
   function getNamaUser(userId) {
     if (window.Core && typeof Core.getNamaUser === "function") {
-      const n = Core.getNamaUser(userId);
-      if (n) return n;
+      const n = Core.getNamaUser(userId); if (n) return n;
     }
     return userId || "-";
   }
-  function unwrapArray(res) {
-    if (Array.isArray(res)) return res;
-    if (res && Array.isArray(res.data)) return res.data;
-    return [];
-  }
+  function unwrapArray(res) { return Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []); }
   function waktuLokal(ts) {
     if (!ts) return "-";
-    let d;
-    if (typeof ts === "string") d = new Date(ts);
-    else if (ts instanceof Date) d = ts;
-    else if (typeof ts === "number") d = new Date(ts);
-    else d = new Date(String(ts));
+    let d = typeof ts === "string" ? new Date(ts) : ts instanceof Date ? ts : new Date(ts);
     if (isNaN(d.getTime())) return String(ts);
     const tgl = fmtTanggalIndo(tglISO(d));
     const jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -86,32 +69,19 @@
   }
   function labelAksi(aksi) {
     const map = {
-      INPUT_HARIAN: "Input Harian",
-      EDIT_LAPORAN: "Edit Laporan",
-      HAPUS_LAPORAN: "Hapus Laporan",
-      RESET_GAJI: "Reset Gaji",
-      UBAH_ID: "Ubah ID",
-      RESET_PASSWORD: "Reset Password",
-      TAMBAH_CABANG: "Tambah Cabang",
-      EDIT_CABANG: "Edit Cabang",
-      HAPUS_CABANG: "Hapus Cabang",
-      TAMBAH_USER: "Tambah User",
-      EDIT_USER: "Edit User",
-      HAPUS_USER: "Hapus User",
-      TAMBAH_FREELANCE: "Tambah Freelance",
-      HAPUS_FREELANCE: "Hapus Freelance",
-      MUTASI_AJUAN: "Mutasi Diajukan",
-      MUTASI_TERIMA: "Mutasi Diterima",
-      MUTASI_SELESAI: "Mutasi Selesai",
-      MUTASI_BATAL: "Mutasi Dibatalkan",
-      TAMBAH_PENGELUARAN: "Tambah Pengeluaran",
-      EDIT_PENGELUARAN: "Edit Pengeluaran",
+      INPUT_HARIAN: "Input Harian", EDIT_LAPORAN: "Edit Laporan", HAPUS_LAPORAN: "Hapus Laporan",
+      RESET_GAJI: "Reset Gaji", UBAH_ID: "Ubah ID", RESET_PASSWORD: "Reset Password",
+      TAMBAH_CABANG: "Tambah Cabang", EDIT_CABANG: "Edit Cabang", HAPUS_CABANG: "Hapus Cabang",
+      TAMBAH_USER: "Tambah User", EDIT_USER: "Edit User", HAPUS_USER: "Hapus User",
+      TAMBAH_FREELANCE: "Tambah Freelance", HAPUS_FREELANCE: "Hapus Freelance",
+      MUTASI_AJUAN: "Mutasi Diajukan", MUTASI_TERIMA: "Mutasi Diterima",
+      MUTASI_SELESAI: "Mutasi Selesai", MUTASI_BATAL: "Mutasi Dibatalkan",
+      TAMBAH_PENGELUARAN: "Tambah Pengeluaran", EDIT_PENGELUARAN: "Edit Pengeluaran",
       HAPUS_PENGELUARAN: "Hapus Pengeluaran"
     };
     return map[aksi] || aksi || "-";
   }
 
-  // ---------- Render ----------
   function container() { return document.getElementById("tab-log"); }
 
   function renderKerangka() {
@@ -138,25 +108,21 @@
           <button type="button" class="btn btn-secondary" id="log-btn-more">Muat Lebih Banyak</button>
         </div>
       </div>`;
-
-    const inputTgl = document.getElementById("log-filter-tanggal");
-    inputTgl.addEventListener("change", () => {
-      _state.tanggal = inputTgl.value || tglISO();
-      muatLog();
+    document.getElementById("log-filter-tanggal").addEventListener("change", (e) => {
+      _state.tanggal = e.target.value || tglISO(); muatLog();
     });
     document.getElementById("log-btn-hariini").addEventListener("click", () => {
       _state.tanggal = tglISO();
-      inputTgl.value = _state.tanggal;
+      document.getElementById("log-filter-tanggal").value = _state.tanggal;
       muatLog();
     });
     document.getElementById("log-btn-kemarin").addEventListener("click", () => {
       _state.tanggal = tglKemarin();
-      inputTgl.value = _state.tanggal;
+      document.getElementById("log-filter-tanggal").value = _state.tanggal;
       muatLog();
     });
     document.getElementById("log-btn-more").addEventListener("click", () => {
-      _state.tampil += _state.perHalaman;
-      renderList();
+      _state.tampil += _state.perHalaman; renderList();
     });
   }
 
@@ -165,20 +131,16 @@
     const info = document.getElementById("log-info");
     const moreWrap = document.getElementById("log-more-wrap");
     if (!list) return;
-
     const total = _state.data.length;
     const tampil = Math.min(_state.tampil, total);
     const potong = _state.data.slice(0, tampil);
-
     if (total === 0) {
       list.innerHTML = `<div class="empty-state">Belum ada aktivitas pada tanggal ini</div>`;
       info.textContent = `Menampilkan log tanggal ${fmtTanggalIndo(_state.tanggal)} — 0 aktivitas`;
       moreWrap.style.display = "none";
       return;
     }
-
     info.textContent = `Menampilkan log tanggal ${fmtTanggalIndo(_state.tanggal)} — ${total} aktivitas`;
-
     list.innerHTML = potong.map((r) => {
       const cls = warnaClass(r.status_warna, r.is_anomali === true || String(r.is_anomali).toLowerCase() === "true");
       const nama = getNamaUser(r.user_id);
@@ -193,41 +155,21 @@
           <div style="margin-top:6px;">${esc(r.detail || "-")}</div>
         </div>`;
     }).join("");
-
     moreWrap.style.display = total > tampil ? "block" : "none";
   }
 
-  // ---------- Muat log: ambil semua, filter di frontend ----------
   async function muatLog() {
     const list = document.getElementById("log-list");
     if (list) list.innerHTML = `<div class="loading-inline">Memuat log...</div>`;
-
     try {
-      // JANGAN kirim filter tanggal ke backend (kolom di sheet = timestamp,
-      // bukan tanggal). Ambil semua lalu filter di frontend.
       let data = unwrapArray(await Core.apiRead("log_aktivitas"));
-
-      data = data.map((r) => {
-        const ts = r.timestamp;
-        let iso = "";
-        if (ts instanceof Date) iso = tglISO(ts);
-        else if (typeof ts === "string") iso = normTgl(ts);
-        else if (typeof ts === "number") iso = tglISO(new Date(ts));
-        else iso = normTgl(ts);
-        return { ...r, _tanggal: iso };
-      });
-
-      if (_state.tanggal) {
-        data = data.filter((r) => r._tanggal === _state.tanggal);
-      }
-
+      data = data.map((r) => ({ ...r, _tanggal: pilihTanggal(r) }));
+      if (_state.tanggal) data = data.filter((r) => r._tanggal === _state.tanggal);
       data.sort((a, b) => {
-        const ta = new Date(a.timestamp).getTime();
-        const tb = new Date(b.timestamp).getTime();
+        const ta = new Date(a.timestamp).getTime(), tb = new Date(b.timestamp).getTime();
         if (isNaN(ta) || isNaN(tb)) return 0;
         return tb - ta;
       });
-
       _state.data = data;
       _state.tampil = _state.perHalaman;
       renderList();
@@ -237,7 +179,6 @@
     }
   }
 
-  // ---------- Init ----------
   function initLog(user) {
     const u = user || getUser();
     if (!u) return;
@@ -255,6 +196,5 @@
   Log.initLog = initLog;
   Log.muatLog = muatLog;
   Log.renderList = renderList;
-
   window.Log = Log;
 })();

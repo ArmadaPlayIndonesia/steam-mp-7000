@@ -1,6 +1,6 @@
 /* ============================================================
  * js/input.js — Input Harian (unit mobil 1 box per cabang)
- * Steam MP 7000 — final (cabang_id selalu terkirim)
+ * Steam MP 7000 — cabang_id selalu terkirim
  * ============================================================ */
 
 (function () {
@@ -101,6 +101,11 @@
     const usr = _state.users.find((x) => String(x.id) === String(userId) || String(x.user_id) === String(userId));
     return usr ? String(usr.cabang_id || "") : "";
   }
+  function resolveCabangId(r) {
+    const cid = String(r.cabang_id || "").trim();
+    if (cid) return cid;
+    return cabangUserById(r.user_id);
+  }
   function targetCabang(cabangId) { const c = cabangById(cabangId); return c ? Number(c.target_harian) || 0 : 0; }
   function bonusKT(cabangId) { const c = cabangById(cabangId); return c ? Number(c.bonus_kepala_toko) || 10000 : 10000; }
   function bonusKaryawan(cabangId) { const c = cabangById(cabangId); return c ? Number(c.bonus_karyawan) || 5000 : 5000; }
@@ -144,10 +149,7 @@
     const cid = isOwnerOrAdmin(u) ? (document.getElementById("in-cabang-select")?.value || "") : cabangIdUser(u);
     const cab = cabangById(cid);
     if (!cab) { el.textContent = "Pilih cabang."; return; }
-    const laporanCab = _state.laporanAll.filter((r) => {
-      const rcid = String(r.cabang_id || "") || cabangUserById(r.user_id);
-      return rcid === String(cid) && r._tanggal === _state.tanggal;
-    });
+    const laporanCab = _state.laporanAll.filter((r) => resolveCabangId(r) === String(cid) && r._tanggal === _state.tanggal);
     const totalMotor = laporanCab.reduce((s, r) => s + (Number(r.motor_dicuci) || 0), 0);
     const target = targetCabang(cid);
     const tembus = target > 0 && totalMotor >= target;
@@ -168,7 +170,7 @@
     );
     const keys = new Set();
     _state.laporanAll.filter((r) => r._tanggal === _state.tanggal).forEach((r) => {
-      const rcid = String(r.cabang_id || "") || cabangUserById(r.user_id);
+      const rcid = resolveCabangId(r);
       const cat = String(r.catatan || "").toUpperCase();
       let jenis = "NORMAL";
       if (cat.includes("MUTASI_ASAL")) jenis = "MUTASI_ASAL";
@@ -191,7 +193,6 @@
     );
     const mutasiTujuan = _state.mutasiAktif.filter((m) => String(m.cabang_tujuan_id) === String(cid));
     const mutasiAsal = _state.mutasiAktif.filter((m) => String(m.cabang_asal_id) === String(cid));
-
     let html = `
       <div class="modal-overlay" id="in-modal-overlay">
         <div class="modal-card">
@@ -459,10 +460,7 @@
     if (unitMobil > 0 && checkedMobil.length === 0) { toast("Pilih minimal 1 orang yang ikut nyuci mobil.", "error"); return; }
 
     const existingMotor = _state.laporanAll
-      .filter((r) => {
-        const rcid = String(r.cabang_id || "") || cabangUserById(r.user_id);
-        return r._tanggal === tanggal && rcid === String(cid);
-      })
+      .filter((r) => resolveCabangId(r) === String(cid) && r._tanggal === tanggal)
       .reduce((s, r) => s + (Number(r.motor_dicuci) || 0), 0);
     const baruMotor = barisKaryawanData.reduce((s, r) => s + (r.motor || 0), 0)
       + barisFreelanceData.reduce((s, r) => s + (r.motor || 0), 0);
@@ -566,7 +564,6 @@
 
       console.log("[input] insertedIds:", insertedIds);
 
-      // Verifikasi longgar: cek apakah salah satu id ada di hasil read
       const cek = await loadLaporanAll();
       const idSet = new Set(insertedIds.map(String));
       const adaId = cek.some((r) => idSet.has(String(r.id)));

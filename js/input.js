@@ -1,6 +1,6 @@
 /* ============================================================
  * js/input.js — Input Harian (unit mobil 1 box per cabang)
- * Steam MP 7000 — cabang_id selalu terkirim
+ * Setelah insert → panggil updateRekap (paralel dengan catatLog)
  * ============================================================ */
 
 (function () {
@@ -493,8 +493,6 @@
       const nowIso = new Date().toISOString();
       const insertedIds = [];
 
-      console.log("[input] cid:", cid, "tanggal:", tanggal, "unitMobil:", unitMobil);
-
       for (const r of barisKaryawanData) {
         const isKT = String(r.user.role).toUpperCase() === "KEPALA_TOKO";
         let bonus = 0;
@@ -562,8 +560,6 @@
         insertedIds.push(lapId);
       }
 
-      console.log("[input] insertedIds:", insertedIds);
-
       const cek = await loadLaporanAll();
       const idSet = new Set(insertedIds.map(String));
       const adaId = cek.some((r) => idSet.has(String(r.id)));
@@ -571,7 +567,12 @@
         throw new Error("Data tidak terkonfirmasi masuk ke sheet. Coba simpan ulang.");
       }
 
-      await catatLog("INPUT_HARIAN", `Input harian ${cab.nama} tanggal ${tanggal}: ${totalMotorHariIni} motor total, ${unitMobil} mobil`, "HIJAU");
+      // Update rekap + catat log paralel (jangan menggagalkan simpan jika rekap error)
+      await Promise.all([
+        catatLog("INPUT_HARIAN", `Input harian ${cab.nama} tanggal ${tanggal}: ${totalMotorHariIni} motor total, ${unitMobil} mobil`, "HIJAU"),
+        Core.api("updateRekap", { cabang_id: cid, tanggal_iso: tanggal }).catch((e) => console.warn("updateRekap gagal:", e))
+      ]);
+
       tutupModal();
       toast("Laporan berhasil dikirim.", "sukses");
       await muatDataHarian();

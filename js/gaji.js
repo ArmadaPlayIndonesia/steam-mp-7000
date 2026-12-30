@@ -1,12 +1,15 @@
 /* ============================================================
- * js/gaji.js — Tab Gaji (khusus OWNER & ADMIN) + Slip Gaji
+ * js/gaji.js — Tab Gaji (OWNER & ADMIN) + Slip Gaji
+ * Sumber: rekap_user_harian
+ * Steam MP 7000
  * ============================================================ */
 
 (function () {
   "use strict";
   const Gaji = {};
   let _state = {
-    user: null, cabang: [], users: [], laporan: [], logReset: [],
+    user: null, cabang: [], users: [],
+    rekapUser: [], logReset: [],
     periodeMode: "bulan", tanggal: "", bulan: ""
   };
 
@@ -45,6 +48,7 @@
     if (window.Core && typeof Core.formatRupiah === "function") return Core.formatRupiah(Number(n) || 0);
     return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
   }
+  function num(v) { return Number(v) || 0; }
   function toast(msg, tipe) {
     if (window.Core && typeof Core.showToast === "function") Core.showToast(msg, tipe || "info");
     else alert(msg);
@@ -88,8 +92,8 @@
     const res = await Core.apiRead("users");
     return Array.isArray(res) ? res : (res && res.data) || [];
   }
-  async function loadLaporanRaw() {
-    const res = await Core.apiRead("laporan_harian");
+  async function loadRekapUserHarian() {
+    const res = await Core.apiRead("rekap_user_harian");
     const arr = Array.isArray(res) ? res : (res && res.data) || [];
     return arr.map((r) => ({ ...r, _tanggal: pilihTanggal(r) }));
   }
@@ -128,26 +132,34 @@
     return list[0] || null;
   }
 
-  function hitungGajiUser(user, laporanUser, p) {
+  function hitungGajiUser(user, p) {
     const resetTerakhir = resetTerakhirUser(user.user_id);
     const resetIso = resetTerakhir ? tglISO(resetTerakhir) : "";
-    let motor = 0, unitMobil = 0, tips = 0, bonus = 0, kasbon = 0, wifi = 0, porsiMobil = 0;
-    const rincian = [];
-    laporanUser.forEach((r) => {
+    const rows = _state.rekapUser.filter((r) => {
+      if (String(r.user_id) !== String(user.id)) return false;
       const tgl = r._tanggal || normTgl(r.tanggal);
-      if (!dalamPeriode(tgl, p)) return;
-      if (resetIso && tgl < resetIso) return;
-      const m = Number(r.motor_dicuci) || 0;
-      const um = Number(r.unit_mobil) || 0;
-      const t = Number(r.tips) || 0;
-      const b = Number(r.bonus) || 0;
-      const k = Number(r.kasbon) || 0;
-      const w = Number(r.wifi) || 0;
-      const pm = Number(r.porsi_mobil) || 0;
-      motor += m; unitMobil += um; tips += t; bonus += b; kasbon += k; wifi += w; porsiMobil += pm;
-      rincian.push({ tanggal: tgl, cabang: namaCabangById(r.cabang_id), motor: m, unitMobil: um, tips: t, bonus: b, kasbon: k, wifi: w, porsiMobil: pm, total: (m * 3000) + t + pm + b - k - w, catatan: r.catatan || "" });
+      if (!dalamPeriode(tgl, p)) return false;
+      if (resetIso && tgl < resetIso) return false;
+      return true;
     });
-    const total = (motor * 3000) + tips + porsiMobil + bonus - kasbon - wifi;
+    let motor = 0, unitMobil = 0, tips = 0, bonus = 0, kasbon = 0, wifi = 0, porsiMobil = 0, total = 0;
+    const rincian = [];
+    rows.forEach((r) => {
+      const m = num(r.motor_dicuci);
+      const um = num(r.unit_mobil);
+      const t = num(r.tips);
+      const b = num(r.bonus);
+      const k = num(r.kasbon);
+      const w = num(r.wifi);
+      const pm = num(r.porsi_mobil);
+      const tg = num(r.total_gaji);
+      motor += m; unitMobil = Math.max(unitMobil, um); tips += t; bonus += b; kasbon += k; wifi += w; porsiMobil += pm; total += tg;
+      rincian.push({
+        tanggal: r._tanggal || normTgl(r.tanggal),
+        cabang: namaCabangById(r.cabang_id),
+        motor: m, unitMobil: um, tips: t, bonus: b, kasbon: k, wifi: w, porsiMobil: pm, total: tg
+      });
+    });
     return { motor, unitMobil, tips, bonus, kasbon, wifi, porsiMobil, total, rincian, resetTerakhir: resetIso };
   }
 
@@ -223,8 +235,7 @@
       const cabNama = cid === "tanpa" ? "Tanpa Cabang" : namaCabangById(cid);
       html += `<div class="card" style="margin-bottom:10px;"><div class="card-title" style="margin-bottom:8px;">${esc(cabNama)}</div>`;
       byCabang[cid].forEach((u) => {
-        const lapUser = _state.laporan.filter((r) => String(r.user_id) === String(u.id));
-        const g = hitungGajiUser(u, lapUser, p);
+        const g = hitungGajiUser(u, p);
         const resetLbl = g.resetTerakhir ? ` <span class="badge badge-yellow">Reset ${esc(fmtTglIndo(g.resetTerakhir))}</span>` : "";
         html += `
           <div class="card" style="margin-bottom:8px;">
@@ -255,8 +266,7 @@
 
   function bukaSlip(userObj) {
     const p = periodeFilter();
-    const lapUser = _state.laporan.filter((r) => String(r.user_id) === String(userObj.id));
-    const g = hitungGajiUser(userObj, lapUser, p);
+    const g = hitungGajiUser(userObj, p);
     const rows = g.rincian.map((r) => `
       <tr>
         <td>${esc(fmtTglIndo(r.tanggal))}</td>
@@ -344,7 +354,7 @@
     _state.tanggal = tglISO();
     _state.cabang = await loadCabang(true);
     _state.users = await loadUsers(true);
-    _state.laporan = await loadLaporanRaw();
+    _state.rekapUser = await loadRekapUserHarian();
     _state.logReset = await loadLogReset();
     renderKerangka();
     renderList();

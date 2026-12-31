@@ -1,7 +1,6 @@
 /* ============================================================
  * js/gaji.js — Tab Gaji (OWNER & ADMIN) + Slip Gaji
  * Sumber: rekap_user_harian
- * Steam MP 7000
  * ============================================================ */
 
 (function () {
@@ -36,8 +35,8 @@
     return "";
   }
   function pilihTanggal(row) {
-    const iso = String(row.tanggal_iso || "").trim();
-    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rawIso = String(row.tanggal_iso || "").trim();
+    if (rawIso) { const t = normTgl(rawIso); if (t) return t; }
     return normTgl(row.tanggal);
   }
   function fmtTglIndo(iso) {
@@ -60,24 +59,14 @@
   function setModal(flag) {
     if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
-  function uidBaru(prefix) {
-    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-  }
-  function isOwnerOrAdmin(u) {
-    const r = (u?.role || "").toUpperCase();
-    return r === "OWNER" || r === "ADMIN";
-  }
+  function uidBaru(prefix) { return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6); }
+  function isOwnerOrAdmin(u) { const r = (u?.role || "").toUpperCase(); return r === "OWNER" || r === "ADMIN"; }
   async function catatLog(aksi, detail, statusWarna) {
     try {
       const u = getUser();
       await Core.apiInsert("log_aktivitas", {
-        id: uidBaru("log"),
-        timestamp: new Date().toISOString(),
-        tanggal_iso: tglISO(),
-        user_id: u?.id || "",
-        aksi, detail,
-        status_warna: statusWarna || "KUNING",
-        is_anomali: false
+        id: uidBaru("log"), timestamp: new Date().toISOString(), tanggal_iso: tglISO(),
+        user_id: u?.id || "", aksi, detail, status_warna: statusWarna || "KUNING", is_anomali: false
       });
     } catch (e) { console.warn("Gagal log:", e); }
   }
@@ -269,16 +258,11 @@
     const g = hitungGajiUser(userObj, p);
     const rows = g.rincian.map((r) => `
       <tr>
-        <td>${esc(fmtTglIndo(r.tanggal))}</td>
-        <td>${esc(r.cabang)}</td>
-        <td style="text-align:right;">${r.motor}</td>
-        <td style="text-align:right;">${r.unitMobil}</td>
-        <td style="text-align:right;">${fmtRp(r.tips)}</td>
-        <td style="text-align:right;">${fmtRp(r.porsiMobil)}</td>
-        <td style="text-align:right;">${fmtRp(r.bonus)}</td>
-        <td style="text-align:right;">${fmtRp(r.kasbon)}</td>
-        <td style="text-align:right;">${fmtRp(r.wifi)}</td>
-        <td style="text-align:right;"><b>${fmtRp(r.total)}</b></td>
+        <td>${esc(fmtTglIndo(r.tanggal))}</td><td>${esc(r.cabang)}</td>
+        <td style="text-align:right;">${r.motor}</td><td style="text-align:right;">${r.unitMobil}</td>
+        <td style="text-align:right;">${fmtRp(r.tips)}</td><td style="text-align:right;">${fmtRp(r.porsiMobil)}</td>
+        <td style="text-align:right;">${fmtRp(r.bonus)}</td><td style="text-align:right;">${fmtRp(r.kasbon)}</td>
+        <td style="text-align:right;">${fmtRp(r.wifi)}</td><td style="text-align:right;"><b>${fmtRp(r.total)}</b></td>
       </tr>`).join("");
     const html = `
       <div class="modal-overlay" id="gj-slip-overlay">
@@ -324,14 +308,9 @@
       const now = new Date().toISOString();
       for (const u of targetUsers) {
         await Core.apiInsert("log_aktivitas", {
-          id: uidBaru("log"),
-          timestamp: now,
-          tanggal_iso: tglISO(),
-          user_id: _state.user?.id || "",
-          aksi: "RESET_GAJI",
-          detail: `Reset gaji untuk ${u.nama} (${u.user_id})`,
-          status_warna: "KUNING",
-          is_anomali: false
+          id: uidBaru("log"), timestamp: now, tanggal_iso: tglISO(),
+          user_id: _state.user?.id || "", aksi: "RESET_GAJI",
+          detail: `Reset gaji untuk ${u.nama} (${u.user_id})`, status_warna: "KUNING", is_anomali: false
         });
       }
       _state.logReset = await loadLogReset();

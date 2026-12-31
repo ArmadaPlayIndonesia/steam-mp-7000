@@ -1,5 +1,6 @@
 /* ============================================================
- * js/core.js — Fungsi Inti
+ * js/core.js — Fungsi Inti (API, Cache, Tanggal, Rupiah, Modal, Toast)
+ * Steam MP 7000 — final (normalisasiTanggal diperkuat)
  * ============================================================ */
 
 (function () {
@@ -79,41 +80,82 @@
     return { tahun: d.getFullYear(), bulan: d.getMonth() + 1, prefix: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` };
   }
 
-  const BULAN_ID = {
-    jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3,
-    apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6, jul: 7, juli: 7,
-    agu: 8, ags: 8, agt: 8, agustus: 8, aug: 8,
-    sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10,
-    nov: 11, nop: 11, november: 11, des: 12, desember: 12, dec: 12
+  // Peta nama bulan Indonesia + Inggris → angka
+  const BULAN_MAP = {
+    jan: 1, januari: 1, january: 1,
+    feb: 2, februari: 2, february: 2,
+    mar: 3, maret: 3, march: 3,
+    apr: 4, april: 4,
+    mei: 5, may: 5,
+    jun: 6, juni: 6, june: 6,
+    jul: 7, juli: 7, july: 7,
+    agu: 8, ags: 8, agt: 8, agustus: 8, aug: 8, august: 8,
+    sep: 9, sept: 9, september: 9,
+    okt: 10, oktober: 10, oct: 10, october: 10,
+    nov: 11, nop: 11, november: 11,
+    des: 12, desember: 12, dec: 12, december: 12
   };
+
+  // Nama hari Inggris diabaikan
+  const HARI_MAP = ["sun","mon","tue","wed","thu","fri","sat"];
 
   function normalisasiTanggal(val) {
     if (val === undefined || val === null || val === "") return "";
+
+    // Date object
     if (val instanceof Date) {
       if (isNaN(val.getTime())) return "";
       return tanggalLokalISO(val);
     }
+
+    // Serial number Google Sheets
     if (typeof val === "number" && isFinite(val)) {
       if (val > 20000 && val < 60000) {
         const d = new Date(Date.UTC(1899, 11, 30) + val * 86400000);
         return tanggalLokalISO(d);
       }
     }
+
     const s = String(val).trim();
     if (!s) return "";
+
+    // 1) ISO: YYYY-MM-DD atau YYYY-MM-DDTHH:mm:ss...
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+
+    // 2) DD/MM/YYYY atau D/M/YYYY
     m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+
+    // 3) DD-MM-YYYY
     m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
     if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+
+    // 4) "21 Des 2026" / "21 Desember 2026" (Indonesia)
     m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
     if (m) {
-      const bln = BULAN_ID[m[2].toLowerCase()];
+      const bln = BULAN_MAP[m[2].toLowerCase()];
       if (bln) return `${m[3]}-${String(bln).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
     }
+
+    // 5) "Wed Dec 23 2026" / "Mon Dec 30 2026 00:00:00 GMT+0700 ..." (Inggris)
+    m = s.match(/^([A-Za-z]{3,})\s+([A-Za-z]{3,})\s+(\d{1,2})\s+(\d{4})/);
+    if (m) {
+      const bln = BULAN_MAP[m[2].toLowerCase()];
+      if (bln) return `${m[4]}-${String(bln).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+    }
+
+    // 6) "Dec 23 2026" (tanpa nama hari)
+    m = s.match(/^([A-Za-z]{3,})\s+(\d{1,2}),?\s+(\d{4})/);
+    if (m) {
+      const bln = BULAN_MAP[m[1].toLowerCase()];
+      if (bln) return `${m[3]}-${String(bln).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
+    }
+
+    // 7) Fallback Date.parse
     const d = new Date(s);
     if (!isNaN(d.getTime())) return tanggalLokalISO(d);
+
     return "";
   }
 
@@ -158,19 +200,13 @@
 
   function pastikanToastRoot() {
     let root = document.getElementById("toast-root");
-    if (!root) {
-      root = document.createElement("div");
-      root.id = "toast-root";
-      document.body.appendChild(root);
-    }
+    if (!root) { root = document.createElement("div"); root.id = "toast-root"; document.body.appendChild(root); }
     return root;
   }
   function showToast(msg, tipe, duration) {
     const root = pastikanToastRoot();
     const el = document.createElement("div");
-    el.className = tipe === "sukses" ? "toast toast-sukses"
-      : tipe === "error" ? "toast toast-error"
-      : tipe === "warning" ? "toast toast-warning" : "toast";
+    el.className = tipe === "sukses" ? "toast toast-sukses" : tipe === "error" ? "toast toast-error" : tipe === "warning" ? "toast toast-warning" : "toast";
     el.textContent = String(msg || "");
     root.appendChild(el);
     setTimeout(() => el.remove(), duration || 2500);
@@ -205,9 +241,7 @@
     overlay.id = "core-modal-overlay";
     overlay.innerHTML = `<div class="modal-card">${html}</div>`;
     document.body.appendChild(overlay);
-    if (opsi && opsi.closable) {
-      overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
-    }
+    if (opsi && opsi.closable) overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
     return overlay;
   }
   function closeModal() {

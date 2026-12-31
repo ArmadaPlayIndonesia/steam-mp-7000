@@ -37,8 +37,8 @@
     return "";
   }
   function pilihTanggal(row) {
-    const iso = String(row.tanggal_iso || "").trim();
-    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rawIso = String(row.tanggal_iso || "").trim();
+    if (rawIso) { const t = normTgl(rawIso); if (t) return t; }
     return normTgl(row.tanggal);
   }
   function fmtTglIndo(iso) {
@@ -60,9 +60,7 @@
   function setModal(flag) {
     if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
-  function uidBaru(prefix) {
-    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-  }
+  function uidBaru(prefix) { return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6); }
   function kategoriList() {
     if (window.APP_CONFIG && Array.isArray(APP_CONFIG.KATEGORI_PENGELUARAN) && APP_CONFIG.KATEGORI_PENGELUARAN.length) return APP_CONFIG.KATEGORI_PENGELUARAN;
     return ["Beras", "Kopi", "Kanebo", "Lap", "Sikat", "Sabun", "Galon", "Pembayaran Wifi", "Lainnya"];
@@ -79,13 +77,8 @@
     try {
       const u = getUser();
       await Core.apiInsert("log_aktivitas", {
-        id: uidBaru("log"),
-        timestamp: new Date().toISOString(),
-        tanggal_iso: tglISO(),
-        user_id: u?.id || "",
-        aksi, detail,
-        status_warna: statusWarna || "KUNING",
-        is_anomali: false
+        id: uidBaru("log"), timestamp: new Date().toISOString(), tanggal_iso: tglISO(),
+        user_id: u?.id || "", aksi, detail, status_warna: statusWarna || "KUNING", is_anomali: false
       });
     } catch (e) { console.warn("Gagal log:", e); }
   }
@@ -98,10 +91,6 @@
     const res = await Core.apiRead("pengeluaran", filter || {});
     const arr = Array.isArray(res) ? res : (res && res.data) || [];
     return arr.map((r) => ({ ...r, _tanggal: pilihTanggal(r) }));
-  }
-  function filterBulanAwal() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
   }
   function totalByTanggal(data, iso) {
     return data.filter((r) => (r._tanggal || pilihTanggal(r)) === iso).reduce((s, r) => s + (Number(r.total) || 0), 0);
@@ -303,19 +292,15 @@
           tanggal, tanggal_iso: iso,
           cabang_id: cabangId, kategori, nama_item: namaItem,
           jumlah, satuan, harga_satuan: harga, total, keterangan,
-          input_by: row.input_by || u?.id || "",
-          updated_at: new Date().toISOString()
+          input_by: row.input_by || u?.id || "", updated_at: new Date().toISOString()
         });
         await catatLog("EDIT_PENGELUARAN", `Edit pengeluaran ${namaItem} (${namaCabangById(cabangId)}) ${fmtRp(total)}`, "KUNING");
       } else {
         await Core.apiInsert("pengeluaran", {
-          id: uidBaru("pg"),
-          tanggal, tanggal_iso: iso,
+          id: uidBaru("pg"), tanggal, tanggal_iso: iso,
           cabang_id: cabangId, kategori, nama_item: namaItem,
           jumlah, satuan, harga_satuan: harga, total, keterangan,
-          input_by: u?.id || "",
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          input_by: u?.id || "", created_at: new Date().toISOString(), updated_at: new Date().toISOString()
         });
         await catatLog("TAMBAH_PENGELUARAN", `Tambah pengeluaran ${namaItem} (${namaCabangById(cabangId)}) ${fmtRp(total)}`, "HIJAU");
       }

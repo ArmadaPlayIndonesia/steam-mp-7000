@@ -1,6 +1,5 @@
 /* ============================================================
  * js/input.js — Input Harian (unit mobil 1 box per cabang)
- * Setelah insert → panggil updateRekap (paralel dengan catatLog)
  * ============================================================ */
 
 (function () {
@@ -34,8 +33,8 @@
     return "";
   }
   function pilihTanggal(row) {
-    const iso = String(row.tanggal_iso || "").trim();
-    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rawIso = String(row.tanggal_iso || "").trim();
+    if (rawIso) { const t = normTgl(rawIso); if (t) return t; }
     return normTgl(row.tanggal);
   }
   function fmtTglIndo(iso) {
@@ -53,24 +52,14 @@
   function setModal(flag) {
     if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
-  function uidBaru(prefix) {
-    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-  }
-  function isOwnerOrAdmin(u) {
-    const r = (u?.role || "").toUpperCase();
-    return r === "OWNER" || r === "ADMIN";
-  }
+  function uidBaru(prefix) { return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6); }
+  function isOwnerOrAdmin(u) { const r = (u?.role || "").toUpperCase(); return r === "OWNER" || r === "ADMIN"; }
   async function catatLog(aksi, detail, statusWarna) {
     try {
       const u = getUser();
       await Core.apiInsert("log_aktivitas", {
-        id: uidBaru("log"),
-        timestamp: new Date().toISOString(),
-        tanggal_iso: tglISO(),
-        user_id: u?.id || "",
-        aksi, detail,
-        status_warna: statusWarna || "HIJAU",
-        is_anomali: false
+        id: uidBaru("log"), timestamp: new Date().toISOString(), tanggal_iso: tglISO(),
+        user_id: u?.id || "", aksi, detail, status_warna: statusWarna || "HIJAU", is_anomali: false
       });
     } catch (e) { console.warn("Gagal log:", e); }
   }
@@ -91,10 +80,8 @@
     return arr.map((r) => ({ ...r, _tanggal: pilihTanggal(r) }));
   }
   async function loadMutasiAll() {
-    try {
-      const res = await Core.apiRead("mutasi");
-      return Array.isArray(res) ? res : (res && res.data) || [];
-    } catch { return []; }
+    try { const res = await Core.apiRead("mutasi"); return Array.isArray(res) ? res : (res && res.data) || []; }
+    catch { return []; }
   }
   function cabangById(id) { return _state.cabang.find((c) => String(c.id) === String(id)); }
   function cabangUserById(userId) {
@@ -508,8 +495,7 @@
         }
         const lapId = uidBaru("lap");
         await Core.apiInsert("laporan_harian", {
-          id: lapId,
-          tanggal, tanggal_iso: tanggal,
+          id: lapId, tanggal, tanggal_iso: tanggal,
           cabang_id: cid, user_id: r.user.id,
           motor_dicuci: r.motor, tips: r.tips, bonus,
           kasbon: r.kasbon, wifi,
@@ -543,8 +529,7 @@
         }
         const lapId = uidBaru("lap");
         await Core.apiInsert("laporan_harian", {
-          id: lapId,
-          tanggal, tanggal_iso: tanggal,
+          id: lapId, tanggal, tanggal_iso: tanggal,
           cabang_id: cid, user_id: userFreelanceId,
           motor_dicuci: r.motor, tips: r.tips, bonus,
           kasbon: r.kasbon, wifi,
@@ -567,7 +552,6 @@
         throw new Error("Data tidak terkonfirmasi masuk ke sheet. Coba simpan ulang.");
       }
 
-      // Update rekap + catat log paralel (jangan menggagalkan simpan jika rekap error)
       await Promise.all([
         catatLog("INPUT_HARIAN", `Input harian ${cab.nama} tanggal ${tanggal}: ${totalMotorHariIni} motor total, ${unitMobil} mobil`, "HIJAU"),
         Core.api("updateRekap", { cabang_id: cid, tanggal_iso: tanggal }).catch((e) => console.warn("updateRekap gagal:", e))

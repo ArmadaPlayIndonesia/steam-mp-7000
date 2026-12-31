@@ -36,8 +36,8 @@
     return "";
   }
   function pilihTanggal(row) {
-    const iso = String(row.tanggal_iso || "").trim();
-    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rawIso = String(row.tanggal_iso || "").trim();
+    if (rawIso) { const t = normTgl(rawIso); if (t) return t; }
     return normTgl(row.timestamp);
   }
   function fmtTanggalIndo(iso) {
@@ -108,9 +108,7 @@
           <button type="button" class="btn btn-secondary" id="log-btn-more">Muat Lebih Banyak</button>
         </div>
       </div>`;
-    document.getElementById("log-filter-tanggal").addEventListener("change", (e) => {
-      _state.tanggal = e.target.value || tglISO(); muatLog();
-    });
+    document.getElementById("log-filter-tanggal").addEventListener("change", (e) => { _state.tanggal = e.target.value || tglISO(); muatLog(); });
     document.getElementById("log-btn-hariini").addEventListener("click", () => {
       _state.tanggal = tglISO();
       document.getElementById("log-filter-tanggal").value = _state.tanggal;
@@ -121,9 +119,7 @@
       document.getElementById("log-filter-tanggal").value = _state.tanggal;
       muatLog();
     });
-    document.getElementById("log-btn-more").addEventListener("click", () => {
-      _state.tampil += _state.perHalaman; renderList();
-    });
+    document.getElementById("log-btn-more").addEventListener("click", () => { _state.tampil += _state.perHalaman; renderList(); });
   }
 
   function renderList() {

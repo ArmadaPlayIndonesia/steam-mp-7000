@@ -1,7 +1,6 @@
 /* ============================================================
  * js/dashboard.js — Tab Dashboard (semua role)
  * Sumber: rekap_harian (Owner/Admin/KT) + rekap_user_harian (Karyawan)
- * Steam MP 7000
  * ============================================================ */
 
 (function () {
@@ -12,7 +11,6 @@
     rekapHarian: [], rekapUserHarian: [], pengeluaran: []
   };
 
-  // ---------- Helper ----------
   function getUser() {
     if (window.Auth && typeof Auth.getUser === "function") return Auth.getUser();
     if (window.Core && typeof Core.getUserSession === "function") return Core.getUserSession();
@@ -35,9 +33,13 @@
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
     return "";
   }
+  // Tidak pakai regex ketat untuk tanggal_iso — langsung normalisasi
   function pilihTanggal(row) {
-    const iso = String(row.tanggal_iso || "").trim();
-    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rawIso = String(row.tanggal_iso || "").trim();
+    if (rawIso) {
+      const t = normTgl(rawIso);
+      if (t) return t;
+    }
     return normTgl(row.tanggal);
   }
   function fmtTglIndo(iso) {
@@ -58,7 +60,6 @@
   function isOwnerOrAdmin(u) { return isOwner(u) || isAdmin(u); }
   function unwrapArray(res) { return Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []); }
 
-  // ---------- Load ----------
   async function loadCabang(force) {
     if (window.Core && typeof Core.getCabang === "function") return unwrapArray(await Core.getCabang(force === true));
     return unwrapArray(await Core.apiRead("cabang"));
@@ -69,20 +70,11 @@
   }
   async function loadRekapHarian() {
     const arr = unwrapArray(await Core.apiRead("rekap_harian"));
-    return arr.map((r) => ({
-      ...r,
-      _tanggal: pilihTanggal(r),
-      _cabang: String(r.cabang_id || "")
-    }));
+    return arr.map((r) => ({ ...r, _tanggal: pilihTanggal(r), _cabang: String(r.cabang_id || "") }));
   }
   async function loadRekapUserHarian() {
     const arr = unwrapArray(await Core.apiRead("rekap_user_harian"));
-    return arr.map((r) => ({
-      ...r,
-      _tanggal: pilihTanggal(r),
-      _cabang: String(r.cabang_id || ""),
-      _user: String(r.user_id || "")
-    }));
+    return arr.map((r) => ({ ...r, _tanggal: pilihTanggal(r), _cabang: String(r.cabang_id || ""), _user: String(r.user_id || "") }));
   }
   async function loadPengeluaranRaw() {
     try {
@@ -104,39 +96,14 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
 
-  // ---------- Rekap helpers ----------
-  function rekapHariIniSemua() {
-    const tgl = tglISO();
-    return _state.rekapHarian.filter((r) => r._tanggal === tgl);
-  }
-  function rekapBulanIniSemua() {
-    const prefix = bulanBerjalanPrefix();
-    return _state.rekapHarian.filter((r) => r._tanggal.startsWith(prefix));
-  }
-  function rekapHariIniCabang(cid) {
-    const tgl = tglISO();
-    return _state.rekapHarian.filter((r) => r._cabang === String(cid) && r._tanggal === tgl);
-  }
-  function rekapBulanIniCabang(cid) {
-    const prefix = bulanBerjalanPrefix();
-    return _state.rekapHarian.filter((r) => r._cabang === String(cid) && r._tanggal.startsWith(prefix));
-  }
-  function totalPengeluaranHariIni() {
-    const tgl = tglISO();
-    return _state.pengeluaran.filter((r) => r._tanggal === tgl).reduce((s, r) => s + num(r.total), 0);
-  }
-  function totalPengeluaranBulanIni() {
-    const prefix = bulanBerjalanPrefix();
-    return _state.pengeluaran.filter((r) => r._tanggal.startsWith(prefix)).reduce((s, r) => s + num(r.total), 0);
-  }
-  function hitungRekapUserHariIni(u) {
-    const tgl = tglISO();
-    return _state.rekapUserHarian.filter((r) => r._user === String(u.id) && r._tanggal === tgl);
-  }
-  function hitungRekapUserBulanIni(u) {
-    const prefix = bulanBerjalanPrefix();
-    return _state.rekapUserHarian.filter((r) => r._user === String(u.id) && r._tanggal.startsWith(prefix));
-  }
+  function rekapHariIniSemua() { const tgl = tglISO(); return _state.rekapHarian.filter((r) => r._tanggal === tgl); }
+  function rekapBulanIniSemua() { const prefix = bulanBerjalanPrefix(); return _state.rekapHarian.filter((r) => r._tanggal.startsWith(prefix)); }
+  function rekapHariIniCabang(cid) { const tgl = tglISO(); return _state.rekapHarian.filter((r) => r._cabang === String(cid) && r._tanggal === tgl); }
+  function rekapBulanIniCabang(cid) { const prefix = bulanBerjalanPrefix(); return _state.rekapHarian.filter((r) => r._cabang === String(cid) && r._tanggal.startsWith(prefix)); }
+  function totalPengeluaranHariIni() { const tgl = tglISO(); return _state.pengeluaran.filter((r) => r._tanggal === tgl).reduce((s, r) => s + num(r.total), 0); }
+  function totalPengeluaranBulanIni() { const prefix = bulanBerjalanPrefix(); return _state.pengeluaran.filter((r) => r._tanggal.startsWith(prefix)).reduce((s, r) => s + num(r.total), 0); }
+  function hitungRekapUserHariIni(u) { const tgl = tglISO(); return _state.rekapUserHarian.filter((r) => r._user === String(u.id) && r._tanggal === tgl); }
+  function hitungRekapUserBulanIni(u) { const prefix = bulanBerjalanPrefix(); return _state.rekapUserHarian.filter((r) => r._user === String(u.id) && r._tanggal.startsWith(prefix)); }
   function sumField(arr, field) { return arr.reduce((s, r) => s + num(r[field]), 0); }
 
   function renderKerangka() {
@@ -150,7 +117,6 @@
     if (!c) return;
     const u = _state.user;
     const tgl = tglISO();
-
     let konten = `<div class="card card-elevated hero-card">
       <div class="hero-greeting">Halo, ${esc(u.nama)}</div>
       <div class="hero-sub">${esc(u.jabatan || u.role)}${u.cabang_id ? ` • ${esc(namaCabang(u.cabang_id))}` : ""}</div>
@@ -165,7 +131,6 @@
       const motorBulan = sumField(rUserBulan, "motor_dicuci");
       const gajiBulan = sumField(rUserBulan, "total_gaji");
       const porsiMobilBulan = sumField(rUserBulan, "porsi_mobil");
-
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
           <div class="card-title">Hari Ini (${esc(fmtTglIndo(tgl))})</div>
@@ -202,22 +167,16 @@
       const mobilHari = rHari.reduce((m, r) => Math.max(m, num(r.total_mobil)), 0);
       const mobilBulan = rBulan.reduce((m, r) => Math.max(m, num(r.total_mobil)), 0);
       const hariTembus = rBulan.filter((r) => isTrue(r.tembus_target)).length;
-
       const rUserHari = _state.rekapUserHarian.filter((r) => r._user === String(u.id) && r._tanggal === tgl);
       const rUserBulan = _state.rekapUserHarian.filter((r) => r._user === String(u.id) && r._tanggal.startsWith(bulanBerjalanPrefix()));
       const gajiHari = sumField(rUserHari, "total_gaji");
       const gajiBulan = sumField(rUserBulan, "total_gaji");
-
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
           <div class="card-title">${esc(namaCabang(cid))}</div>
           <div style="font-size:13px;color:#616161;">Kepala Toko: <b>${esc(u.nama)}</b></div>
           <div class="grid-2" style="margin-top:10px;">
-            <div class="stat-card">
-              <div class="stat-label">Motor Hari Ini</div>
-              <div class="stat-value">${motorHari > 0 ? motorHari : "—"}</div>
-              <div style="font-size:12px;color:#616161;">${motorHari > 0 ? "sudah input" : "Belum ada input"}</div>
-            </div>
+            <div class="stat-card"><div class="stat-label">Motor Hari Ini</div><div class="stat-value">${motorHari > 0 ? motorHari : "—"}</div><div style="font-size:12px;color:#616161;">${motorHari > 0 ? "sudah input" : "Belum ada input"}</div></div>
             <div class="stat-card"><div class="stat-label">Target Harian</div><div class="stat-value">${target}</div></div>
           </div>
           <div class="progress" style="margin-top:10px;"><div class="progress-bar" style="width:${target > 0 ? Math.min(100, Math.round(motorHari / target * 100)) : 0}%;"></div></div>
@@ -257,14 +216,12 @@
       const porsiOwnerHari = sumField(rHari, "porsi_owner_kotor");
       const pengeluaranHari = totalPengeluaranHariIni();
       const ownerBersihHari = porsiOwnerHari - pengeluaranHari;
-
       const totalMotorBulan = sumField(rBulan, "total_motor");
       const totalMobilBulan = rBulan.reduce((s, r) => s + num(r.total_mobil), 0);
       const omzetBulan = sumField(rBulan, "omzet_kotor");
       const porsiOwnerBulan = sumField(rBulan, "porsi_owner_kotor");
       const pengeluaranBulan = totalPengeluaranBulanIni();
       const ownerBersihBulan = porsiOwnerBulan - pengeluaranBulan;
-
       konten += `
         <div class="card card-elevated" style="margin-top:12px;">
           <div class="card-title">Ringkasan Hari Ini (${esc(fmtTglIndo(tgl))})</div>
@@ -302,7 +259,6 @@
     c.innerHTML = konten;
   }
 
-  // ---------- Cabang Terbaik ----------
   function renderCabangHarian() {
     const rHari = rekapHariIniSemua();
     const map = {};
@@ -313,7 +269,6 @@
       const tembus = rHari.some((r) => r._cabang === String(cb.id) && isTrue(r.tembus_target)) || (target > 0 && motor >= target);
       return { ...cb, motor, target, tembus };
     }).sort((a, b) => b.motor - a.motor);
-
     if (cabangHarian.length === 0) return `<div class="empty-state">Belum ada cabang</div>`;
     return cabangHarian.map((cb, idx) => {
       const badge = cb.tembus ? `<span class="badge badge-gold">TEMBUS TARGET</span>` : "";
@@ -321,21 +276,16 @@
         <div class="card" style="margin-bottom:8px;">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
             <div><b>${idx + 1}. ${esc(cb.nama)}</b> ${badge}</div>
-            <div style="text-align:right;">
-              <div style="font-size:16px;font-weight:700;">${cb.motor} motor</div>
-              <div style="font-size:12px;color:#616161;">target ${cb.target}</div>
-            </div>
+            <div style="text-align:right;"><div style="font-size:16px;font-weight:700;">${cb.motor} motor</div><div style="font-size:12px;color:#616161;">target ${cb.target}</div></div>
           </div>
         </div>`;
     }).join("");
   }
-
   function renderCabangBulanan() {
     const rBulan = rekapBulanIniSemua();
     const map = {};
     rBulan.forEach((r) => { map[r._cabang] = (map[r._cabang] || 0) + num(r.total_motor); });
-    const cabangBulanan = _state.cabang.map((cb) => ({ ...cb, motor: map[String(cb.id)] || 0 }))
-      .sort((a, b) => b.motor - a.motor).slice(0, 3);
+    const cabangBulanan = _state.cabang.map((cb) => ({ ...cb, motor: map[String(cb.id)] || 0 })).sort((a, b) => b.motor - a.motor).slice(0, 3);
     if (cabangBulanan.length === 0) return `<div class="empty-state">Belum ada cabang</div>`;
     return cabangBulanan.map((cb, idx) => {
       const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉";
@@ -343,10 +293,7 @@
         <div class="card" style="margin-bottom:8px;">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
             <div>${medal} <b>${esc(cb.nama)}</b></div>
-            <div style="text-align:right;">
-              <div style="font-size:16px;font-weight:700;">${cb.motor} motor</div>
-              <div style="font-size:12px;color:#616161;">Total motor tertinggi bulan ini</div>
-            </div>
+            <div style="text-align:right;"><div style="font-size:16px;font-weight:700;">${cb.motor} motor</div><div style="font-size:12px;color:#616161;">Total motor tertinggi bulan ini</div></div>
           </div>
         </div>`;
     }).join("");

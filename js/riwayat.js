@@ -1,6 +1,5 @@
 /* ============================================================
  * js/riwayat.js — Tab Riwayat Laporan
- * Setelah edit/hapus → panggil updateRekap
  * ============================================================ */
 
 (function () {
@@ -38,8 +37,8 @@
     return "";
   }
   function pilihTanggal(row) {
-    const iso = String(row.tanggal_iso || "").trim();
-    if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rawIso = String(row.tanggal_iso || "").trim();
+    if (rawIso) { const t = normTgl(rawIso); if (t) return t; }
     return normTgl(row.tanggal);
   }
   function fmtTglIndo(iso) {
@@ -61,9 +60,7 @@
   function setModal(flag) {
     if (window.Auth && typeof Auth.setModalTerbuka === "function") Auth.setModalTerbuka(flag);
   }
-  function uidBaru(prefix) {
-    return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-  }
+  function uidBaru(prefix) { return (prefix || "id") + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6); }
   function roleOf(u) { return (u?.role || "").toUpperCase(); }
   function isOwner(u) { return roleOf(u) === "OWNER"; }
   function isAdmin(u) { return roleOf(u) === "ADMIN"; }
@@ -74,13 +71,8 @@
     try {
       const u = getUser();
       await Core.apiInsert("log_aktivitas", {
-        id: uidBaru("log"),
-        timestamp: new Date().toISOString(),
-        tanggal_iso: tglISO(),
-        user_id: u?.id || "",
-        aksi, detail,
-        status_warna: statusWarna || "KUNING",
-        is_anomali: false
+        id: uidBaru("log"), timestamp: new Date().toISOString(), tanggal_iso: tglISO(),
+        user_id: u?.id || "", aksi, detail, status_warna: statusWarna || "KUNING", is_anomali: false
       });
     } catch (e) { console.warn("Gagal log:", e); }
   }

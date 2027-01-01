@@ -1,242 +1,213 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Steam MP 7000 — Login</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B71C1C">
+<title>Masuk | STEAM MP 7000</title>
+<style>
+:root{--merah:#B71C1C;--emas:#C9A227;--putih:#FAFAFA;--teks:#212121;--abu:#616161}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Roboto,system-ui,sans-serif;font-size:16px;background:var(--putih);color:var(--teks);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--merah);color:#fff;border-bottom:6px solid var(--emas);padding:calc(28px + env(safe-area-inset-top)) 20px 60px;text-align:center}
+h1{font-size:30px;font-weight:900;font-style:italic;letter-spacing:.5px}
+header p{margin-top:6px}
+main{max-width:400px;margin:-36px auto 24px;padding:0 16px}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,textarea{width:100%;min-height:48px;padding:10px 12px;font:inherit;border:1px solid #bbb;border-radius:10px;background:#fff;color:var(--teks)}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
+.sandi{position:relative}
+.sandi input{padding-right:56px}
+.mata{position:absolute;right:2px;top:2px;width:48px;height:44px;border:0;background:none;color:var(--abu);cursor:pointer}
+.mata[aria-pressed="true"]{color:var(--merah)}
+button.utama{width:100%;min-height:48px;margin-top:18px;border:0;border-radius:10px;background:var(--merah);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+button.tautan{display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:var(--merah);font:inherit;text-decoration:underline;cursor:pointer}
+.pesan{margin-top:12px;padding:10px 12px;border-radius:10px;background:#FDECEA;color:#8E1414}
+.pesan a{color:inherit;font-weight:700}
+.banner{margin-bottom:12px;padding:12px;border-radius:12px;background:#FFF4CC;border:1px solid var(--emas)}
+.latar{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.latar .card{width:100%;max-width:400px;max-height:100%;overflow-y:auto}
+.tunggu{text-align:center}
+.angka{font-size:64px;font-weight:900;color:var(--merah);margin:8px 0}
+.awas{font-size:14px;text-align:left}
+</style>
 </head>
 <body>
+<header>
+  <h1>STEAM MP 7000</h1>
+  <p>Manajemen cabang cuci motor</p>
+</header>
 
-  <div class="login-wrap">
-    <div class="login-card">
-      <div class="login-logo">
-        <div class="login-title">Steam MP 7000</div>
-        <div class="login-sub">Sistem Laporan Cuci Motor</div>
-      </div>
-
-      <div id="idle-banner" class="banner" style="display:none;">
-        Sesi berakhir karena tidak aktif. Silakan login kembali.
-      </div>
-
-      <div class="field">
-        <label for="inp-id">ID</label>
-        <input type="text" id="inp-id" placeholder="Masukkan ID" autocomplete="username" autocapitalize="none" spellcheck="false">
-      </div>
-
-      <div class="field">
-        <label for="inp-pass">Password</label>
-        <div class="password-wrap">
-          <input type="password" id="inp-pass" placeholder="Masukkan Password" autocomplete="current-password">
-          <button type="button" id="btn-eye" class="btn-eye" aria-label="Lihat Sandi">👁</button>
-        </div>
-      </div>
-
-      <button type="button" id="btn-login" class="btn btn-primary">Login</button>
-
-      <div style="text-align:center;margin-top:10px;">
-        <a href="#" id="link-lupa" style="font-size:13px;color:#B71C1C;text-decoration:underline;">Lupa Password / ID?</a>
-      </div>
-
-      <div id="err-msg" class="error-inline" style="display:none;text-align:center;margin-top:8px;"></div>
+<main>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <form id="formLogin" class="card" novalidate>
+    <label for="uid">ID</label>
+    <input id="uid" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+    <label for="pw">Password</label>
+    <div class="sandi">
+      <input id="pw" type="password" autocomplete="current-password" enterkeyhint="go">
+      <button type="button" class="mata" id="mata" aria-label="Lihat sandi" aria-pressed="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
     </div>
+    <div id="pesan" class="pesan" role="alert" hidden></div>
+    <button class="utama" id="tombolMasuk">Masuk</button>
+    <button type="button" class="tautan" id="bukaLupa">Lupa Password / ID?</button>
+  </form>
+</main>
+
+<div class="latar" id="modalLupa" role="dialog" aria-modal="true" aria-labelledby="judulLupa" hidden>
+  <form class="card" id="formLupa">
+    <h2 id="judulLupa">Minta bantuan Owner</h2>
+    <label for="lNama">Nama</label>
+    <input id="lNama" required>
+    <label for="lId">ID (boleh kosong)</label>
+    <input id="lId" autocapitalize="none">
+    <label for="lKet">Keterangan</label>
+    <textarea id="lKet" rows="3" required></textarea>
+    <button class="utama">Kirim lewat WhatsApp</button>
+    <button type="button" class="tautan" id="tutupLupa">Batal</button>
+  </form>
+</div>
+
+<div class="latar" id="sponsor" hidden>
+  <div class="card tunggu" role="status">
+    <h2>Mencari sponsor...</h2>
+    <div class="angka" id="hitung">5</div>
+    <p class="pesan awas">Halaman sponsor ini milik pihak ketiga. Jangan isi data pribadi atau pasang aplikasi apa pun dari tab sponsor.</p>
   </div>
+</div>
 
-  <button type="button" id="btn-wa-float" class="btn-wa-float" aria-label="Ajukan pertanyaan ke Owner">
-    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-      <path fill="currentColor" d="M16 3C9.4 3 4 8.4 4 15c0 2.1.5 4.1 1.6 5.9L4 29l8.3-1.6c1.7.9 3.6 1.4 5.7 1.4 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.9.9.9-4.8-.3-.4A9.7 9.7 0 016.2 15c0-5.4 4.4-9.8 9.8-9.8s9.8 4.4 9.8 9.8-4.4 9.8-9.8 9.8zm5.4-7.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.5-.3z"/>
-    </svg>
-  </button>
+<script>
+// Isi dengan URL /exec dari Manage deployments.
+const GAS_URL = "GANTI_DENGAN_URL_EXEC";
+const WA = "6281525742110";
+const SMARTLINK = "https://asiafilm.org/4/889fe1eb0835f801ca6423b45df8336d";
 
-  <!-- Modal Lupa Password / ID -->
-  <div class="modal-overlay" id="lupa-modal" style="display:none;">
-    <div class="modal-card" style="max-width:340px;">
-      <div class="modal-header"><h3>Lupa Password / ID</h3></div>
-      <div class="modal-body">
-        <div class="field">
-          <label for="lupa-nama">Nama Lengkap</label>
-          <input type="text" id="lupa-nama" class="input" placeholder="Nama Anda">
-        </div>
-        <div class="field">
-          <label for="lupa-id">ID (jika ingat)</label>
-          <input type="text" id="lupa-id" class="input" placeholder="ID login (opsional)">
-        </div>
-        <div class="field">
-          <label for="lupa-ket">Keterangan</label>
-          <textarea id="lupa-ket" class="input" rows="2" placeholder="Contoh: lupa password / lupa ID / akun terkunci"></textarea>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="lupa-batal">Batal</button>
-        <button type="button" class="btn btn-primary" id="lupa-kirim">Kirim ke Owner</button>
-      </div>
-    </div>
-  </div>
+const $ = (id) => document.getElementById(id);
+const linkWA = (teks) => "https://wa.me/" + WA + "?text=" + encodeURIComponent(teks);
 
-  <!-- Modal WA Floating -->
-  <div class="modal-overlay" id="wa-modal" style="display:none;">
-    <div class="modal-card" style="max-width:340px;">
-      <div class="modal-header"><h3>Ajukan pertanyaan ke Owner?</h3></div>
-      <div class="modal-body">
-        <div style="font-size:14px;">Klik tombol di bawah untuk chat WhatsApp ke Owner.</div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="wa-tidak">Batal</button>
-        <button type="button" class="btn btn-primary" id="wa-ya">Ya, Chat WA</button>
-      </div>
-    </div>
-  </div>
+function ambil(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function hapusSesi() {
+  try { ["user", "token", "expires_at", "iklanSelesai"].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+}
 
-  <div id="toast-root"></div>
+async function api(action, data) {
+  if (!GAS_URL.startsWith("https://")) throw new Error("GAS_URL belum diisi di index.html.");
+  let json;
+  try {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ action, data, token: ambil("token") || "" })
+    });
+    json = await res.json();
+  } catch (e) {
+    throw new Error("Server tidak bisa dihubungi. Cek internet lalu coba lagi.");
+  }
+  if (json.error) throw new Error(json.error);
+  return json.data;
+}
 
-  <script src="js/config.js"></script>
-  <script src="js/core.js"></script>
-  <script>
-    (function () {
-      "use strict";
-      const inpId = document.getElementById("inp-id");
-      const inpPass = document.getElementById("inp-pass");
-      const btnLogin = document.getElementById("btn-login");
-      const btnEye = document.getElementById("btn-eye");
-      const errMsg = document.getElementById("err-msg");
-      const idleBanner = document.getElementById("idle-banner");
-      const GAS_URL = APP_CONFIG.GAS_URL;
-      const SMARTLINK_URL = APP_CONFIG.SMARTLINK_URL;
-      const WA_NUMBER = APP_CONFIG.WA_OWNER_NUMBER;
+// Banner & auto-login
+const alasan = new URLSearchParams(location.search).get("reason");
+if (alasan === "idle" || alasan === "sesi") {
+  hapusSesi();
+  $("banner").textContent = alasan === "idle"
+    ? "Anda keluar otomatis karena tidak ada aktivitas. Silakan masuk lagi."
+    : "Sesi berakhir. Silakan masuk lagi.";
+  $("banner").hidden = false;
+} else if (ambil("user") && ambil("token") && ambil("iklanSelesai") === "true" &&
+           new Date(ambil("expires_at")) > new Date()) {
+  location.replace("dashboard.html");
+}
 
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("reason") === "idle") idleBanner.style.display = "block";
+$("uid").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("pw").focus(); }
+});
 
-      const sessUser = localStorage.getItem("user");
-      const iklanSelesai = localStorage.getItem("iklanSelesai");
-      if (sessUser && iklanSelesai === "true") { window.location.replace("dashboard.html"); return; }
+$("mata").addEventListener("click", () => {
+  const lihat = $("pw").type === "password";
+  $("pw").type = lihat ? "text" : "password";
+  $("mata").setAttribute("aria-pressed", lihat);
+});
 
-      btnEye.addEventListener("click", () => {
-        inpPass.type = inpPass.type === "password" ? "text" : "password";
-      });
+function tampilPesan(teks, href) {
+  const p = $("pesan");
+  p.textContent = teks + " ";
+  if (href) {
+    const a = document.createElement("a");
+    a.href = href; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "Minta ganti password lewat WhatsApp";
+    p.appendChild(a);
+  }
+  p.hidden = false;
+}
 
-      // Enter di kolom ID → fokus ke password
-      inpId.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); inpPass.focus(); }
-      });
+$("formLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if ($("tombolMasuk").disabled) return;
+  const user_id = $("uid").value.trim();
+  const password = $("pw").value;
+  if (!user_id || !password) return tampilPesan("Isi ID dan password.");
 
-      function showErr(msg) {
-        errMsg.textContent = msg;
-        errMsg.style.display = "block";
-        setTimeout(() => { errMsg.style.display = "none"; }, 4000);
-      }
+  // Tab dibuka saat tombol ditekan agar tidak diblokir browser.
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
 
-      function tampilkanLoadingSponsor() {
-        const ov = document.createElement("div");
-        ov.className = "loading-overlay";
-        ov.id = "sponsor-overlay";
-        ov.innerHTML = `
-          <div class="loading-spinner"></div>
-          <div style="font-size:16px;font-weight:700;color:#B71C1C;">Mencari sponsor...</div>
-          <div id="sponsor-countdown" style="font-size:14px;color:#616161;margin-top:6px;">5 detik</div>`;
-        document.body.appendChild(ov);
-        let detik = 5;
-        const el = ov.querySelector("#sponsor-countdown");
-        const iv = setInterval(() => {
-          detik--;
-          if (detik <= 0) { clearInterval(iv); el.textContent = "Membuka dashboard..."; }
-          else el.textContent = `${detik} detik`;
-        }, 1000);
-      }
+  $("pesan").hidden = true;
+  $("tombolMasuk").disabled = true;
+  $("tombolMasuk").textContent = "Memeriksa...";
 
-      function bukaWAOwner(nama, id) {
-        const namaTampil = nama || id || "Pengguna";
-        const pesan = `Halo Owner, saya ${namaTampil} dengan ID ${id || "-"} ingin mengajukan permintaan GANTI PASSWORD karena lupa/salah password. Mohon dibantu. Terima kasih.`;
-        window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(pesan)}`, "_blank");
-      }
+  try {
+    const hasil = await api("login", { user_id, password });
+    localStorage.setItem("token", hasil.token);
+    localStorage.setItem("expires_at", hasil.expires_at);
+    localStorage.setItem("user", JSON.stringify(hasil.user));
+    localStorage.setItem("iklanSelesai", "false");
+    if (tab) tab.location.replace(SMARTLINK);
+    tungguSponsor();
+  } catch (err) {
+    const salah = err.message === "ID atau password salah.";
+    const href = salah ? linkWA("Halo Owner, saya minta ganti password.\nID: " + user_id + "\nNama: ") : "";
+    if (tab) { if (salah) tab.location.replace(href); else tab.close(); }
+    tampilPesan(err.message, href);
+    $("tombolMasuk").disabled = false;
+    $("tombolMasuk").textContent = "Masuk";
+  }
+});
 
-      async function apiReadUsers() {
-        const res = await fetch(GAS_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ action: "read", data: { sheet: "users" } })
-        });
-        const json = await res.json();
-        if (json.error) throw new Error(json.error);
-        return (json.data || []);
-      }
+function tungguSponsor() {
+  const selesaiPada = Date.now() + 5000;
+  $("sponsor").hidden = false;
+  document.activeElement.blur();
+  const timer = setInterval(() => {
+    const sisa = Math.ceil((selesaiPada - Date.now()) / 1000);
+    $("hitung").textContent = Math.max(sisa, 0);
+    if (sisa > 0) return;
+    clearInterval(timer);
+    localStorage.setItem("iklanSelesai", "true");
+    location.replace("dashboard.html");
+  }, 200);
+}
 
-      async function prosesLogin() {
-        const id = inpId.value.trim();
-        const pass = inpPass.value;
-        if (!id) { showErr("ID wajib diisi."); return; }
-        if (!pass) { showErr("Password wajib diisi."); return; }
+$("bukaLupa").addEventListener("click", () => {
+  $("lId").value = $("uid").value.trim();
+  $("modalLupa").hidden = false;
+  $("lNama").focus();
+});
+$("tutupLupa").addEventListener("click", () => { $("modalLupa").hidden = true; });
 
-        btnLogin.disabled = true;
-        btnLogin.textContent = "Memproses...";
-
-        try {
-          const users = await apiReadUsers();
-          const user = users.find((u) => String(u.user_id).toLowerCase() === id.toLowerCase());
-
-          if (!user) {
-            btnLogin.disabled = false; btnLogin.textContent = "Login";
-            showErr("ID tidak terdaftar."); return;
-          }
-          const aktif = String(user.aktif).toLowerCase() !== "false";
-          if (!aktif) {
-            btnLogin.disabled = false; btnLogin.textContent = "Login";
-            showErr("Akun tidak aktif. Hubungi Owner."); return;
-          }
-          if (String(user.password) !== String(pass)) {
-            btnLogin.disabled = false; btnLogin.textContent = "Login";
-            bukaWAOwner(user.nama, user.user_id);
-            showErr("Password salah. Mengarahkan ke WhatsApp Owner..."); return;
-          }
-
-          localStorage.setItem("user", JSON.stringify(user));
-          localStorage.setItem("iklanSelesai", "false");
-
-          try { window.open(SMARTLINK_URL, "_blank", "noopener"); } catch (e) {}
-
-          tampilkanLoadingSponsor();
-          setTimeout(() => {
-            localStorage.setItem("iklanSelesai", "true");
-            window.location.replace("dashboard.html");
-          }, 5000);
-        } catch (err) {
-          btnLogin.disabled = false; btnLogin.textContent = "Login";
-          showErr("Gagal koneksi ke server: " + (err.message || err));
-        }
-      }
-
-      btnLogin.addEventListener("click", prosesLogin);
-      inpPass.addEventListener("keydown", (e) => { if (e.key === "Enter") prosesLogin(); });
-
-      // Tautan Lupa Password / ID
-      const lupaModal = document.getElementById("lupa-modal");
-      document.getElementById("link-lupa").addEventListener("click", (e) => {
-        e.preventDefault();
-        lupaModal.style.display = "flex";
-      });
-      document.getElementById("lupa-batal").addEventListener("click", () => { lupaModal.style.display = "none"; });
-      lupaModal.addEventListener("click", (e) => { if (e.target === lupaModal) lupaModal.style.display = "none"; });
-      document.getElementById("lupa-kirim").addEventListener("click", () => {
-        const nama = document.getElementById("lupa-nama").value.trim();
-        const id = document.getElementById("lupa-id").value.trim();
-        const ket = document.getElementById("lupa-ket").value.trim();
-        if (!nama) { alert("Nama wajib diisi."); return; }
-        const pesan = `Halo Owner, saya ${nama}${id ? " dengan ID " + id : ""} ingin mengajukan bantuan:\n${ket || "Lupa Password / ID"}\nMohon dibantu. Terima kasih.`;
-        window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(pesan)}`, "_blank");
-        lupaModal.style.display = "none";
-      });
-
-      // Floating WA
-      const btnWAFloat = document.getElementById("btn-wa-float");
-      const waModal = document.getElementById("wa-modal");
-      btnWAFloat.addEventListener("click", () => { waModal.style.display = "flex"; });
-      document.getElementById("wa-tidak").addEventListener("click", () => { waModal.style.display = "none"; });
-      document.getElementById("wa-ya").addEventListener("click", () => {
-        window.open(`https://wa.me/${WA_NUMBER}`, "_blank");
-        waModal.style.display = "none";
-      });
-      waModal.addEventListener("click", (e) => { if (e.target === waModal) waModal.style.display = "none"; });
-    })();
-  </script>
+$("formLupa").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const pesan = "Halo Owner, saya lupa password / ID.\nNama: " + $("lNama").value.trim() +
+    "\nID: " + ($("lId").value.trim() || "-") + "\nKeterangan: " + $("lKet").value.trim();
+  window.open(linkWA(pesan), "_blank", "noopener");
+  $("modalLupa").hidden = true;
+});
+</script>
 </body>
 </html>

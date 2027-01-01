@@ -9,28 +9,30 @@
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{font:16px Roboto,system-ui,sans-serif;background:#FAFAFA;color:#212121;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:2;background:#B71C1C;color:#fff;border-bottom:4px solid #C9A227;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+header{position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#B71C1C 0%,#8E1414 100%);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+header::after{content:"";display:block;position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#C9A227,#E6C86A,#C9A227)}
 .atas{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.atas b{font-size:17px;letter-spacing:.4px}
 nav{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#B71C1C;color:#fff;font:inherit;font-weight:600;cursor:pointer;font-family:inherit}
 button:disabled{opacity:.5;cursor:not-allowed}
-header button{background:#fff;color:#B71C1C}
-nav button{background:transparent;color:#fff;white-space:nowrap;border:1px solid rgba(255,255,255,.35)}
-nav button.aktif{background:#C9A227;color:#212121;border-color:#C9A227}
+header button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(4px)}
+nav button{background:transparent;color:#fff;white-space:nowrap;border:1px solid rgba(255,255,255,.35);font-size:14px;padding:0 12px}
+nav button.aktif{background:#C9A227;color:#212121;border-color:#C9A227;box-shadow:0 4px 12px rgba(201,162,39,.4)}
 .garis{background:#fff;color:#B71C1C;border:1px solid #B71C1C}
 .bahaya{background:#DC2626;color:#fff}
-.kecil{min-height:36px;padding:0 12px;font-size:13px}
-main{max-width:720px;margin:auto;padding:12px}
-h2{font-size:18px;margin:16px 0 8px;color:#B71C1C}
+.kecil{min-height:38px;padding:0 12px;font-size:13px}
+main{max-width:760px;margin:auto;padding:12px}
+h2{font-size:18px;margin:16px 0 8px;color:#B71C1C;display:flex;align-items:center;gap:6px}
 h3{font-size:16px;margin:12px 0 6px;color:#B71C1C}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);border:1px solid #F0F0F0}
 .elev{border:1px solid #F5EBD0;box-shadow:0 6px 20px rgba(0,0,0,.06);position:relative;overflow:hidden}
 .elev::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#B71C1C,#C9A227)}
 .hero{background:linear-gradient(135deg,#fff,#FFF8E1);padding:18px 16px 16px 18px}
-.hero b{font-size:20px;color:#B71C1C;display:block}
-.hero small{color:#616161}
-.baris{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.hero b{font-size:20px;color:#B71C1C;display:block;margin-bottom:2px}
+.hero small{color:#616161;font-size:13px}
+.baris{display:flex;justify-content:space-between;gap:10px;padding:4px 0;align-items:center}
 .baris span{color:#616161}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
@@ -49,29 +51,29 @@ input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;margin-rig
 .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:420px){.dua,.tiga{grid-template-columns:1fr}}
-.emas{background:#C9A227;color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;display:inline-block}
+.emas{background:linear-gradient(135deg,#C9A227,#E6C86A);color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;display:inline-block}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#EEEEEE;color:#616161;white-space:nowrap}
-.badge.gold{background:#C9A227;color:#fff}
+.badge.gold{background:linear-gradient(135deg,#C9A227,#E6C86A);color:#fff}
 .badge.green{background:#2E7D32;color:#fff}
 .badge.yellow{background:#C9A227;color:#fff}
 .badge.red{background:#B71C1C;color:#fff}
 .badge.orange{background:#D97706;color:#fff}
-progress{width:100%;height:14px;accent-color:#B71C1C}
+progress{width:100%;height:14px;accent-color:#B71C1C;border-radius:10px;overflow:hidden}
 .kosong{text-align:center;padding:24px 12px;color:#616161;font-size:14px;background:#FAFAFA;border-radius:12px;border:1px dashed #E0E0E0}
-.memuat{text-align:center;padding:20px;color:#616161}
-#latar{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.memuat{text-align:center;padding:12px;color:#616161;font-size:14px}
+#latar{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;backdrop-filter:blur(2px)}
 #latar .card{width:100%;max-width:460px;max-height:92vh;overflow-y:auto;padding:16px}
 #latar h3{font-size:17px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #E0E0E0;color:#B71C1C}
 #info{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#212121;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 #info.sukses{background:#2E7D32}
 #info.error{background:#B71C1C}
 #info.warning{background:#C9A227;color:#212121}
-#btnWA{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;width:54px;height:54px;border-radius:50%;background:#25D366;color:#fff;border:0;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#btnWA{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#25D366,#1EAE54);color:#fff;border:0;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;display:flex;align-items:center;justify-content:center}
 #btnWA:active{transform:scale(.94)}
 .table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .table-wrap table{width:100%;border-collapse:collapse;font-size:12px}
 .table-wrap th,.table-wrap td{padding:6px 8px;border-bottom:1px solid #E0E0E0;white-space:nowrap;text-align:left}
-.table-wrap th{background:#FAFAFA;font-weight:700;color:#616161}
+.table-wrap th{background:#FAFAFA;font-weight:700;color:#616161;position:sticky;top:0}
 .footer-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .footer-nav button{flex:1;min-width:120px}
 .modal-preview{width:100%;min-height:180px;padding:10px;border:1px solid #bbb;border-radius:10px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.5;background:#FAFAFA;color:#212121}
@@ -83,6 +85,8 @@ progress{width:100%;height:14px;accent-color:#B71C1C}
 .pw-wrap{position:relative}
 .pw-wrap input{padding-right:52px}
 .pw-eye{position:absolute;right:2px;top:2px;width:44px;height:40px;border:0;background:none;color:#616161;font-size:18px;cursor:pointer}
+.pref-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(max-width:480px){.pref-row{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -90,10 +94,10 @@ progress{width:100%;height:14px;accent-color:#B71C1C}
 <header>
   <div class="atas">
     <div>
-      <b style="font-size:17px;">STEAM MP 7000</b>
+      <b>🔥 STEAM MP 7000</b>
       <div id="siapa" style="font-size:12px;opacity:.9;margin-top:2px;"></div>
     </div>
-    <button id="keluar">Keluar</button>
+    <button id="keluar">🚪 Keluar</button>
   </div>
   <nav id="nav"></nav>
 </header>
@@ -113,7 +117,7 @@ progress{width:100%;height:14px;accent-color:#B71C1C}
 // ─────────────────────────────────────────────
 // KONFIGURASI
 // ─────────────────────────────────────────────
-const GAS_URL = "https://script.google.com/macros/s/AKfycbx5z_u8CPlt7IJH6S1OWqxmgyJFCc-6GXSaPltIdg-6t8RGmoUJQKncyVroB3Y9Zdey/exec";
+const GAS_URL = "GANTI_DENGAN_URL_EXEC";
 const WA_OWNER = "6281525742110";
 const IDLE_MENIT = { OWNER: 15, ADMIN: 30, KEPALA_TOKO: 30, KARYAWAN: 15 };
 const BONUS_KT_DEFAULT = 10000;
@@ -126,17 +130,22 @@ const PORSI_OWNER_MOBIL = 12000;
 const PORSI_PEKERJA_MOBIL = 8000;
 const WIFI_HARIAN = 1000;
 const KASBON_MAKS = 20000;
-const KATEGORI_PENGELUARAN = ["Beras","Kopi","Kanebo","Lap","Sikat","Sabun","Galon","Pembayaran Wifi","Lainnya"];
+const KATEGORI_PENGELUARAN = ["🍚 Beras","☕ Kopi","🧽 Kanebo","🧻 Lap","🪥 Sikat","🧼 Sabun","💧 Galon","📶 Pembayaran Wifi","📦 Lainnya"];
 const SATUAN_PENGELUARAN = ["pcs","kg","liter","botol","pack","lainnya"];
 const TAB_BY_ROLE = {
-  OWNER: ["Dashboard","Riwayat","Gaji","Manajemen","Mutasi","Pengeluaran","Log"],
-  ADMIN: ["Dashboard","Riwayat","Gaji","Manajemen","Mutasi","Pengeluaran","Log"],
-  KEPALA_TOKO: ["Dashboard","Input","Riwayat","Mutasi"],
-  KARYAWAN: ["Dashboard","Riwayat","Mutasi"]
+  OWNER: ["📊 Dashboard","📖 Riwayat","💰 Gaji","⚙️ Manajemen","🔄 Mutasi","💸 Pengeluaran","📋 Log"],
+  ADMIN: ["📊 Dashboard","📖 Riwayat","💰 Gaji","⚙️ Manajemen","🔄 Mutasi","💸 Pengeluaran","📋 Log"],
+  KEPALA_TOKO: ["📊 Dashboard","📝 Input Harian","📖 Riwayat","🔄 Mutasi"],
+  KARYAWAN: ["📊 Dashboard","📖 Riwayat","🔄 Mutasi"]
+};
+const TAB_KEY = {
+  "📊 Dashboard":"Dashboard","📖 Riwayat":"Riwayat","💰 Gaji":"Gaji",
+  "⚙️ Manajemen":"Manajemen","🔄 Mutasi":"Mutasi","💸 Pengeluaran":"Pengeluaran",
+  "📋 Log":"Log","📝 Input Harian":"Input"
 };
 
 // ─────────────────────────────────────────────
-// SESI & API
+// SESI & API + CACHE
 // ─────────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
 const ambil = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
@@ -146,6 +155,27 @@ try { U = JSON.parse(ambil("user")); } catch(e){}
 function pergi(reason) {
   ["user","token","expires_at","iklanSelesai"].forEach((k) => localStorage.removeItem(k));
   location.replace("index.html" + (reason ? "?reason=" + reason : ""));
+}
+
+// Cache per sheet: 15 detik. Invalidasi saat insert/update/delete.
+const _cache = new Map();
+const CACHE_TTL = 15000;
+function cacheGet(sheet, filter) {
+  const key = sheet + "|" + JSON.stringify(filter || {});
+  const it = _cache.get(key);
+  if (!it) return null;
+  if (Date.now() - it.t > CACHE_TTL) { _cache.delete(key); return null; }
+  return it.data;
+}
+function cacheSet(sheet, filter, data) {
+  const key = sheet + "|" + JSON.stringify(filter || {});
+  _cache.set(key, { t: Date.now(), data });
+}
+function cacheBust(sheet) {
+  if (!sheet) { _cache.clear(); return; }
+  for (const k of Array.from(_cache.keys())) {
+    if (k.startsWith(sheet + "|")) _cache.delete(k);
+  }
 }
 
 async function api(action, data) {
@@ -163,7 +193,14 @@ async function api(action, data) {
   }
   return j.data;
 }
-const baca = (sheet, filter) => api("read", { sheet, filter });
+async function baca(sheet, filter) {
+  const c = cacheGet(sheet, filter);
+  if (c) return c;
+  const data = await api("read", { sheet, filter });
+  const arr = Array.isArray(data) ? data : [];
+  cacheSet(sheet, filter, arr);
+  return arr;
+}
 
 // ─────────────────────────────────────────────
 // UTILITAS
@@ -224,7 +261,7 @@ function info(teks, tipe) {
   el.className = tipe || "";
   el.hidden = false;
   clearTimeout(tInfo);
-  tInfo = setTimeout(() => { el.hidden = true; }, 4000);
+  tInfo = setTimeout(() => { el.hidden = true; }, 3500);
 }
 function tutupModal() { $("latar").hidden = true; $("modal").innerHTML = ""; }
 function bukaModal(html) { $("modal").innerHTML = html; $("latar").hidden = false; }
@@ -234,6 +271,7 @@ function bukaModal(html) { $("modal").innerHTML = html; $("latar").hidden = fals
 // ─────────────────────────────────────────────
 const VIEW = {};
 const TAB = TAB_BY_ROLE;
+let _sedangPindah = false;
 
 if (!U || !ambil("token") || ambil("iklanSelesai") !== "true" || !TAB[U.role] ||
     new Date(ambil("expires_at")) < new Date()) {
@@ -244,6 +282,7 @@ if (!U || !ambil("token") || ambil("iklanSelesai") !== "true" || !TAB[U.role] ||
 // SINKRON BONUS + PORSI MOBIL + REKAP
 // ─────────────────────────────────────────────
 async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
+  cacheBust("laporan_harian"); cacheBust("rekap_harian"); cacheBust("rekap_user_harian"); cacheBust("log_aktivitas");
   const [lap, users, cabang] = await Promise.all([
     baca("laporan_harian", { cabang_id }),
     baca("users"),
@@ -255,7 +294,7 @@ async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
       api("updateRekap", { cabang_id, tanggal_iso }).catch((e) => console.warn(e)),
       api("insert", { sheet: "log_aktivitas", row: { aksi, detail: "Cabang " + cabang_id + ", " + tanggal_iso, status_warna: aksi === "HAPUS" ? "red" : aksi === "EDIT" ? "yellow" : "green", is_anomali: false } }).catch((e) => console.warn(e))
     ]);
-    return;
+    cacheBust(); return;
   }
   const c = cabang.find((x) => String(x.id) === String(cabang_id)) || {};
   const target = num(c.target_harian);
@@ -271,7 +310,7 @@ async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
   const sisa = ikut.length ? unit * PORSI_PEKERJA_MOBIL - bagi * ikut.length : 0;
   const penerimaSisa = ikut.find((r) => peran(r) === "KEPALA_TOKO") || ikut[0];
 
-  for (const r of rows) {
+  await Promise.all(rows.map((r) => {
     const p = peran(r);
     let bonus = 0;
     const penuh = p !== "FREELANCE" || String(r.catatan || "").toLowerCase().includes("kerja penuh");
@@ -280,15 +319,13 @@ async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
       bonus = p === "KEPALA_TOKO" ? num(c.bonus_kepala_toko || BONUS_KT_DEFAULT) : num(c.bonus_karyawan || BONUS_KARYAWAN_DEFAULT);
     }
     const porsi = r.mobil_mode === "IKUT" ? (bagi + (r === penerimaSisa ? sisa : 0)) : 0;
-    await api("update", {
-      sheet: "laporan_harian", id: r.id,
-      row: { bonus, tembus_target: tembus, porsi_mobil: porsi, unit_mobil: unit }
-    });
-  }
+    return api("update", { sheet: "laporan_harian", id: r.id, row: { bonus, tembus_target: tembus, porsi_mobil: porsi, unit_mobil: unit } });
+  }));
   await Promise.all([
     api("updateRekap", { cabang_id, tanggal_iso }).catch((e) => console.warn(e)),
     api("insert", { sheet: "log_aktivitas", row: { aksi, detail: "Cabang " + cabang_id + ", " + tanggal_iso, status_warna: aksi === "HAPUS" ? "red" : aksi === "EDIT" ? "yellow" : "green", is_anomali: false } }).catch((e) => console.warn(e))
   ]);
+  cacheBust();
 }
 
 // ─────────────────────────────────────────────
@@ -300,10 +337,9 @@ VIEW.Dashboard = async () => {
   const hari = tglISO();
   const bulan = hari.slice(0,7);
   const [rekap, cabang, ru, keluar] = await Promise.all([
-    baca("rekap_harian"),
-    baca("cabang"),
-    admin ? [] : baca("rekap_user_harian"),
-    admin ? baca("pengeluaran") : []
+    baca("rekap_harian"), baca("cabang"),
+    admin ? Promise.resolve([]) : baca("rekap_user_harian"),
+    admin ? baca("pengeluaran") : Promise.resolve([])
   ]);
   const rh = rekap.filter((r) => pilihTanggal(r) === hari);
   const rb = rekap.filter((r) => pilihTanggal(r).startsWith(bulan));
@@ -316,18 +352,18 @@ VIEW.Dashboard = async () => {
     const bonus = total(rows, "total_bonus");
     return `<h2>${judul}</h2>
       <div class="grid2">
-        <div class="stat"><div class="lbl">Total Motor</div><div class="val">${total(rows,"total_motor")}</div></div>
-        <div class="stat"><div class="lbl">Total Mobil</div><div class="val">${total(rows,"total_mobil")}</div></div>
+        <div class="stat"><div class="lbl">🏍️ Total Motor</div><div class="val">${total(rows,"total_motor")}</div></div>
+        <div class="stat"><div class="lbl">🚗 Total Mobil</div><div class="val">${total(rows,"total_mobil")}</div></div>
       </div>
       <div class="grid2" style="margin-top:8px;">
-        <div class="stat"><div class="lbl">Omzet Kotor</div><div class="val">${rp(total(rows,"omzet_kotor"))}</div></div>
-        <div class="stat"><div class="lbl">Owner Kotor</div><div class="val">${rp(owner)}</div></div>
+        <div class="stat"><div class="lbl">💵 Omzet Kotor</div><div class="val">${rp(total(rows,"omzet_kotor"))}</div></div>
+        <div class="stat"><div class="lbl">👑 Owner Kotor</div><div class="val">${rp(owner)}</div></div>
       </div>
       <div class="grid2" style="margin-top:8px;">
-        <div class="stat"><div class="lbl">Bonus</div><div class="val">${rp(bonus)}</div></div>
-        <div class="stat"><div class="lbl">Pengeluaran</div><div class="val">${rp(k)}</div></div>
+        <div class="stat"><div class="lbl">🎁 Bonus</div><div class="val">${rp(bonus)}</div></div>
+        <div class="stat"><div class="lbl">💸 Pengeluaran</div><div class="val">${rp(k)}</div></div>
       </div>
-      <div class="stat" style="margin-top:8px;"><div class="lbl">Pendapatan Owner Bersih</div><div class="val ${(owner-bonus-k)<0?'red':'green'}">${rp(owner-bonus-k)}</div></div>`;
+      <div class="stat" style="margin-top:8px;"><div class="lbl">💰 Pendapatan Owner Bersih</div><div class="val ${(owner-bonus-k)<0?'red':'green'}">${rp(owner-bonus-k)}</div></div>`;
   };
 
   const peringkat = (judul, rows, batas) => {
@@ -335,71 +371,74 @@ VIEW.Dashboard = async () => {
       const r = rows.filter((x) => String(x.cabang_id) === String(c.id));
       return { c, n: total(r,"total_motor"), t: batas === 99 && r.some((x) => benar(x.tembus_target)) };
     }).sort((a,b) => b.n - a.n).slice(0, batas);
-    if (!arr.length) return `<h2>${judul}</h2><div class="kosong">Belum ada cabang</div>`;
-    return `<h2>${judul}</h2>` + arr.map((x,i) => `<div class="card" style="margin-bottom:8px;"><div class="baris"><b>${i+1}. ${esc(x.c.nama)} ${x.t?'<span class="emas">TEMBUS TARGET</span>':''}</b><b>${x.n} motor</b></div></div>`).join("");
+    if (!arr.length) return `<h2>${judul}</h2><div class="kosong">📭 Belum ada cabang</div>`;
+    const medali = ["🥇","🥈","🥉"];
+    return `<h2>${judul}</h2>` + arr.map((x,i) => `<div class="card" style="margin-bottom:8px;">
+      <div class="baris"><b>${medali[i] || (i+1+'.')} ${esc(x.c.nama)} ${x.t?'<span class="emas">🏆 TEMBUS TARGET</span>':''}</b><b>${x.n} motor</b></div>
+    </div>`).join("");
   };
 
-  let html = `<div class="card elev hero"><b>Halo, ${esc(U.nama)}</b><small>${esc(U.jabatan || U.role)}${U.cabang_id?' • '+esc((cabang.find(c=>String(c.id)===String(U.cabang_id))||{}).nama||'-'):''}</small></div>`;
+  let html = `<div class="card elev hero"><b>Halo, 👋 ${esc(U.nama)}</b><small>${esc(U.jabatan || U.role)}${U.cabang_id?' • '+esc((cabang.find(c=>String(c.id)===String(U.cabang_id))||{}).nama||'-'):''}</small></div>`;
 
   if (admin) {
-    html += blokAdmin("Ringkasan Hari Ini (" + fmtIndo(hari) + ")", rh, hari);
-    html += blokAdmin("Ringkasan Bulan Ini", rb, bulan);
-    html += peringkat("Cabang Terbaik Hari Ini", rh, 99);
-    html += peringkat("Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
+    html += blokAdmin("📅 Ringkasan Hari Ini (" + fmtIndo(hari) + ")", rh, hari);
+    html += blokAdmin("📆 Ringkasan Bulan Ini", rb, bulan);
+    html += peringkat("🏆 Cabang Terbaik Hari Ini", rh, 99);
+    html += peringkat("🏅 Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
   } else if (kt) {
     const saya = (a) => a.filter((r) => String(r.cabang_id) === String(U.cabang_id));
     const target = num((cabang.find(c=>String(c.id)===String(U.cabang_id))||{}).target_harian);
     const motor = total(saya(rh), "total_motor");
     const tembus = saya(rh).some((r) => benar(r.tembus_target)) || (target > 0 && motor >= target);
-    html += `<h2>Cabang Saya</h2>
+    html += `<h2>🏪 Cabang Saya</h2>
       <div class="card elev">
         <div class="grid2">
-          <div class="stat"><div class="lbl">Motor Hari Ini</div><div class="val">${motor}</div></div>
-          <div class="stat"><div class="lbl">Target Harian</div><div class="val">${target || "—"}</div></div>
+          <div class="stat"><div class="lbl">🏍️ Motor Hari Ini</div><div class="val">${motor}</div></div>
+          <div class="stat"><div class="lbl">🎯 Target Harian</div><div class="val">${target || "—"}</div></div>
         </div>
         <progress max="${target || 1}" value="${target?motor:0}" style="margin-top:8px;"></progress>
-        <div style="text-align:center;margin-top:6px;">${tembus?'<span class="emas">TEMBUS TARGET</span>':(motor>0?`<span class="badge yellow">Belum tembus</span>`:'<span class="badge">Belum ada input</span>')}</div>
+        <div style="text-align:center;margin-top:6px;">${tembus?'<span class="emas">🏆 TEMBUS TARGET</span>':(motor>0?`<span class="badge yellow">⏳ Belum tembus (${Math.max(0,target-motor)} motor lagi)</span>`:'<span class="badge">📭 Belum ada input</span>')}</div>
       </div>
       <div class="grid2">
-        <div class="stat"><div class="lbl">Motor Bulan Ini</div><div class="val">${total(saya(rb),"total_motor")}</div></div>
-        <div class="stat"><div class="lbl">Hari Tembus</div><div class="val green">${saya(rb).filter((r)=>benar(r.tembus_target)).length} hari</div></div>
+        <div class="stat"><div class="lbl">📆 Motor Bulan Ini</div><div class="val">${total(saya(rb),"total_motor")}</div></div>
+        <div class="stat"><div class="lbl">🏆 Hari Tembus</div><div class="val green">${saya(rb).filter((r)=>benar(r.tembus_target)).length} hari</div></div>
       </div>
       <div class="grid2" style="margin-top:8px;">
-        <div class="stat"><div class="lbl">Mobil Hari Ini</div><div class="val">${total(saya(rh),"total_mobil")}</div></div>
-        <div class="stat"><div class="lbl">Mobil Bulan Ini</div><div class="val">${total(saya(rb),"total_mobil")}</div></div>
+        <div class="stat"><div class="lbl">🚗 Mobil Hari Ini</div><div class="val">${total(saya(rh),"total_mobil")}</div></div>
+        <div class="stat"><div class="lbl">🚗 Mobil Bulan Ini</div><div class="val">${total(saya(rb),"total_mobil")}</div></div>
       </div>
       <div class="card elev" style="margin-top:10px;">
         <div class="grid2">
-          <div class="stat"><div class="lbl">Gaji Hari Ini</div><div class="val red">${rp(total(uh,"total_gaji"))}</div></div>
-          <div class="stat"><div class="lbl">Gaji Bulan Ini</div><div class="val gold">${rp(total(ub,"total_gaji"))}</div></div>
+          <div class="stat"><div class="lbl">💰 Gaji Hari Ini</div><div class="val red">${rp(total(uh,"total_gaji"))}</div></div>
+          <div class="stat"><div class="lbl">💰 Gaji Bulan Ini</div><div class="val gold">${rp(total(ub,"total_gaji"))}</div></div>
         </div>
       </div>`;
-    html += peringkat("Cabang Terbaik Hari Ini", rh, 99);
-    html += peringkat("Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
+    html += peringkat("🏆 Cabang Terbaik Hari Ini", rh, 99);
+    html += peringkat("🏅 Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
   } else {
-    html += `<h2>Hari Ini (${fmtIndo(hari)})</h2>
+    html += `<h2>📅 Hari Ini (${fmtIndo(hari)})</h2>
       <div class="grid2">
-        <div class="stat"><div class="lbl">Motor Dicuci</div><div class="val">${total(uh,"motor_dicuci")}</div></div>
-        <div class="stat"><div class="lbl">Porsi Mobil</div><div class="val">${rp(total(uh,"porsi_mobil"))}</div></div>
+        <div class="stat"><div class="lbl">🏍️ Motor Dicuci</div><div class="val">${total(uh,"motor_dicuci")}</div></div>
+        <div class="stat"><div class="lbl">🚗 Porsi Mobil</div><div class="val">${rp(total(uh,"porsi_mobil"))}</div></div>
       </div>
-      <div class="stat" style="margin-top:8px;"><div class="lbl">Gaji Bersih Hari Ini</div><div class="val red">${rp(total(uh,"total_gaji"))}</div></div>
-      <h2>Bulan Ini</h2>
+      <div class="stat" style="margin-top:8px;"><div class="lbl">💰 Gaji Bersih Hari Ini</div><div class="val red">${rp(total(uh,"total_gaji"))}</div></div>
+      <h2>📆 Bulan Ini</h2>
       <div class="grid2">
-        <div class="stat"><div class="lbl">Total Motor</div><div class="val">${total(ub,"motor_dicuci")}</div></div>
-        <div class="stat"><div class="lbl">Total Gaji</div><div class="val gold">${rp(total(ub,"total_gaji"))}</div></div>
+        <div class="stat"><div class="lbl">🏍️ Total Motor</div><div class="val">${total(ub,"motor_dicuci")}</div></div>
+        <div class="stat"><div class="lbl">💰 Total Gaji</div><div class="val gold">${rp(total(ub,"total_gaji"))}</div></div>
       </div>
       <div class="grid2" style="margin-top:8px;">
-        <div class="stat"><div class="lbl">Total Porsi Mobil</div><div class="val">${rp(total(ub,"porsi_mobil"))}</div></div>
-        <div class="stat"><div class="lbl">Hari Input</div><div class="val">${ub.length} hari</div></div>
+        <div class="stat"><div class="lbl">🚗 Total Porsi Mobil</div><div class="val">${rp(total(ub,"porsi_mobil"))}</div></div>
+        <div class="stat"><div class="lbl">📅 Hari Input</div><div class="val">${ub.length} hari</div></div>
       </div>`;
-    html += peringkat("Cabang Terbaik Hari Ini", rh, 99);
-    html += peringkat("Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
+    html += peringkat("🏆 Cabang Terbaik Hari Ini", rh, 99);
+    html += peringkat("🏅 Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
   }
   return html;
 };
 
 // ─────────────────────────────────────────────
-// TAB: INPUT HARIAN (Kepala Toko / Admin override)
+// TAB: INPUT HARIAN
 // ─────────────────────────────────────────────
 VIEW.Input = async () => {
   const [users, mutasi, cabang] = await Promise.all([baca("users"), baca("mutasi"), baca("cabang")]);
@@ -408,38 +447,38 @@ VIEW.Input = async () => {
   const cidAktif = adminOwner ? (cabang[0] ? cabang[0].id : "") : U.cabang_id;
 
   const selectCabang = adminOwner
-    ? `<label>Cabang</label><select id="pilihCabang">${cabang.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(cidAktif)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>`
+    ? `<label>🏪 Cabang</label><select id="pilihCabang">${cabang.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(cidAktif)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>`
     : "";
 
-  $("isi").innerHTML = `<h2>Input Harian</h2>
+  $("isi").innerHTML = `<h2>📝 Input Harian</h2>
     <div class="card elev">
       ${selectCabang}
-      <label for="tgl">Tanggal</label><input id="tgl" type="date" value="${tglISO()}">
-      <label for="unit">Unit mobil cabang (opsional)</label>
+      <label for="tgl">📅 Tanggal</label><input id="tgl" type="date" value="${tglISO()}">
+      <label for="unit">🚗 Unit mobil cabang (opsional)</label>
       <input id="unit" type="number" min="0" value="0" inputmode="numeric">
       <small style="color:#616161;font-size:12px;">Harga Rp20.000/mobil → Owner Rp12.000, pekerja Rp8.000 dibagi ke yang dicentang.</small>
     </div>
     <div id="orang"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-      <button type="button" class="garis" id="tambah">+ Tambah Freelance</button>
+      <button type="button" class="garis" id="tambah">➕ Tambah Freelance</button>
     </div>
-    <button id="simpan">Simpan laporan</button>`;
+    <button id="simpan">💾 Simpan Laporan</button>`;
 
   const blok = (u, porsi, fl) => `<div class="card org" data-id="${esc(u.user_id || "")}" data-porsi="${porsi}">
-    ${fl ? `<label>Freelance</label><select class="nama"><option value="">-- Daftarkan Nama Baru --</option>${free.map(f=>`<option value="${esc(f.user_id)}">${esc(f.nama)}</option>`).join("")}</select><input class="baru" placeholder="Nama baru">`
-      : `<b>${esc(u.nama)}</b> ${porsi === "NORMAL" ? "" : `<span class="badge orange">${porsi.replace("_"," ")}</span>`}`}
-    <div style="margin-top:6px;">${`<label><input type="checkbox" class="hadir" checked> Hadir</label>`}</div>
+    ${fl ? `<label>🧑‍🔧 Freelance</label><select class="nama"><option value="">-- Daftarkan Nama Baru --</option>${free.map(f=>`<option value="${esc(f.user_id)}">${esc(f.nama)}</option>`).join("")}</select><input class="baru" placeholder="Nama baru">`
+      : `<b>${u.role === "KEPALA_TOKO" ? "👨‍💼" : "🧑‍🔧"} ${esc(u.nama)}</b> ${porsi === "NORMAL" ? "" : `<span class="badge orange">🔄 ${porsi.replace("_"," ")}</span>`}`}
+    <div style="margin-top:6px;"><label><input type="checkbox" class="hadir" checked> ✅ Hadir</label></div>
     <div class="tiga">
-      <div><label>Motor</label><input type="number" class="motor" inputmode="numeric" value="0"></div>
-      <div><label>Tips (Rp)</label><input type="number" class="tips" inputmode="numeric" value="0"></div>
-      <div><label>Kasbon (Rp)</label><input type="number" class="kasbon" inputmode="numeric" value="0"></div>
+      <div><label>🏍️ Motor</label><input type="number" class="motor" inputmode="numeric" value="0"></div>
+      <div><label>💵 Tips (Rp)</label><input type="number" class="tips" inputmode="numeric" value="0"></div>
+      <div><label>📉 Kasbon (Rp)</label><input type="number" class="kasbon" inputmode="numeric" value="0"></div>
     </div>
     <div style="margin-top:6px;">
-      <label><input type="checkbox" class="ikut"> Ikut nyuci mobil</label>
-      ${fl ? `<label><input type="checkbox" class="penuh"> Kerja penuh (buka–tutup) — berhak bonus</label>` : ""}
+      <label><input type="checkbox" class="ikut"> 🚗 Ikut nyuci mobil</label>
+      ${fl ? `<label><input type="checkbox" class="penuh"> ⏰ Kerja penuh (buka–tutup) — berhak bonus</label>` : ""}
     </div>
     <div style="font-size:12px;color:#616161;margin-top:6px;">
-      Wifi: ${porsi === "MUTASI_ASAL" ? "Rp 0 (dipotong di cabang tujuan)" : "Rp 1.000 (wajib)"}
+      📶 Wifi: ${porsi === "MUTASI_ASAL" ? "Rp 0 (dipotong di cabang tujuan)" : "Rp 1.000 (wajib)"}
     </div>
   </div>`;
 
@@ -455,7 +494,7 @@ VIEW.Input = async () => {
       if (m && String(m.cabang_tujuan_id) === String(cid)) return blok(u, "MUTASI_TUJUAN");
       if (String(u.cabang_id) !== String(cid)) return "";
       return blok(u, m ? "MUTASI_ASAL" : "NORMAL");
-    }).join("") || `<div class="kosong">Belum ada karyawan di cabang ini.</div>`;
+    }).join("") || `<div class="kosong">📭 Belum ada karyawan di cabang ini.</div>`;
   }
   gambarOrang();
   $("tgl").onchange = gambarOrang;
@@ -507,10 +546,10 @@ VIEW.Input = async () => {
     }
     try {
       if (masuk) await sinkron(cabang_id, tanggal_iso, undefined, "INPUT");
-      info(masuk + " laporan tersimpan." + (gagal.length ? " Gagal: " + gagal.join("; ") : ""), gagal.length ? "warning" : "sukses");
+      info("✅ " + masuk + " laporan tersimpan." + (gagal.length ? " Gagal: " + gagal.join("; ") : ""), gagal.length ? "warning" : "sukses");
       gambarOrang();
     } catch (e) {
-      info("Tersimpan, tetapi hitung bonus gagal: " + e.message, "warning");
+      info("⚠️ Tersimpan, tetapi hitung bonus gagal: " + e.message, "warning");
     }
     $("simpan").disabled = false;
   };
@@ -530,10 +569,10 @@ VIEW.Riwayat = async () => {
   const admin = U.role === "OWNER" || U.role === "ADMIN";
   const bisaEdit = admin || U.role === "KEPALA_TOKO";
 
-  $("isi").innerHTML = `<h2>Riwayat</h2>
+  $("isi").innerHTML = `<h2>📖 Riwayat</h2>
     <div class="card elev">
-      <label for="bulan">Bulan</label><input id="bulan" type="month" value="${tglISO().slice(0,7)}">
-      ${admin ? `<label for="fCabang">Filter Cabang</label><select id="fCabang"><option value="">Semua Cabang</option>${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>` : ""}
+      <label for="bulan">📆 Bulan</label><input id="bulan" type="month" value="${tglISO().slice(0,7)}">
+      ${admin ? `<label for="fCabang">🏪 Filter Cabang</label><select id="fCabang"><option value="">Semua Cabang</option>${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>` : ""}
     </div>
     <div id="daftar"></div>`;
 
@@ -545,25 +584,25 @@ VIEW.Riwayat = async () => {
       .sort((a,b) => pilihTanggal(b).localeCompare(pilihTanggal(a)));
     $("daftar").innerHTML = rows.map((r) => {
       const freelance = String(r.user_id).indexOf("FREELANCE:") === 0;
-      const badgeF = freelance ? `<span class="badge yellow">FREELANCE</span>` : "";
-      const badgeM = r.mutasi_porsi && r.mutasi_porsi !== "NORMAL" ? `<span class="badge orange">${r.mutasi_porsi.replace("_"," ")}</span>` : "";
-      const badgeT = benar(r.tembus_target) ? `<span class="badge gold">TEMBUS TARGET</span>` : "";
+      const badgeF = freelance ? `<span class="badge yellow">🧑‍🔧 FREELANCE</span>` : "";
+      const badgeM = r.mutasi_porsi && r.mutasi_porsi !== "NORMAL" ? `<span class="badge orange">🔄 ${r.mutasi_porsi.replace("_"," ")}</span>` : "";
+      const badgeT = benar(r.tembus_target) ? `<span class="badge gold">🏆 TEMBUS TARGET</span>` : "";
       return `<div class="card">
         <b>${esc(namaUser(r.user_id))}</b> ${badgeF} ${badgeM} ${badgeT}
-        <div class="baris"><span>Tanggal</span><b>${esc(fmtIndo(pilihTanggal(r)))}</b></div>
-        <div class="baris"><span>Cabang</span><b>${esc(namaCabang(r.cabang_id))}</b></div>
-        <div class="baris"><span>Motor</span><b>${num(r.motor_dicuci)}</b></div>
-        <div class="baris"><span>Tips</span><b>${rp(r.tips)}</b></div>
-        <div class="baris"><span>Bonus</span><b>${rp(r.bonus)}</b></div>
-        <div class="baris"><span>Kasbon</span><b>${rp(r.kasbon)}</b></div>
-        <div class="baris"><span>Wifi</span><b>${rp(r.wifi)}</b></div>
-        <div class="baris"><span>Porsi Mobil</span><b>${rp(r.porsi_mobil)}</b></div>
+        <div class="baris"><span>📅 Tanggal</span><b>${esc(fmtIndo(pilihTanggal(r)))}</b></div>
+        <div class="baris"><span>🏪 Cabang</span><b>${esc(namaCabang(r.cabang_id))}</b></div>
+        <div class="baris"><span>🏍️ Motor</span><b>${num(r.motor_dicuci)}</b></div>
+        <div class="baris"><span>💵 Tips</span><b>${rp(r.tips)}</b></div>
+        <div class="baris"><span>🎁 Bonus</span><b>${rp(r.bonus)}</b></div>
+        <div class="baris"><span>📉 Kasbon</span><b>${rp(r.kasbon)}</b></div>
+        <div class="baris"><span>📶 Wifi</span><b>${rp(r.wifi)}</b></div>
+        <div class="baris"><span>🚗 Porsi Mobil</span><b>${rp(r.porsi_mobil)}</b></div>
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-          ${bisaEdit ? `<button class="garis kecil" data-edit="${esc(r.id)}">Edit</button>` : ""}
-          ${admin ? `<button class="bahaya kecil" data-hapus="${esc(r.id)}">Hapus</button>` : ""}
+          ${bisaEdit ? `<button class="garis kecil" data-edit="${esc(r.id)}">✏️ Edit</button>` : ""}
+          ${admin ? `<button class="bahaya kecil" data-hapus="${esc(r.id)}">🗑️ Hapus</button>` : ""}
         </div>
       </div>`;
-    }).join("") || `<div class="kosong">Belum ada laporan di bulan ini.</div>`;
+    }).join("") || `<div class="kosong">📭 Belum ada laporan di bulan ini.</div>`;
   }
   gambar();
   $("bulan").onchange = gambar;
@@ -576,20 +615,20 @@ VIEW.Riwayat = async () => {
     const beres = async (unit, aksi) => {
       await sinkron(r.cabang_id, pilihTanggal(r), unit, aksi);
       tutupModal();
-      info("Perubahan tersimpan.", "sukses");
+      info("✅ Perubahan tersimpan.", "sukses");
       buka("Riwayat");
     };
     if (hapus) {
-      bukaModal(`<h3>Hapus laporan?</h3><p>Yakin hapus laporan ${esc(namaUser(r.user_id))} tanggal ${esc(fmtIndo(pilihTanggal(r)))}?</p>
+      bukaModal(`<h3>🗑️ Hapus Laporan</h3><p>Yakin hapus laporan ${esc(namaUser(r.user_id))} tanggal ${esc(fmtIndo(pilihTanggal(r)))}?</p>
         <div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
     } else {
-      bukaModal(`<h3>Edit ${esc(namaUser(r.user_id))}</h3>
-        <label>Motor</label><input type="number" id="eMotor" value="${num(r.motor_dicuci)}">
-        <label>Tips (Rp)</label><input type="number" id="eTips" value="${num(r.tips)}">
-        <label>Kasbon (Rp)</label><input type="number" id="eKasbon" value="${num(r.kasbon)}">
-        <label>Unit mobil cabang</label><input type="number" id="eUnit" value="${num(r.unit_mobil)}">
-        <label><input type="checkbox" id="eHadir" ${benar(r.hadir)?"checked":""}> Hadir</label>
-        <label><input type="checkbox" id="eIkut" ${r.mobil_mode === "IKUT"?"checked":""}> Ikut nyuci mobil</label>
+      bukaModal(`<h3>✏️ Edit ${esc(namaUser(r.user_id))}</h3>
+        <label>🏍️ Motor</label><input type="number" id="eMotor" value="${num(r.motor_dicuci)}">
+        <label>💵 Tips (Rp)</label><input type="number" id="eTips" value="${num(r.tips)}">
+        <label>📉 Kasbon (Rp)</label><input type="number" id="eKasbon" value="${num(r.kasbon)}">
+        <label>🚗 Unit mobil cabang</label><input type="number" id="eUnit" value="${num(r.unit_mobil)}">
+        <label><input type="checkbox" id="eHadir" ${benar(r.hadir)?"checked":""}> ✅ Hadir</label>
+        <label><input type="checkbox" id="eIkut" ${r.mobil_mode === "IKUT"?"checked":""}> 🚗 Ikut nyuci mobil</label>
         <label>Catatan (mis. Kerja penuh (buka–tutup))</label><input id="eCatatan" value="${esc(r.catatan || "")}">
         <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
     }
@@ -611,20 +650,20 @@ VIEW.Riwayat = async () => {
           }});
           await beres(num($("eUnit").value), "EDIT");
         }
-      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+      } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   };
 };
 
 // ─────────────────────────────────────────────
-// TAB: GAJI (Owner/Admin)
+// TAB: GAJI
 // ─────────────────────────────────────────────
 VIEW.Gaji = async () => {
   const [ru, users] = await Promise.all([baca("rekap_user_harian"), baca("users")]);
-  $("isi").innerHTML = `<h2>Gaji</h2>
+  $("isi").innerHTML = `<h2>💰 Gaji</h2>
     <div class="card elev">
-      <label for="bulan">Bulan</label><input id="bulan" type="month" value="${tglISO().slice(0,7)}">
-      <label for="fTgl">Tanggal (opsional)</label><input id="fTgl" type="date">
+      <label for="bulan">📆 Bulan</label><input id="bulan" type="month" value="${tglISO().slice(0,7)}">
+      <label for="fTgl">📅 Tanggal (opsional)</label><input id="fTgl" type="date">
     </div>
     <div id="daftar"></div>`;
 
@@ -640,26 +679,26 @@ VIEW.Gaji = async () => {
     $("daftar").innerHTML = Object.values(grup).map((a) => {
       const nama = a[0].nama_user || a[0].user_id;
       return `<div class="card elev">
-        <b style="font-size:16px;color:#B71C1C;">${esc(nama)}</b>
+        <b style="font-size:16px;color:#B71C1C;">👤 ${esc(nama)}</b>
         <div class="grid2" style="margin-top:8px;">
-          <div class="stat"><div class="lbl">Motor</div><div class="val">${total(a,"motor_dicuci")}</div></div>
-          <div class="stat"><div class="lbl">Porsi Mobil</div><div class="val">${rp(total(a,"porsi_mobil"))}</div></div>
+          <div class="stat"><div class="lbl">🏍️ Motor</div><div class="val">${total(a,"motor_dicuci")}</div></div>
+          <div class="stat"><div class="lbl">🚗 Porsi Mobil</div><div class="val">${rp(total(a,"porsi_mobil"))}</div></div>
         </div>
         <div class="grid2" style="margin-top:8px;">
-          <div class="stat"><div class="lbl">Tips</div><div class="val">${rp(total(a,"tips"))}</div></div>
-          <div class="stat"><div class="lbl">Bonus</div><div class="val">${rp(total(a,"bonus"))}</div></div>
+          <div class="stat"><div class="lbl">💵 Tips</div><div class="val">${rp(total(a,"tips"))}</div></div>
+          <div class="stat"><div class="lbl">🎁 Bonus</div><div class="val">${rp(total(a,"bonus"))}</div></div>
         </div>
         <div class="grid2" style="margin-top:8px;">
-          <div class="stat"><div class="lbl">Kasbon</div><div class="val">${rp(total(a,"kasbon"))}</div></div>
-          <div class="stat"><div class="lbl">Wifi</div><div class="val">${rp(total(a,"wifi"))}</div></div>
+          <div class="stat"><div class="lbl">📉 Kasbon</div><div class="val">${rp(total(a,"kasbon"))}</div></div>
+          <div class="stat"><div class="lbl">📶 Wifi</div><div class="val">${rp(total(a,"wifi"))}</div></div>
         </div>
-        <div class="stat" style="margin-top:8px;"><div class="lbl">Total Gaji</div><div class="val red">${rp(total(a,"total_gaji"))}</div></div>
+        <div class="stat" style="margin-top:8px;"><div class="lbl">💰 Total Gaji</div><div class="val red">${rp(total(a,"total_gaji"))}</div></div>
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="garis kecil" data-slip="${esc(a[0].user_id)}">Lihat Slip</button>
-          <button class="bahaya kecil" data-reset="${esc(a[0].user_id)}">Reset Gaji</button>
+          <button class="garis kecil" data-slip="${esc(a[0].user_id)}">📄 Lihat Slip</button>
+          <button class="bahaya kecil" data-reset="${esc(a[0].user_id)}">🔄 Reset Gaji</button>
         </div>
       </div>`;
-    }).join("") || `<div class="kosong">Belum ada data gaji di periode ini.</div>`;
+    }).join("") || `<div class="kosong">📭 Belum ada data gaji di periode ini.</div>`;
   }
   gambar();
   $("bulan").onchange = gambar;
@@ -670,84 +709,85 @@ VIEW.Gaji = async () => {
     if (slip) {
       const rows = ru.filter((r) => r.user_id === slip).sort((a,b) => pilihTanggal(a).localeCompare(pilihTanggal(b)));
       const a = rows.filter((r) => pilihTanggal(r).startsWith($("bulan").value));
-      bukaModal(`<h3>Slip Gaji — ${esc(a[0]?.nama_user || slip)}</h3>
+      bukaModal(`<h3>📄 Slip Gaji — ${esc(a[0]?.nama_user || slip)}</h3>
         <div class="table-wrap"><table>
-          <thead><tr><th>Tanggal</th><th>Cabang</th><th>Motor</th><th>Mobil</th><th>Tips</th><th>Porsi Mobil</th><th>Bonus</th><th>Kasbon</th><th>Wifi</th><th>Total</th></tr></thead>
-          <tbody>${a.map((r)=>`<tr><td>${fmtIndo(pilihTanggal(r))}</td><td>${esc(r.cabang_id)}</td><td>${num(r.motor_dicuci)}</td><td>${num(r.unit_mobil)}</td><td>${rp(r.tips)}</td><td>${rp(r.porsi_mobil)}</td><td>${rp(r.bonus)}</td><td>${rp(r.kasbon)}</td><td>${rp(r.wifi)}</td><td><b>${rp(r.total_gaji)}</b></td></tr>`).join("") || '<tr><td colspan="10" style="text-align:center;">Belum ada data.</td></tr>'}</tbody>
+          <thead><tr><th>📅 Tanggal</th><th>🏪 Cabang</th><th>🏍️ Motor</th><th>🚗 Mobil</th><th>💵 Tips</th><th>🚗 Porsi</th><th>🎁 Bonus</th><th>📉 Kasbon</th><th>📶 Wifi</th><th>💰 Total</th></tr></thead>
+          <tbody>${a.map((r)=>`<tr><td>${fmtIndo(pilihTanggal(r))}</td><td>${esc(r.cabang_id)}</td><td>${num(r.motor_dicuci)}</td><td>${num(r.unit_mobil)}</td><td>${rp(r.tips)}</td><td>${rp(r.porsi_mobil)}</td><td>${rp(r.bonus)}</td><td>${rp(r.kasbon)}</td><td>${rp(r.wifi)}</td><td><b>${rp(r.total_gaji)}</b></td></tr>`).join("") || '<tr><td colspan="10" style="text-align:center;">📭 Belum ada data.</td></tr>'}</tbody>
         </table></div>
         <div class="footer-nav"><button class="garis" id="batal">Tutup</button></div>`);
       $("batal").onclick = tutupModal;
     } else if (reset) {
       const target = users.find((u) => u.user_id === reset);
-      bukaModal(`<h3>Reset Gaji</h3><p>Yakin reset gaji untuk <b>${esc(target ? target.nama : reset)}</b>? Hitungan gaji setelah tanggal reset akan dimulai dari 0.</p>
+      bukaModal(`<h3>🔄 Reset Gaji</h3><p>Yakin reset gaji untuk <b>${esc(target ? target.nama : reset)}</b>? Hitungan gaji setelah tanggal reset akan dimulai dari 0.</p>
         <div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Reset</button></div>`);
       $("batal").onclick = tutupModal;
       $("ya").onclick = async () => {
         $("ya").disabled = true;
         try {
           await api("insert", { sheet: "log_aktivitas", row: { aksi: "RESET_GAJI", detail: "Reset gaji untuk " + (target ? target.nama : reset) + " (" + reset + ")", status_warna: "KUNING", is_anomali: false } });
+          cacheBust("log_aktivitas");
           tutupModal();
-          info("Gaji berhasil di-reset.", "sukses");
-        } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+          info("✅ Gaji berhasil di-reset.", "sukses");
+        } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
       };
     }
   };
 };
 
 // ─────────────────────────────────────────────
-// TAB: MANAJEMEN (Owner/Admin)
+// TAB: MANAJEMEN
 // ─────────────────────────────────────────────
 VIEW.Manajemen = async () => {
   const [cabang, users] = await Promise.all([baca("cabang"), baca("users")]);
   const free = users.filter((u) => String(u.role).toUpperCase() === "FREELANCE" && String(u.aktif).toUpperCase() !== "FALSE");
   const namaCab = (id) => (cabang.find(c=>String(c.id)===String(id))||{}).nama || "-";
 
-  $("isi").innerHTML = `<h2>Manajemen</h2>
+  $("isi").innerHTML = `<h2>⚙️ Manajemen</h2>
     <div class="card elev">
-      <h3>Cabang</h3>
+      <h3>🏪 Cabang</h3>
       <div id="listCabang"></div>
-      <button class="kecil" id="tambahCabang" style="margin-top:8px;">+ Tambah Cabang</button>
+      <button class="kecil" id="tambahCabang" style="margin-top:8px;">➕ Tambah Cabang</button>
     </div>
     <div class="card elev">
-      <h3>User</h3>
+      <h3>👥 User</h3>
       <div id="listUser"></div>
-      <button class="kecil" id="tambahUser" style="margin-top:8px;">+ Tambah User</button>
+      <button class="kecil" id="tambahUser" style="margin-top:8px;">➕ Tambah User</button>
     </div>
     <div class="card elev">
-      <h3>Freelance</h3>
+      <h3>🧑‍🔧 Freelance</h3>
       <div id="listFree"></div>
       <div class="fl-row" style="margin-top:8px;">
         <input id="flNama" placeholder="Nama freelance baru">
-        <button class="kecil" id="tambahFree">+ Tambah</button>
+        <button class="kecil" id="tambahFree">➕ Tambah</button>
       </div>
     </div>`;
 
   const gambarCabang = () => {
     $("listCabang").innerHTML = cabang.map((c) => `<div class="file-item">
-      <b>${esc(c.nama)}</b>
-      <small>Target: ${num(c.target_harian)} motor/hari • Bonus KT: ${rp(c.bonus_kepala_toko)} • Karyawan: ${rp(c.bonus_karyawan)}</small>
+      <b>🏪 ${esc(c.nama)}</b>
+      <small>🎯 Target: ${num(c.target_harian)} motor/hari • 👑 Bonus KT: ${rp(c.bonus_kepala_toko)} • 🧑‍🔧 Karyawan: ${rp(c.bonus_karyawan)}</small>
       <div style="margin-top:6px;display:flex;gap:6px;">
-        <button class="garis kecil" data-edit-cab="${esc(c.id)}">Edit</button>
-        <button class="bahaya kecil" data-hapus-cab="${esc(c.id)}">Hapus</button>
+        <button class="garis kecil" data-edit-cab="${esc(c.id)}">✏️ Edit</button>
+        <button class="bahaya kecil" data-hapus-cab="${esc(c.id)}">🗑️ Hapus</button>
       </div>
-    </div>`).join("") || `<div class="kosong">Belum ada cabang</div>`;
+    </div>`).join("") || `<div class="kosong">📭 Belum ada cabang</div>`;
   };
   const gambarUser = () => {
     $("listUser").innerHTML = users.map((u) => `<div class="file-item">
-      <b>${esc(u.nama)}</b> <span class="badge">${esc(u.role)}</span>${String(u.aktif).toUpperCase()==="FALSE" ? ' <span class="badge red">Nonaktif</span>' : ''}
-      <small>ID: <code>${esc(u.user_id)}</code>${u.jabatan?' • Jabatan: '+esc(u.jabatan):''}${u.cabang_id?' • Cabang: '+esc(namaCab(u.cabang_id)):''}</small>
+      <b>👤 ${esc(u.nama)}</b> <span class="badge">${esc(u.role)}</span>${String(u.aktif).toUpperCase()==="FALSE" ? ' <span class="badge red">Nonaktif</span>' : ''}
+      <small>🆔 <code>${esc(u.user_id)}</code>${u.jabatan?' • 💼 '+esc(u.jabatan):''}${u.cabang_id?' • 🏪 '+esc(namaCab(u.cabang_id)):''}</small>
       <div style="margin-top:6px;display:flex;gap:6px;">
-        <button class="garis kecil" data-edit-user="${esc(u.id)}">Edit</button>
-        <button class="bahaya kecil" data-hapus-user="${esc(u.id)}">Hapus</button>
+        <button class="garis kecil" data-edit-user="${esc(u.id)}">✏️ Edit</button>
+        <button class="bahaya kecil" data-hapus-user="${esc(u.id)}">🗑️ Hapus</button>
       </div>
-    </div>`).join("") || `<div class="kosong">Belum ada user</div>`;
+    </div>`).join("") || `<div class="kosong">📭 Belum ada user</div>`;
   };
   const gambarFree = () => {
     $("listFree").innerHTML = free.map((f) => `<div class="file-item">
-      <b>${esc(f.nama)}</b>
-      <small>ID: ${esc(f.user_id)}</small>
-      <div style="margin-top:6px;"><button class="bahaya kecil" data-hapus-free="${esc(f.id)}">Nonaktifkan</button></div>
-    </div>`).join("") || `<div class="kosong">Belum ada freelance</div>`;
+      <b>🧑‍🔧 ${esc(f.nama)}</b>
+      <small>🆔 ${esc(f.user_id)}</small>
+      <div style="margin-top:6px;"><button class="bahaya kecil" data-hapus-free="${esc(f.id)}">🚫 Nonaktifkan</button></div>
+    </div>`).join("") || `<div class="kosong">📭 Belum ada freelance</div>`;
   };
   gambarCabang(); gambarUser(); gambarFree();
 
@@ -758,10 +798,11 @@ VIEW.Manajemen = async () => {
     if (!nama) return info("Nama freelance wajib diisi.", "error");
     try {
       await api("insert", { sheet: "users", row: { user_id: "FREELANCE:" + nama, nama, role: "FREELANCE", cabang_id: "", jabatan: "FREELANCE", aktif: true } });
+      cacheBust("users");
       $("flNama").value = "";
-      info("Freelance ditambahkan.", "sukses");
+      info("✅ Freelance ditambahkan.", "sukses");
       buka("Manajemen");
-    } catch (err) { info(err.message, "error"); }
+    } catch (err) { info("⚠️ " + err.message, "error"); }
   };
 
   $("listCabang").onclick = (e) => {
@@ -770,12 +811,12 @@ VIEW.Manajemen = async () => {
     const c = cabang.find((x) => String(x.id) === String(id));
     if (e.target.dataset.editCab) bukaFormCabang(c);
     else if (e.target.dataset.hapusCab) {
-      bukaModal(`<h3>Hapus Cabang</h3><p>Yakin hapus cabang ${esc(c.nama)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
+      bukaModal(`<h3>🗑️ Hapus Cabang</h3><p>Yakin hapus cabang ${esc(c.nama)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
       $("batal").onclick = tutupModal;
       $("ya").onclick = async () => {
         $("ya").disabled = true;
-        try { await api("delete", { sheet: "cabang", id }); tutupModal(); info("Cabang dihapus.", "sukses"); buka("Manajemen"); }
-        catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        try { await api("delete", { sheet: "cabang", id }); cacheBust(); tutupModal(); info("✅ Cabang dihapus.", "sukses"); buka("Manajemen"); }
+        catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
       };
     }
   };
@@ -785,12 +826,12 @@ VIEW.Manajemen = async () => {
     const u = users.find((x) => String(x.id) === String(id));
     if (e.target.dataset.editUser) bukaFormUser(u);
     else if (e.target.dataset.hapusUser) {
-      bukaModal(`<h3>Nonaktifkan User</h3><p>Yakin nonaktifkan ${esc(u.nama)} (${esc(u.user_id)})? Laporan lama tetap utuh.</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Nonaktifkan</button></div>`);
+      bukaModal(`<h3>🚫 Nonaktifkan User</h3><p>Yakin nonaktifkan ${esc(u.nama)} (${esc(u.user_id)})? Laporan lama tetap utuh.</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Nonaktifkan</button></div>`);
       $("batal").onclick = tutupModal;
       $("ya").onclick = async () => {
         $("ya").disabled = true;
-        try { await api("update", { sheet: "users", id: u.id, row: { aktif: false } }); tutupModal(); info("User dinonaktifkan.", "sukses"); buka("Manajemen"); }
-        catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        try { await api("update", { sheet: "users", id: u.id, row: { aktif: false } }); cacheBust("users"); tutupModal(); info("✅ User dinonaktifkan.", "sukses"); buka("Manajemen"); }
+        catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
       };
     }
   };
@@ -798,23 +839,23 @@ VIEW.Manajemen = async () => {
     const id = e.target.dataset.hapusFree;
     if (!id) return;
     const f = free.find((x) => String(x.id) === String(id));
-    bukaModal(`<h3>Nonaktifkan Freelance</h3><p>Yakin nonaktifkan ${esc(f.nama)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Nonaktifkan</button></div>`);
+    bukaModal(`<h3>🚫 Nonaktifkan Freelance</h3><p>Yakin nonaktifkan ${esc(f.nama)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Nonaktifkan</button></div>`);
     $("batal").onclick = tutupModal;
     $("ya").onclick = async () => {
       $("ya").disabled = true;
-      try { await api("update", { sheet: "users", id: f.id, row: { aktif: false } }); tutupModal(); info("Freelance dinonaktifkan.", "sukses"); buka("Manajemen"); }
-      catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+      try { await api("update", { sheet: "users", id: f.id, row: { aktif: false } }); cacheBust("users"); tutupModal(); info("✅ Freelance dinonaktifkan.", "sukses"); buka("Manajemen"); }
+      catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   };
 
   function bukaFormCabang(c) {
     const isEdit = !!c;
-    bukaModal(`<h3>${isEdit ? "Edit" : "Tambah"} Cabang</h3>
+    bukaModal(`<h3>🏪 ${isEdit ? "Edit" : "Tambah"} Cabang</h3>
       <label>Nama</label><input id="cNama" value="${esc(c?.nama || "")}">
-      <label>Target Harian (motor)</label><input id="cTarget" type="number" value="${num(c?.target_harian)}">
-      <label>Bonus KT (Rp)</label><input id="cBkt" type="number" value="${num(c?.bonus_kepala_toko) || 10000}">
-      <label>Bonus Karyawan (Rp)</label><input id="cBk" type="number" value="${num(c?.bonus_karyawan) || 5000}">
-      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
+      <label>🎯 Target Harian (motor)</label><input id="cTarget" type="number" value="${num(c?.target_harian)}">
+      <label>👑 Bonus KT (Rp)</label><input id="cBkt" type="number" value="${num(c?.bonus_kepala_toko) || 10000}">
+      <label>🧑‍🔧 Bonus Karyawan (Rp)</label><input id="cBk" type="number" value="${num(c?.bonus_karyawan) || 5000}">
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">💾 Simpan</button></div>`);
     $("batal").onclick = tutupModal;
     $("ya").onclick = async () => {
       const row = { nama: $("cNama").value.trim(), target_harian: num($("cTarget").value), bonus_kepala_toko: num($("cBkt").value), bonus_karyawan: num($("cBk").value) };
@@ -823,24 +864,25 @@ VIEW.Manajemen = async () => {
       try {
         if (isEdit) await api("update", { sheet: "cabang", id: c.id, row });
         else await api("insert", { sheet: "cabang", row: { ...row, id: "C" + Date.now() } });
-        tutupModal(); info("Cabang tersimpan.", "sukses"); buka("Manajemen");
-      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        cacheBust("cabang");
+        tutupModal(); info("✅ Cabang tersimpan.", "sukses"); buka("Manajemen");
+      } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   }
   function bukaFormUser(u) {
     const isEdit = !!u;
-    bukaModal(`<h3>${isEdit ? "Edit" : "Tambah"} User</h3>
+    bukaModal(`<h3>👤 ${isEdit ? "Edit" : "Tambah"} User</h3>
       <label>Nama</label><input id="uNama" value="${esc(u?.nama || "")}">
-      <label>ID</label><input id="uId" value="${esc(u?.user_id || "")}">
-      <label>Password ${isEdit ? "(biarkan kosong jika tidak diubah)" : ""}</label>
+      <label>🆔 ID</label><input id="uId" value="${esc(u?.user_id || "")}">
+      <label>🔒 Password ${isEdit ? "(biarkan kosong jika tidak diubah)" : ""}</label>
       <div class="pw-wrap"><input id="uPw" type="password" value=""><button class="pw-eye" type="button" id="uEye">👁</button></div>
-      <label>Role</label><select id="uRole">
+      <label>🎭 Role</label><select id="uRole">
         ${["OWNER","ADMIN","KEPALA_TOKO","KARYAWAN"].map(r=>`<option value="${r}" ${u?.role===r?"selected":""}>${r}</option>`).join("")}
       </select>
-      <label>Cabang</label><select id="uCabang"><option value="">-- Tidak ada --</option>${cabang.map(c=>`<option value="${esc(c.id)}" ${String(u?.cabang_id)===String(c.id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
-      <label>Jabatan</label><select id="uJabatan"><option value="">--</option><option value="KEPALA_TOKO" ${u?.jabatan==="KEPALA_TOKO"?"selected":""}>KEPALA TOKO</option><option value="KARYAWAN" ${u?.jabatan==="KARYAWAN"?"selected":""}>KARYAWAN</option></select>
-      <label><input type="checkbox" id="uAktif" ${String(u?.aktif).toUpperCase()!=="FALSE"?"checked":""}> Aktif</label>
-      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
+      <label>🏪 Cabang</label><select id="uCabang"><option value="">-- Tidak ada --</option>${cabang.map(c=>`<option value="${esc(c.id)}" ${String(u?.cabang_id)===String(c.id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
+      <label>💼 Jabatan</label><select id="uJabatan"><option value="">--</option><option value="KEPALA_TOKO" ${u?.jabatan==="KEPALA_TOKO"?"selected":""}>KEPALA TOKO</option><option value="KARYAWAN" ${u?.jabatan==="KARYAWAN"?"selected":""}>KARYAWAN</option></select>
+      <label><input type="checkbox" id="uAktif" ${String(u?.aktif).toUpperCase()!=="FALSE"?"checked":""}> ✅ Aktif</label>
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">💾 Simpan</button></div>`);
     $("uEye").onclick = () => { $("uPw").type = $("uPw").type === "password" ? "text" : "password"; };
     $("batal").onclick = tutupModal;
     $("ya").onclick = async () => {
@@ -860,14 +902,15 @@ VIEW.Manajemen = async () => {
       try {
         if (isEdit) await api("update", { sheet: "users", id: u.id, row });
         else await api("insert", { sheet: "users", row: { ...row, id: "U" + Date.now() } });
-        tutupModal(); info("User tersimpan.", "sukses"); buka("Manajemen");
-      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        cacheBust("users");
+        tutupModal(); info("✅ User tersimpan.", "sukses"); buka("Manajemen");
+      } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   }
 };
 
 // ─────────────────────────────────────────────
-// TAB: MUTASI (semua role; aksi per role)
+// TAB: MUTASI
 // ─────────────────────────────────────────────
 VIEW.Mutasi = async () => {
   const [mutasi, users, cabang] = await Promise.all([baca("mutasi"), baca("users"), baca("cabang")]);
@@ -877,13 +920,13 @@ VIEW.Mutasi = async () => {
   const kt = U.role === "KEPALA_TOKO";
   const bisaAjukan = admin || kt;
 
-  $("isi").innerHTML = `<h2>Mutasi</h2>
+  $("isi").innerHTML = `<h2>🔄 Mutasi</h2>
     <div class="card elev">
       <div style="font-size:13px;color:#616161;">Mutasi karyawan antar cabang. Diajukan KT asal, diterima KT tujuan. Menetap → auto pindah cabang.</div>
-      ${bisaAjukan ? `<button id="tambahMutasi" style="margin-top:10px;">+ Ajukan Mutasi</button>` : ""}
+      ${bisaAjukan ? `<button id="tambahMutasi" style="margin-top:10px;">➕ Ajukan Mutasi</button>` : ""}
       <div class="dua" style="margin-top:10px;">
-        <div><label for="fStatus">Status</label><select id="fStatus"><option value="">Semua</option><option value="MENUNGGU">Menunggu</option><option value="AKTIF">Aktif</option><option value="SELESAI">Selesai</option><option value="BATAL">Batal</option></select></div>
-        <div><label for="fBulan">Bulan</label><input id="fBulan" type="month" value="${tglISO().slice(0,7)}"></div>
+        <div><label for="fStatus">📊 Status</label><select id="fStatus"><option value="">Semua</option><option value="MENUNGGU">⏳ Menunggu</option><option value="AKTIF">✅ Aktif</option><option value="SELESAI">🏁 Selesai</option><option value="BATAL">❌ Batal</option></select></div>
+        <div><label for="fBulan">📆 Bulan</label><input id="fBulan" type="month" value="${tglISO().slice(0,7)}"></div>
       </div>
     </div>
     <div id="daftar"></div>`;
@@ -901,22 +944,23 @@ VIEW.Mutasi = async () => {
       const asal = namaCab(m.cabang_asal_id), tujuan = namaCab(m.cabang_tujuan_id);
       const status = String(m.status).toUpperCase();
       const badge = status === "MENUNGGU" ? "yellow" : status === "AKTIF" ? "gold" : status === "SELESAI" ? "green" : "red";
+      const ico = status === "MENUNGGU" ? "⏳" : status === "AKTIF" ? "✅" : status === "SELESAI" ? "🏁" : "❌";
       const btnTerima = (admin || (kt && String(m.cabang_tujuan_id)===String(U.cabang_id))) && status === "MENUNGGU";
       const btnSelesai = (admin || (kt && String(m.cabang_asal_id)===String(U.cabang_id))) && status === "AKTIF";
       const btnBatal = admin && (status === "MENUNGGU" || status === "AKTIF");
       return `<div class="card">
-        <div class="baris"><b>${esc(namaUser(m.user_id))}</b><span class="badge ${badge}">${status}</span></div>
-        <div class="baris"><span>Asal → Tujuan</span><b>${esc(asal)} → ${esc(tujuan)}</b></div>
-        <div class="baris"><span>Jenis</span><b>${esc(m.jenis)}</b></div>
-        <div class="baris"><span>Mulai</span><b>${fmtIndo(normalisasiTanggal(m.tanggal_mulai))}</b></div>
-        ${m.tanggal_selesai?`<div class="baris"><span>Selesai</span><b>${fmtIndo(normalisasiTanggal(m.tanggal_selesai))}</b></div>`:""}
+        <div class="baris"><b>👤 ${esc(namaUser(m.user_id))}</b><span class="badge ${badge}">${ico} ${status}</span></div>
+        <div class="baris"><span>🔄 Asal → Tujuan</span><b>${esc(asal)} → ${esc(tujuan)}</b></div>
+        <div class="baris"><span>📌 Jenis</span><b>${esc(m.jenis)}</b></div>
+        <div class="baris"><span>📅 Mulai</span><b>${fmtIndo(normalisasiTanggal(m.tanggal_mulai))}</b></div>
+        ${m.tanggal_selesai?`<div class="baris"><span>🏁 Selesai</span><b>${fmtIndo(normalisasiTanggal(m.tanggal_selesai))}</b></div>`:""}
         <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-          ${btnTerima ? `<button class="kecil" data-terima="${esc(m.id)}">Terima</button>` : ""}
-          ${btnSelesai ? `<button class="kecil" data-selesai="${esc(m.id)}">Selesaikan</button>` : ""}
-          ${btnBatal ? `<button class="bahaya kecil" data-batal="${esc(m.id)}">Batalkan</button>` : ""}
+          ${btnTerima ? `<button class="kecil" data-terima="${esc(m.id)}">✅ Terima</button>` : ""}
+          ${btnSelesai ? `<button class="kecil" data-selesai="${esc(m.id)}">🏁 Selesaikan</button>` : ""}
+          ${btnBatal ? `<button class="bahaya kecil" data-batal="${esc(m.id)}">❌ Batalkan</button>` : ""}
         </div>
       </div>`;
-    }).join("") || `<div class="kosong">Belum ada mutasi</div>`;
+    }).join("") || `<div class="kosong">📭 Belum ada mutasi</div>`;
   }
   gambar();
   $("fStatus").onchange = gambar;
@@ -925,13 +969,13 @@ VIEW.Mutasi = async () => {
   if ($("tambahMutasi")) $("tambahMutasi").onclick = () => {
     const kandidat = users.filter((u) => (u.role === "KARYAWAN" || u.role === "KEPALA_TOKO") && String(u.aktif).toUpperCase() !== "FALSE" &&
       (admin ? true : String(u.cabang_id) === String(U.cabang_id)));
-    bukaModal(`<h3>Ajukan Mutasi</h3>
-      <label>Karyawan</label><select id="mUser">${kandidat.map(u=>`<option value="${esc(u.user_id)}">${esc(u.nama)} (${esc(u.role)})</option>`).join("")}</select>
-      <label>Cabang Tujuan</label><select id="mTujuan">${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>
-      <label>Jenis</label><select id="mJenis"><option value="SEMENTARA">Sementara</option><option value="MENETAP">Menetap</option></select>
-      <label>Tanggal Mulai</label><input id="mMulai" type="date" value="${tglISO()}">
-      <label>Tanggal Selesai (wajib jika Sementara)</label><input id="mSelesai" type="date">
-      <label>Catatan</label><textarea id="mCatatan" rows="2"></textarea>
+    bukaModal(`<h3>➕ Ajukan Mutasi</h3>
+      <label>👤 Karyawan</label><select id="mUser">${kandidat.map(u=>`<option value="${esc(u.user_id)}">${esc(u.nama)} (${esc(u.role)})</option>`).join("")}</select>
+      <label>🏪 Cabang Tujuan</label><select id="mTujuan">${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>
+      <label>📌 Jenis</label><select id="mJenis"><option value="SEMENTARA">Sementara</option><option value="MENETAP">Menetap</option></select>
+      <label>📅 Tanggal Mulai</label><input id="mMulai" type="date" value="${tglISO()}">
+      <label>🏁 Tanggal Selesai (wajib jika Sementara)</label><input id="mSelesai" type="date">
+      <label>📝 Catatan</label><textarea id="mCatatan" rows="2"></textarea>
       <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Ajukan</button></div>`);
     $("batal").onclick = tutupModal;
     $("ya").onclick = async () => {
@@ -950,8 +994,9 @@ VIEW.Mutasi = async () => {
           user_id: uid, cabang_asal_id: target.cabang_id, cabang_tujuan_id: tujuan,
           jenis, tanggal_mulai: mulai, tanggal_selesai: selesai, catatan: $("mCatatan").value.trim()
         }});
-        tutupModal(); info("Mutasi diajukan.", "sukses"); buka("Mutasi");
-      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        cacheBust("mutasi");
+        tutupModal(); info("✅ Mutasi diajukan.", "sukses"); buka("Mutasi");
+      } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   };
 
@@ -987,14 +1032,15 @@ VIEW.Mutasi = async () => {
           row.status = "BATAL";
         }
         await api("update", { sheet: "mutasi", id: m.id, row });
-        tutupModal(); info("Mutasi " + aksi.toLowerCase() + ".", "sukses"); buka("Mutasi");
-      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        cacheBust("mutasi"); cacheBust("users");
+        tutupModal(); info("✅ Mutasi " + aksi.toLowerCase() + ".", "sukses"); buka("Mutasi");
+      } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   };
 };
 
 // ─────────────────────────────────────────────
-// TAB: PENGELUARAN (Owner/Admin)
+// TAB: PENGELUARAN
 // ─────────────────────────────────────────────
 VIEW.Pengeluaran = async () => {
   const [data, cabang] = await Promise.all([baca("pengeluaran"), baca("cabang")]);
@@ -1003,31 +1049,31 @@ VIEW.Pengeluaran = async () => {
   const totalHari = total(data.filter((r)=>pilihTanggal(r)===hari), "total");
   const totalBulan = total(data.filter((r)=>pilihTanggal(r).startsWith(bulan)), "total");
 
-  $("isi").innerHTML = `<h2>Pengeluaran</h2>
+  $("isi").innerHTML = `<h2>💸 Pengeluaran</h2>
     <div class="card elev">
       <div class="grid2">
-        <div class="stat"><div class="lbl">Harian</div><div class="val">${rp(totalHari)}</div></div>
-        <div class="stat"><div class="lbl">Bulanan</div><div class="val">${rp(totalBulan)}</div></div>
+        <div class="stat"><div class="lbl">📅 Harian</div><div class="val">${rp(totalHari)}</div></div>
+        <div class="stat"><div class="lbl">📆 Bulanan</div><div class="val">${rp(totalBulan)}</div></div>
       </div>
       <div style="margin-top:10px;font-size:13px;color:#616161;">Total per cabang bulan ini:</div>
       <div id="perCab"></div>
     </div>
     <div class="card elev">
       <div class="dua">
-        <div><label for="fTgl">Tanggal</label><input id="fTgl" type="date" value="${hari}"></div>
-        <div><label for="fCab">Cabang</label><select id="fCab"><option value="">Semua Cabang</option>${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select></div>
+        <div><label for="fTgl">📅 Tanggal</label><input id="fTgl" type="date" value="${hari}"></div>
+        <div><label for="fCab">🏪 Cabang</label><select id="fCab"><option value="">Semua Cabang</option>${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select></div>
       </div>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
         <button class="kecil garis" id="btnHariIni">Hari Ini</button>
         <button class="kecil garis" id="btnKemarin">Kemarin</button>
       </div>
-      <div style="margin-top:8px;"><button class="kecil" id="tambah">+ Tambah Pengeluaran</button></div>
+      <div style="margin-top:8px;"><button class="kecil" id="tambah">➕ Tambah Pengeluaran</button></div>
     </div>
     <div id="daftar"></div>`;
 
   const perCab = {};
   data.filter((r)=>pilihTanggal(r).startsWith(bulan)).forEach((r)=>{ const k=String(r.cabang_id||"?"); perCab[k]=(perCab[k]||0)+num(r.total); });
-  $("perCab").innerHTML = cabang.map((c)=>`<div class="baris"><span>${esc(c.nama)}</span><b>${rp(perCab[String(c.id)]||0)}</b></div>`).join("");
+  $("perCab").innerHTML = cabang.map((c)=>`<div class="baris"><span>🏪 ${esc(c.nama)}</span><b>${rp(perCab[String(c.id)]||0)}</b></div>`).join("");
 
   function gambar() {
     const tgl = $("fTgl").value;
@@ -1035,15 +1081,15 @@ VIEW.Pengeluaran = async () => {
     const rows = data.filter((r)=>pilihTanggal(r)===tgl).filter((r)=>!fc||String(r.cabang_id)===String(fc));
     $("daftar").innerHTML = rows.map((r)=>`<div class="card">
       <b>${esc(r.kategori)}${r.nama_item? ' — '+esc(r.nama_item):''}</b>
-      <div class="baris"><span>Tanggal</span><b>${fmtIndo(pilihTanggal(r))}</b></div>
-      <div class="baris"><span>Cabang</span><b>${esc(namaCab(r.cabang_id))}</b></div>
-      <div class="baris"><span>Jumlah</span><b>${num(r.jumlah)} ${esc(r.satuan||"")} × ${rp(r.harga_satuan)} = ${rp(r.total)}</b></div>
+      <div class="baris"><span>📅 Tanggal</span><b>${fmtIndo(pilihTanggal(r))}</b></div>
+      <div class="baris"><span>🏪 Cabang</span><b>${esc(namaCab(r.cabang_id))}</b></div>
+      <div class="baris"><span>📦 Jumlah</span><b>${num(r.jumlah)} ${esc(r.satuan||"")} × ${rp(r.harga_satuan)} = ${rp(r.total)}</b></div>
       ${r.keterangan?`<div style="font-size:13px;color:#616161;margin-top:4px;">${esc(r.keterangan)}</div>`:""}
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="garis kecil" data-edit="${esc(r.id)}">Edit</button>
-        <button class="bahaya kecil" data-hapus="${esc(r.id)}">Hapus</button>
+        <button class="garis kecil" data-edit="${esc(r.id)}">✏️ Edit</button>
+        <button class="bahaya kecil" data-hapus="${esc(r.id)}">🗑️ Hapus</button>
       </div>
-    </div>`).join("") || `<div class="kosong">Belum ada pengeluaran tanggal ini.</div>`;
+    </div>`).join("") || `<div class="kosong">📭 Belum ada pengeluaran tanggal ini.</div>`;
   }
   gambar();
   $("fTgl").onchange = gambar; $("fCab").onchange = gambar;
@@ -1057,30 +1103,30 @@ VIEW.Pengeluaran = async () => {
     if (!r) return;
     if (edit) bukaFormPengeluaran(r);
     else if (hapus) {
-      bukaModal(`<h3>Hapus Pengeluaran</h3><p>Yakin hapus ${esc(r.kategori)} ${rp(r.total)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
+      bukaModal(`<h3>🗑️ Hapus Pengeluaran</h3><p>Yakin hapus ${esc(r.kategori)} ${rp(r.total)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
       $("batal").onclick = tutupModal;
       $("ya").onclick = async () => {
         $("ya").disabled = true;
-        try { await api("delete", { sheet: "pengeluaran", id: r.id }); tutupModal(); info("Pengeluaran dihapus.", "sukses"); buka("Pengeluaran"); }
-        catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        try { await api("delete", { sheet: "pengeluaran", id: r.id }); cacheBust("pengeluaran"); tutupModal(); info("✅ Pengeluaran dihapus.", "sukses"); buka("Pengeluaran"); }
+        catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
       };
     }
   };
 
   function bukaFormPengeluaran(r) {
     const isEdit = !!r;
-    bukaModal(`<h3>${isEdit ? "Edit" : "Tambah"} Pengeluaran</h3>
-      <label>Cabang</label><select id="pCab">${cabang.map(c=>`<option value="${esc(c.id)}" ${String(r?.cabang_id)===String(c.id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
-      <label>Tanggal</label><input id="pTgl" type="date" value="${r ? pilihTanggal(r) : tglISO()}">
-      <label>Kategori</label><select id="pKat">${KATEGORI_PENGELUARAN.map(k=>`<option value="${k}" ${r?.kategori===k?"selected":""}>${k}</option>`).join("")}</select>
-      <div id="pNamaWrap"><label>Nama Item</label><input id="pNama" value="${esc(r?.nama_item || "")}"></div>
-      <div class="dua"><div><label>Jumlah</label><input id="pJml" type="number" value="${num(r?.jumlah)}"></div>
-      <div><label>Satuan</label><select id="pSat">${SATUAN_PENGELUARAN.map(s=>`<option value="${s}" ${r?.satuan===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
-      <label>Harga Satuan (Rp)</label><input id="pHrg" type="number" value="${num(r?.harga_satuan)}">
-      <label>Total</label><div id="pTotal" style="font-size:18px;font-weight:700;color:#B71C1C;">Rp 0</div>
-      <label>Keterangan</label><input id="pKet" value="${esc(r?.keterangan || "")}">
-      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
-    const cekKat = () => $("pNamaWrap").style.display = $("pKat").value === "Lainnya" ? "block" : "none";
+    bukaModal(`<h3>💸 ${isEdit ? "Edit" : "Tambah"} Pengeluaran</h3>
+      <label>🏪 Cabang</label><select id="pCab">${cabang.map(c=>`<option value="${esc(c.id)}" ${String(r?.cabang_id)===String(c.id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
+      <label>📅 Tanggal</label><input id="pTgl" type="date" value="${r ? pilihTanggal(r) : tglISO()}">
+      <label>📂 Kategori</label><select id="pKat">${KATEGORI_PENGELUARAN.map(k=>`<option value="${k}" ${r?.kategori===k?"selected":""}>${k}</option>`).join("")}</select>
+      <div id="pNamaWrap"><label>📝 Nama Item</label><input id="pNama" value="${esc(r?.nama_item || "")}"></div>
+      <div class="dua"><div><label>📦 Jumlah</label><input id="pJml" type="number" value="${num(r?.jumlah)}"></div>
+      <div><label>📏 Satuan</label><select id="pSat">${SATUAN_PENGELUARAN.map(s=>`<option value="${s}" ${r?.satuan===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
+      <label>💵 Harga Satuan (Rp)</label><input id="pHrg" type="number" value="${num(r?.harga_satuan)}">
+      <label>💰 Total</label><div id="pTotal" style="font-size:18px;font-weight:700;color:#B71C1C;">Rp 0</div>
+      <label>📝 Keterangan</label><input id="pKet" value="${esc(r?.keterangan || "")}">
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">💾 Simpan</button></div>`);
+    const cekKat = () => $("pNamaWrap").style.display = $("pKat").value === "📦 Lainnya" ? "block" : "none";
     const hitTotal = () => $("pTotal").textContent = rp(num($("pJml").value) * num($("pHrg").value));
     $("pKat").onchange = cekKat; $("pJml").oninput = hitTotal; $("pHrg").oninput = hitTotal;
     cekKat(); hitTotal();
@@ -1088,33 +1134,34 @@ VIEW.Pengeluaran = async () => {
     $("ya").onclick = async () => {
       const row = {
         cabang_id: $("pCab").value, tanggal: $("pTgl").value, tanggal_iso: $("pTgl").value,
-        kategori: $("pKat").value, nama_item: $("pKat").value === "Lainnya" ? $("pNama").value.trim() : $("pKat").value,
+        kategori: $("pKat").value, nama_item: $("pKat").value === "📦 Lainnya" ? $("pNama").value.trim() : $("pKat").value,
         jumlah: num($("pJml").value), satuan: $("pSat").value, harga_satuan: num($("pHrg").value),
         total: num($("pJml").value) * num($("pHrg").value), keterangan: $("pKet").value.trim()
       };
       if (!row.cabang_id || !row.tanggal || !row.kategori) return info("Lengkapi data.", "error");
-      if (row.kategori === "Lainnya" && !row.nama_item) return info("Nama item wajib diisi.", "error");
+      if (row.kategori === "📦 Lainnya" && !row.nama_item) return info("Nama item wajib diisi.", "error");
       if (row.jumlah <= 0 || row.harga_satuan < 0) return info("Jumlah & harga tidak valid.", "error");
       $("ya").disabled = true;
       try {
         if (isEdit) await api("update", { sheet: "pengeluaran", id: r.id, row });
         else await api("insert", { sheet: "pengeluaran", row: { ...row, id: "P" + Date.now() } });
-        tutupModal(); info("Pengeluaran tersimpan.", "sukses"); buka("Pengeluaran");
-      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+        cacheBust("pengeluaran");
+        tutupModal(); info("✅ Pengeluaran tersimpan.", "sukses"); buka("Pengeluaran");
+      } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
   }
 };
 
 // ─────────────────────────────────────────────
-// TAB: LOG (Owner/Admin)
+// TAB: LOG
 // ─────────────────────────────────────────────
 VIEW.Log = async () => {
   const [log, users] = await Promise.all([baca("log_aktivitas"), baca("users")]);
   const namaUser = (id) => (users.find((u)=>u.user_id===id)||{}).nama || id || "-";
 
-  $("isi").innerHTML = `<h2>Log Aktivitas</h2>
+  $("isi").innerHTML = `<h2>📋 Log Aktivitas</h2>
     <div class="card elev">
-      <label for="fTgl">Tanggal</label><input id="fTgl" type="date" value="${tglISO()}">
+      <label for="fTgl">📅 Tanggal</label><input id="fTgl" type="date" value="${tglISO()}">
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
         <button class="kecil garis" id="btnHariIni">Hari Ini</button>
         <button class="kecil garis" id="btnKemarin">Kemarin</button>
@@ -1129,12 +1176,14 @@ VIEW.Log = async () => {
     $("daftar").innerHTML = rows.map((r)=>{
       const w = String(r.status_warna || "HIJAU").toUpperCase();
       const cls = w === "MERAH" ? "red" : w === "KUNING" ? "yellow" : "green";
-      return `<div class="card" style="border-left:4px solid ${w==="MERAH"?"#B71C1C":w==="KUNING"?"#C9A227":"#2E7D32"};">
-        <div class="baris"><b>${esc(namaUser(r.user_id))}</b><span class="badge ${cls}">${esc(r.aksi || "-")}</span></div>
-        <div style="font-size:13px;color:#616161;">${esc(waktuLokal(r.timestamp))}</div>
+      const ico = w === "MERAH" ? "🚨" : w === "KUNING" ? "⚠️" : "✅";
+      const border = w === "MERAH" ? "#B71C1C" : w === "KUNING" ? "#C9A227" : "#2E7D32";
+      return `<div class="card" style="border-left:4px solid ${border};">
+        <div class="baris"><b>👤 ${esc(namaUser(r.user_id))}</b><span class="badge ${cls}">${ico} ${esc(r.aksi || "-")}</span></div>
+        <div style="font-size:13px;color:#616161;">⏰ ${esc(waktuLokal(r.timestamp))}</div>
         <div style="margin-top:6px;">${esc(r.detail || "-")}</div>
       </div>`;
-    }).join("") || `<div class="kosong">Belum ada aktivitas tanggal ini.</div>`;
+    }).join("") || `<div class="kosong">📭 Belum ada aktivitas tanggal ini.</div>`;
   }
   gambar();
   $("fTgl").onchange = gambar;
@@ -1146,28 +1195,28 @@ VIEW.Log = async () => {
 // MODAL WA PENGADUAN + FLOATING
 // ─────────────────────────────────────────────
 function bukaFormWA() {
-  bukaModal(`<h3>Ajukan Pertanyaan / Laporan ke Owner</h3>
+  bukaModal(`<h3>💬 Ajukan Pertanyaan / Laporan ke Owner</h3>
     <p style="font-size:13px;color:#616161;">Isi form agar Owner bisa bantu dengan cepat & tepat.</p>
-    <label>Kategori</label>
+    <label>📂 Kategori</label>
     <select id="waKat">
       <option value="">-- Pilih --</option>
-      <option>Kendala Slip Gaji</option><option>Aplikasi Error</option><option>Data Tidak Sesuai</option><option>Akses / Login</option><option>Lainnya</option>
+      <option>💸 Kendala Slip Gaji</option><option>⚠️ Aplikasi Error</option><option>📊 Data Tidak Sesuai</option><option>🔐 Akses / Login</option><option>📦 Lainnya</option>
     </select>
-    <label>Detail Kendala (min 10 karakter)</label>
+    <label>📝 Detail Kendala (min 10 karakter)</label>
     <textarea id="waDet" rows="3" maxlength="1000"></textarea>
     <div style="display:flex;justify-content:space-between;font-size:12px;color:#616161;"><span id="waErr" style="color:#B71C1C;display:none;">Detail minimal 10 karakter.</span><span id="waCnt">0/1000</span></div>
-    <label>Info otomatis</label>
+    <label>ℹ️ Info otomatis</label>
     <div class="card" style="background:#FAFAFA;font-size:13px;line-height:1.6;">
-      <div><b>Nama:</b> ${esc(U.nama)}</div>
-      <div><b>ID:</b> ${esc(U.user_id)}</div>
-      <div><b>Role:</b> ${esc(U.role)}</div>
-      <div><b>Waktu:</b> ${esc(waktuLokal(new Date().toISOString()))}</div>
-      <div><b>Tab aktif:</b> <span id="waTab">${esc(document.querySelector("nav button.aktif")?.textContent || "-")}</span></div>
-      <div><b>Perangkat:</b> ${esc(navigator.platform || "-")}</div>
+      <div><b>👤 Nama:</b> ${esc(U.nama)}</div>
+      <div><b>🆔 ID:</b> ${esc(U.user_id)}</div>
+      <div><b>🎭 Role:</b> ${esc(U.role)}</div>
+      <div><b>⏰ Waktu:</b> ${esc(waktuLokal(new Date().toISOString()))}</div>
+      <div><b>📄 Tab aktif:</b> <span id="waTab">${esc(document.querySelector("nav button.aktif")?.textContent || "-")}</span></div>
+      <div><b>📱 Perangkat:</b> ${esc(navigator.platform || "-")}</div>
     </div>
     <div class="footer-nav">
       <button class="garis" id="waBatal">Batal</button>
-      <button id="waKirim" disabled>Kirim ke WhatsApp Owner</button>
+      <button id="waKirim" disabled>📤 Kirim ke WhatsApp Owner</button>
     </div>`);
   const selKat = $("waKat"), txt = $("waDet"), btn = $("waKirim"), err = $("waErr"), cnt = $("waCnt");
   const cek = () => { btn.disabled = !(selKat.value && txt.value.trim().length >= 10); err.style.display = txt.value.trim().length >= 10 ? "none" : (txt.value.length ? "block" : "none"); };
@@ -1186,42 +1235,52 @@ function bukaFormWA() {
       "Perangkat: " + (navigator.platform || "-"),
       "Mohon dibantu. Terima kasih."
     ].join("\n");
-    bukaModal(`<h3>Preview Pesan</h3>
+    bukaModal(`<h3>📄 Preview Pesan</h3>
       <textarea class="modal-preview" id="waPrev" readonly></textarea>
       <div class="footer-nav">
-        <button class="garis" id="waKembali">Kembali</button>
-        <button class="garis" id="waSalin">Salin Pesan</button>
-        <button id="waBuka">Buka WhatsApp</button>
+        <button class="garis" id="waKembali">↩️ Kembali</button>
+        <button class="garis" id="waSalin">📋 Salin</button>
+        <button id="waBuka">💬 Buka WhatsApp</button>
       </div>`);
     $("waPrev").value = pesan;
     $("waKembali").onclick = bukaFormWA;
-    $("waSalin").onclick = () => { navigator.clipboard.writeText(pesan).then(()=>info("Pesan disalin.", "sukses")).catch(()=>info("Gagal menyalin.", "error")); };
+    $("waSalin").onclick = () => { navigator.clipboard.writeText(pesan).then(()=>info("✅ Pesan disalin.", "sukses")).catch(()=>info("⚠️ Gagal menyalin.", "error")); };
     $("waBuka").onclick = () => { window.open("https://wa.me/" + WA_OWNER + "?text=" + encodeURIComponent(pesan), "_blank"); tutupModal(); };
   };
 }
 $("btnWA").onclick = bukaFormWA;
 
 // ─────────────────────────────────────────────
-// NAVIGASI TAB
+// NAVIGASI TAB (OPTIMASI)
 // ─────────────────────────────────────────────
-async function buka(nama) {
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("aktif", b.textContent === nama));
-  const lama = $("isi"), baru = lama.cloneNode(false);
-  baru.innerHTML = '<div class="memuat">Memuat...</div>';
+async function buka(namaTab) {
+  if (_sedangPindah) return;
+  const key = TAB_KEY[namaTab] || namaTab;
+  if (!VIEW[key]) return;
+  _sedangPindah = true;
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("aktif", b.textContent === namaTab));
+  // Render cepat: pakai isi lama sambil menunggu data (tidak blank).
+  const lama = $("isi");
+  const baru = document.createElement("main");
+  baru.id = "isi";
+  if (!lama.innerHTML.trim()) baru.innerHTML = '<div class="memuat">⏳ Memuat...</div>';
+  else baru.innerHTML = lama.innerHTML;
   lama.replaceWith(baru);
   try {
-    const html = await VIEW[nama]();
+    const html = await VIEW[key]();
     if (html && baru.isConnected) baru.innerHTML = html;
   } catch (e) {
-    if (baru.isConnected) baru.innerHTML = `<div class="kosong">Gagal memuat: ${esc(e.message)}</div>`;
+    if (baru.isConnected) baru.innerHTML = `<div class="kosong">⚠️ Gagal memuat: ${esc(e.message)}</div>`;
     console.error(e);
+  } finally {
+    _sedangPindah = false;
   }
 }
 
 // ─────────────────────────────────────────────
 // IDLE TIMEOUT & LOGOUT
 // ─────────────────────────────────────────────
-let aktifTime = Date.now(), idleModalDitutup = true, peringatanDitampilkan = false;
+let aktifTime = Date.now(), peringatanDitampilkan = false;
 const batasMs = (IDLE_MENIT[U.role] || 30) * 60 * 1000;
 
 function tampilkanPeringatan(sisaDetik) {
@@ -1231,9 +1290,9 @@ function tampilkanPeringatan(sisaDetik) {
   div.className = "latar";
   div.style.zIndex = "70";
   div.innerHTML = `<div class="card" style="text-align:center;max-width:340px;">
-    <h3>Sesi Hampir Berakhir</h3>
+    <h3>⏰ Sesi Hampir Berakhir</h3>
     <p>Sesi berakhir dalam <b>${sisaDetik} detik</b>. Klik untuk tetap aktif.</p>
-    <button id="idleLanjut" style="width:100%;margin-top:10px;">Lanjut Aktif</button>
+    <button id="idleLanjut" style="width:100%;margin-top:10px;">✅ Lanjut Aktif</button>
   </div>`;
   document.body.appendChild(div);
   $("idleLanjut").onclick = () => { aktifTime = Date.now(); peringatanDitampilkan = false; div.remove(); };
@@ -1252,7 +1311,7 @@ async function keluar(reason) {
   pergi(reason);
 }
 $("keluar").onclick = async () => {
-  bukaModal(`<h3>Keluar</h3><p>Yakin keluar dari aplikasi?</p>
+  bukaModal(`<h3>🚪 Keluar</h3><p>Yakin keluar dari aplikasi?</p>
     <div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Keluar</button></div>`);
   $("batal").onclick = tutupModal;
   $("ya").onclick = () => keluar();
@@ -1261,10 +1320,11 @@ $("keluar").onclick = async () => {
 // ─────────────────────────────────────────────
 // INIT
 // ─────────────────────────────────────────────
-$("siapa").textContent = U.nama + " (" + String(U.role).replace("_"," ") + ")";
+const roleIco = { OWNER: "👑", ADMIN: "🛡️", KEPALA_TOKO: "👨‍💼", KARYAWAN: "🧑‍🔧" }[U.role] || "👤";
+$("siapa").textContent = roleIco + " " + U.nama + " (" + String(U.role).replace("_"," ") + ")";
 $("nav").innerHTML = TAB[U.role].map((t) => `<button>${t}</button>`).join("");
 $("nav").onclick = (e) => { if (e.target.tagName === "BUTTON") buka(e.target.textContent); };
-buka("Dashboard");
+buka(TAB[U.role][0]);
 </script>
 </body>
 </html>

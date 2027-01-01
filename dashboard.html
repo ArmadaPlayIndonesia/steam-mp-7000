@@ -1,225 +1,1270 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Steam MP 7000 — Dashboard</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B71C1C">
+<title>Dashboard | STEAM MP 7000</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font:16px Roboto,system-ui,sans-serif;background:#FAFAFA;color:#212121;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:#B71C1C;color:#fff;border-bottom:4px solid #C9A227;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.atas{display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#B71C1C;color:#fff;font:inherit;font-weight:600;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.5;cursor:not-allowed}
+header button{background:#fff;color:#B71C1C}
+nav button{background:transparent;color:#fff;white-space:nowrap;border:1px solid rgba(255,255,255,.35)}
+nav button.aktif{background:#C9A227;color:#212121;border-color:#C9A227}
+.garis{background:#fff;color:#B71C1C;border:1px solid #B71C1C}
+.bahaya{background:#DC2626;color:#fff}
+.kecil{min-height:36px;padding:0 12px;font-size:13px}
+main{max-width:720px;margin:auto;padding:12px}
+h2{font-size:18px;margin:16px 0 8px;color:#B71C1C}
+h3{font-size:16px;margin:12px 0 6px;color:#B71C1C}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);border:1px solid #F0F0F0}
+.elev{border:1px solid #F5EBD0;box-shadow:0 6px 20px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.elev::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#B71C1C,#C9A227)}
+.hero{background:linear-gradient(135deg,#fff,#FFF8E1);padding:18px 16px 16px 18px}
+.hero b{font-size:20px;color:#B71C1C;display:block}
+.hero small{color:#616161}
+.baris{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.baris span{color:#616161}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){.grid2{grid-template-columns:1fr}}
+.stat{background:#FAFAFA;border:1px solid #E0E0E0;border-radius:12px;padding:12px;text-align:center}
+.stat .lbl{font-size:11px;color:#616161;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:4px}
+.stat .val{font-size:20px;font-weight:800}
+.stat .val.gold{color:#C9A227}
+.stat .val.red{color:#B71C1C}
+.stat .val.green{color:#2E7D32}
+label{display:block;margin:8px 0 4px;font-weight:600;font-size:13px;color:#616161}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#212121}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#B71C1C;box-shadow:0 0 0 3px rgba(183,28,28,.12)}
+input[readonly]{background:#F5F5F5;color:#616161}
+input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;margin-right:6px}
+.tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:420px){.dua,.tiga{grid-template-columns:1fr}}
+.emas{background:#C9A227;color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;display:inline-block}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#EEEEEE;color:#616161;white-space:nowrap}
+.badge.gold{background:#C9A227;color:#fff}
+.badge.green{background:#2E7D32;color:#fff}
+.badge.yellow{background:#C9A227;color:#fff}
+.badge.red{background:#B71C1C;color:#fff}
+.badge.orange{background:#D97706;color:#fff}
+progress{width:100%;height:14px;accent-color:#B71C1C}
+.kosong{text-align:center;padding:24px 12px;color:#616161;font-size:14px;background:#FAFAFA;border-radius:12px;border:1px dashed #E0E0E0}
+.memuat{text-align:center;padding:20px;color:#616161}
+#latar{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#latar .card{width:100%;max-width:460px;max-height:92vh;overflow-y:auto;padding:16px}
+#latar h3{font-size:17px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #E0E0E0;color:#B71C1C}
+#info{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#212121;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#info.sukses{background:#2E7D32}
+#info.error{background:#B71C1C}
+#info.warning{background:#C9A227;color:#212121}
+#btnWA{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;width:54px;height:54px;border-radius:50%;background:#25D366;color:#fff;border:0;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#btnWA:active{transform:scale(.94)}
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.table-wrap th,.table-wrap td{padding:6px 8px;border-bottom:1px solid #E0E0E0;white-space:nowrap;text-align:left}
+.table-wrap th{background:#FAFAFA;font-weight:700;color:#616161}
+.footer-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.footer-nav button{flex:1;min-width:120px}
+.modal-preview{width:100%;min-height:180px;padding:10px;border:1px solid #bbb;border-radius:10px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.5;background:#FAFAFA;color:#212121}
+.file-item{border-bottom:1px solid #F0F0F0;padding:10px 0}
+.file-item:last-child{border-bottom:0}
+.file-item small{display:block;color:#616161;font-size:13px;margin-top:4px}
+.fl-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.fl-row input{flex:1}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:52px}
+.pw-eye{position:absolute;right:2px;top:2px;width:44px;height:40px;border:0;background:none;color:#616161;font-size:18px;cursor:pointer}
+</style>
 </head>
 <body>
 
-  <!-- HEADER -->
-  <header class="app-header" id="app-header">
+<header>
+  <div class="atas">
     <div>
-      <h1 class="app-title">Steam MP 7000</h1>
-      <div class="app-role" id="app-role-label">—</div>
+      <b style="font-size:17px;">STEAM MP 7000</b>
+      <div id="siapa" style="font-size:12px;opacity:.9;margin-top:2px;"></div>
     </div>
-    <div class="user-info">
-      <div class="user-name" id="hdr-nama">—</div>
-      <div class="user-role" id="hdr-role-cabang">—</div>
+    <button id="keluar">Keluar</button>
+  </div>
+  <nav id="nav"></nav>
+</header>
+
+<main id="isi"></main>
+
+<div id="latar" hidden><div class="card" id="modal"></div></div>
+<div id="info" role="status" hidden></div>
+
+<button id="btnWA" title="Ajukan pertanyaan ke Owner" aria-label="WhatsApp Owner">
+  <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+    <path fill="currentColor" d="M16 3C9.4 3 4 8.4 4 15c0 2.1.5 4.1 1.6 5.9L4 29l8.3-1.6c1.7.9 3.6 1.4 5.7 1.4 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-4.9.9.9-4.8-.3-.4A9.7 9.7 0 016.2 15c0-5.4 4.4-9.8 9.8-9.8s9.8 4.4 9.8 9.8-4.4 9.8-9.8 9.8zm5.4-7.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.5-.3z"/>
+  </svg>
+</button>
+
+<script>
+// ─────────────────────────────────────────────
+// KONFIGURASI
+// ─────────────────────────────────────────────
+const GAS_URL = "https://script.google.com/macros/s/AKfycbx5z_u8CPlt7IJH6S1OWqxmgyJFCc-6GXSaPltIdg-6t8RGmoUJQKncyVroB3Y9Zdey/exec";
+const WA_OWNER = "6281525742110";
+const IDLE_MENIT = { OWNER: 15, ADMIN: 30, KEPALA_TOKO: 30, KARYAWAN: 15 };
+const BONUS_KT_DEFAULT = 10000;
+const BONUS_KARYAWAN_DEFAULT = 5000;
+const HARGA_MOTOR = 7000;
+const PORSI_OWNER_MOTOR = 4000;
+const PORSI_KARYAWAN_MOTOR = 3000;
+const HARGA_MOBIL = 20000;
+const PORSI_OWNER_MOBIL = 12000;
+const PORSI_PEKERJA_MOBIL = 8000;
+const WIFI_HARIAN = 1000;
+const KASBON_MAKS = 20000;
+const KATEGORI_PENGELUARAN = ["Beras","Kopi","Kanebo","Lap","Sikat","Sabun","Galon","Pembayaran Wifi","Lainnya"];
+const SATUAN_PENGELUARAN = ["pcs","kg","liter","botol","pack","lainnya"];
+const TAB_BY_ROLE = {
+  OWNER: ["Dashboard","Riwayat","Gaji","Manajemen","Mutasi","Pengeluaran","Log"],
+  ADMIN: ["Dashboard","Riwayat","Gaji","Manajemen","Mutasi","Pengeluaran","Log"],
+  KEPALA_TOKO: ["Dashboard","Input","Riwayat","Mutasi"],
+  KARYAWAN: ["Dashboard","Riwayat","Mutasi"]
+};
+
+// ─────────────────────────────────────────────
+// SESI & API
+// ─────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const ambil = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+let U = null;
+try { U = JSON.parse(ambil("user")); } catch(e){}
+
+function pergi(reason) {
+  ["user","token","expires_at","iklanSelesai"].forEach((k) => localStorage.removeItem(k));
+  location.replace("index.html" + (reason ? "?reason=" + reason : ""));
+}
+
+async function api(action, data) {
+  if (!GAS_URL.startsWith("https://")) throw new Error("GAS_URL belum diisi di dashboard.html.");
+  const res = await fetch(GAS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    body: JSON.stringify({ action, data: data || {}, token: ambil("token") || "" })
+  });
+  let j;
+  try { j = await res.json(); } catch(e){ throw new Error("Respons server tidak valid."); }
+  if (j.error) {
+    if (String(j.error).startsWith("Sesi tidak valid")) pergi("sesi");
+    throw new Error(j.error);
+  }
+  return j.data;
+}
+const baca = (sheet, filter) => api("read", { sheet, filter });
+
+// ─────────────────────────────────────────────
+// UTILITAS
+// ─────────────────────────────────────────────
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+const num = (v) => Number(v || 0);
+const total = (a, k) => a.reduce((s, r) => s + num(r[k]), 0);
+const benar = (v) => v === true || String(v).toUpperCase() === "TRUE";
+const tglISO = (d) => {
+  const x = d instanceof Date ? d : new Date();
+  return x.getFullYear() + "-" + String(x.getMonth()+1).padStart(2,"0") + "-" + String(x.getDate()).padStart(2,"0");
+};
+const tglKemarin = () => { const d = new Date(); d.setDate(d.getDate()-1); return tglISO(d); };
+const fmtIndo = (iso) => {
+  if (!iso) return "-";
+  const [y,m,d] = String(iso).split("-");
+  const b = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+  return Number(d) + " " + (b[Number(m)-1]||m) + " " + y;
+};
+const waktuLokal = (ts) => {
+  if (!ts) return "-";
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return String(ts);
+  return fmtIndo(tglISO(d)) + " " + d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+};
+
+function normalisasiTanggal(v) {
+  if (!v) return "";
+  if (v instanceof Date) return isNaN(v.getTime()) ? "" : tglISO(v);
+  const s = String(v).trim();
+  if (!s) return "";
+  if (/^\d{5}(\.\d+)?$/.test(s)) return new Date(Date.UTC(1899,11,30) + Math.floor(Number(s))*86400000).toISOString().slice(0,10);
+  if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(s)) return tglISO(new Date(s));
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]).padStart(2,"0");
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0");
+  m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+  if (m) return m[3]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0");
+  const b = {jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,ags:8,aug:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+  m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/);
+  if (m && b[m[2].slice(0,3).toLowerCase()]) return m[3]+"-"+String(b[m[2].slice(0,3).toLowerCase()]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0");
+  m = s.match(/^[A-Za-z]{3,}\s+([A-Za-z]{3,})\s+(\d{1,2})\s+(\d{4})/);
+  if (m && b[m[1].slice(0,3).toLowerCase()]) return m[3]+"-"+String(b[m[1].slice(0,3).toLowerCase()]).padStart(2,"0")+"-"+String(m[2]).padStart(2,"0");
+  m = s.match(/^([A-Za-z]{3,})\s+(\d{1,2}),?\s+(\d{4})/);
+  if (m && b[m[1].slice(0,3).toLowerCase()]) return m[3]+"-"+String(b[m[1].slice(0,3).toLowerCase()]).padStart(2,"0")+"-"+String(m[2]).padStart(2,"0");
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) return tglISO(d);
+  return "";
+}
+const pilihTanggal = (r) => normalisasiTanggal(r.tanggal_iso || r.tanggal);
+
+let tInfo;
+function info(teks, tipe) {
+  const el = $("info");
+  el.textContent = teks;
+  el.className = tipe || "";
+  el.hidden = false;
+  clearTimeout(tInfo);
+  tInfo = setTimeout(() => { el.hidden = true; }, 4000);
+}
+function tutupModal() { $("latar").hidden = true; $("modal").innerHTML = ""; }
+function bukaModal(html) { $("modal").innerHTML = html; $("latar").hidden = false; }
+
+// ─────────────────────────────────────────────
+// NAVIGASI & GUARD
+// ─────────────────────────────────────────────
+const VIEW = {};
+const TAB = TAB_BY_ROLE;
+
+if (!U || !ambil("token") || ambil("iklanSelesai") !== "true" || !TAB[U.role] ||
+    new Date(ambil("expires_at")) < new Date()) {
+  pergi();
+}
+
+// ─────────────────────────────────────────────
+// SINKRON BONUS + PORSI MOBIL + REKAP
+// ─────────────────────────────────────────────
+async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
+  const [lap, users, cabang] = await Promise.all([
+    baca("laporan_harian", { cabang_id }),
+    baca("users"),
+    baca("cabang")
+  ]);
+  const rows = lap.filter((r) => pilihTanggal(r) === tanggal_iso);
+  if (!rows.length) {
+    await Promise.all([
+      api("updateRekap", { cabang_id, tanggal_iso }).catch((e) => console.warn(e)),
+      api("insert", { sheet: "log_aktivitas", row: { aksi, detail: "Cabang " + cabang_id + ", " + tanggal_iso, status_warna: aksi === "HAPUS" ? "red" : aksi === "EDIT" ? "yellow" : "green", is_anomali: false } }).catch((e) => console.warn(e))
+    ]);
+    return;
+  }
+  const c = cabang.find((x) => String(x.id) === String(cabang_id)) || {};
+  const target = num(c.target_harian);
+  const tembus = target > 0 && total(rows, "motor_dicuci") >= target;
+  const unit = unitBaru !== undefined && unitBaru !== null ? unitBaru : Math.max(0, ...rows.map((r) => num(r.unit_mobil)));
+  const peran = (r) => {
+    if (String(r.user_id).indexOf("FREELANCE:") === 0) return "FREELANCE";
+    const u = users.find((x) => x.user_id === r.user_id);
+    return u ? u.role : "KARYAWAN";
+  };
+  const ikut = rows.filter((r) => r.mobil_mode === "IKUT").sort((a,b) => (peran(a) === "KEPALA_TOKO" ? -1 : 1));
+  const bagi = ikut.length ? Math.floor(unit * PORSI_PEKERJA_MOBIL / ikut.length) : 0;
+  const sisa = ikut.length ? unit * PORSI_PEKERJA_MOBIL - bagi * ikut.length : 0;
+  const penerimaSisa = ikut.find((r) => peran(r) === "KEPALA_TOKO") || ikut[0];
+
+  for (const r of rows) {
+    const p = peran(r);
+    let bonus = 0;
+    const penuh = p !== "FREELANCE" || String(r.catatan || "").toLowerCase().includes("kerja penuh");
+    const hadir = benar(r.hadir);
+    if (tembus && hadir && r.mutasi_porsi !== "MUTASI_ASAL" && penuh) {
+      bonus = p === "KEPALA_TOKO" ? num(c.bonus_kepala_toko || BONUS_KT_DEFAULT) : num(c.bonus_karyawan || BONUS_KARYAWAN_DEFAULT);
+    }
+    const porsi = r.mobil_mode === "IKUT" ? (bagi + (r === penerimaSisa ? sisa : 0)) : 0;
+    await api("update", {
+      sheet: "laporan_harian", id: r.id,
+      row: { bonus, tembus_target: tembus, porsi_mobil: porsi, unit_mobil: unit }
+    });
+  }
+  await Promise.all([
+    api("updateRekap", { cabang_id, tanggal_iso }).catch((e) => console.warn(e)),
+    api("insert", { sheet: "log_aktivitas", row: { aksi, detail: "Cabang " + cabang_id + ", " + tanggal_iso, status_warna: aksi === "HAPUS" ? "red" : aksi === "EDIT" ? "yellow" : "green", is_anomali: false } }).catch((e) => console.warn(e))
+  ]);
+}
+
+// ─────────────────────────────────────────────
+// TAB: DASHBOARD
+// ─────────────────────────────────────────────
+VIEW.Dashboard = async () => {
+  const admin = U.role === "OWNER" || U.role === "ADMIN";
+  const kt = U.role === "KEPALA_TOKO";
+  const hari = tglISO();
+  const bulan = hari.slice(0,7);
+  const [rekap, cabang, ru, keluar] = await Promise.all([
+    baca("rekap_harian"),
+    baca("cabang"),
+    admin ? [] : baca("rekap_user_harian"),
+    admin ? baca("pengeluaran") : []
+  ]);
+  const rh = rekap.filter((r) => pilihTanggal(r) === hari);
+  const rb = rekap.filter((r) => pilihTanggal(r).startsWith(bulan));
+  const uh = ru.filter((r) => pilihTanggal(r) === hari);
+  const ub = ru.filter((r) => pilihTanggal(r).startsWith(bulan));
+
+  const blokAdmin = (judul, rows, pre) => {
+    const k = total(keluar.filter((r) => pilihTanggal(r).startsWith(pre)), "total");
+    const owner = total(rows, "porsi_owner_kotor");
+    const bonus = total(rows, "total_bonus");
+    return `<h2>${judul}</h2>
+      <div class="grid2">
+        <div class="stat"><div class="lbl">Total Motor</div><div class="val">${total(rows,"total_motor")}</div></div>
+        <div class="stat"><div class="lbl">Total Mobil</div><div class="val">${total(rows,"total_mobil")}</div></div>
+      </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div class="stat"><div class="lbl">Omzet Kotor</div><div class="val">${rp(total(rows,"omzet_kotor"))}</div></div>
+        <div class="stat"><div class="lbl">Owner Kotor</div><div class="val">${rp(owner)}</div></div>
+      </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div class="stat"><div class="lbl">Bonus</div><div class="val">${rp(bonus)}</div></div>
+        <div class="stat"><div class="lbl">Pengeluaran</div><div class="val">${rp(k)}</div></div>
+      </div>
+      <div class="stat" style="margin-top:8px;"><div class="lbl">Pendapatan Owner Bersih</div><div class="val ${(owner-bonus-k)<0?'red':'green'}">${rp(owner-bonus-k)}</div></div>`;
+  };
+
+  const peringkat = (judul, rows, batas) => {
+    const arr = cabang.map((c) => {
+      const r = rows.filter((x) => String(x.cabang_id) === String(c.id));
+      return { c, n: total(r,"total_motor"), t: batas === 99 && r.some((x) => benar(x.tembus_target)) };
+    }).sort((a,b) => b.n - a.n).slice(0, batas);
+    if (!arr.length) return `<h2>${judul}</h2><div class="kosong">Belum ada cabang</div>`;
+    return `<h2>${judul}</h2>` + arr.map((x,i) => `<div class="card" style="margin-bottom:8px;"><div class="baris"><b>${i+1}. ${esc(x.c.nama)} ${x.t?'<span class="emas">TEMBUS TARGET</span>':''}</b><b>${x.n} motor</b></div></div>`).join("");
+  };
+
+  let html = `<div class="card elev hero"><b>Halo, ${esc(U.nama)}</b><small>${esc(U.jabatan || U.role)}${U.cabang_id?' • '+esc((cabang.find(c=>String(c.id)===String(U.cabang_id))||{}).nama||'-'):''}</small></div>`;
+
+  if (admin) {
+    html += blokAdmin("Ringkasan Hari Ini (" + fmtIndo(hari) + ")", rh, hari);
+    html += blokAdmin("Ringkasan Bulan Ini", rb, bulan);
+    html += peringkat("Cabang Terbaik Hari Ini", rh, 99);
+    html += peringkat("Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
+  } else if (kt) {
+    const saya = (a) => a.filter((r) => String(r.cabang_id) === String(U.cabang_id));
+    const target = num((cabang.find(c=>String(c.id)===String(U.cabang_id))||{}).target_harian);
+    const motor = total(saya(rh), "total_motor");
+    const tembus = saya(rh).some((r) => benar(r.tembus_target)) || (target > 0 && motor >= target);
+    html += `<h2>Cabang Saya</h2>
+      <div class="card elev">
+        <div class="grid2">
+          <div class="stat"><div class="lbl">Motor Hari Ini</div><div class="val">${motor}</div></div>
+          <div class="stat"><div class="lbl">Target Harian</div><div class="val">${target || "—"}</div></div>
+        </div>
+        <progress max="${target || 1}" value="${target?motor:0}" style="margin-top:8px;"></progress>
+        <div style="text-align:center;margin-top:6px;">${tembus?'<span class="emas">TEMBUS TARGET</span>':(motor>0?`<span class="badge yellow">Belum tembus</span>`:'<span class="badge">Belum ada input</span>')}</div>
+      </div>
+      <div class="grid2">
+        <div class="stat"><div class="lbl">Motor Bulan Ini</div><div class="val">${total(saya(rb),"total_motor")}</div></div>
+        <div class="stat"><div class="lbl">Hari Tembus</div><div class="val green">${saya(rb).filter((r)=>benar(r.tembus_target)).length} hari</div></div>
+      </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div class="stat"><div class="lbl">Mobil Hari Ini</div><div class="val">${total(saya(rh),"total_mobil")}</div></div>
+        <div class="stat"><div class="lbl">Mobil Bulan Ini</div><div class="val">${total(saya(rb),"total_mobil")}</div></div>
+      </div>
+      <div class="card elev" style="margin-top:10px;">
+        <div class="grid2">
+          <div class="stat"><div class="lbl">Gaji Hari Ini</div><div class="val red">${rp(total(uh,"total_gaji"))}</div></div>
+          <div class="stat"><div class="lbl">Gaji Bulan Ini</div><div class="val gold">${rp(total(ub,"total_gaji"))}</div></div>
+        </div>
+      </div>`;
+    html += peringkat("Cabang Terbaik Hari Ini", rh, 99);
+    html += peringkat("Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
+  } else {
+    html += `<h2>Hari Ini (${fmtIndo(hari)})</h2>
+      <div class="grid2">
+        <div class="stat"><div class="lbl">Motor Dicuci</div><div class="val">${total(uh,"motor_dicuci")}</div></div>
+        <div class="stat"><div class="lbl">Porsi Mobil</div><div class="val">${rp(total(uh,"porsi_mobil"))}</div></div>
+      </div>
+      <div class="stat" style="margin-top:8px;"><div class="lbl">Gaji Bersih Hari Ini</div><div class="val red">${rp(total(uh,"total_gaji"))}</div></div>
+      <h2>Bulan Ini</h2>
+      <div class="grid2">
+        <div class="stat"><div class="lbl">Total Motor</div><div class="val">${total(ub,"motor_dicuci")}</div></div>
+        <div class="stat"><div class="lbl">Total Gaji</div><div class="val gold">${rp(total(ub,"total_gaji"))}</div></div>
+      </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div class="stat"><div class="lbl">Total Porsi Mobil</div><div class="val">${rp(total(ub,"porsi_mobil"))}</div></div>
+        <div class="stat"><div class="lbl">Hari Input</div><div class="val">${ub.length} hari</div></div>
+      </div>`;
+    html += peringkat("Cabang Terbaik Hari Ini", rh, 99);
+    html += peringkat("Cabang Terbaik Bulan Ini (3 Teratas)", rb, 3);
+  }
+  return html;
+};
+
+// ─────────────────────────────────────────────
+// TAB: INPUT HARIAN (Kepala Toko / Admin override)
+// ─────────────────────────────────────────────
+VIEW.Input = async () => {
+  const [users, mutasi, cabang] = await Promise.all([baca("users"), baca("mutasi"), baca("cabang")]);
+  const free = users.filter((u) => u.role === "FREELANCE" && String(u.aktif).toUpperCase() !== "FALSE");
+  const adminOwner = U.role === "OWNER" || U.role === "ADMIN";
+  const cidAktif = adminOwner ? (cabang[0] ? cabang[0].id : "") : U.cabang_id;
+
+  const selectCabang = adminOwner
+    ? `<label>Cabang</label><select id="pilihCabang">${cabang.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(cidAktif)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>`
+    : "";
+
+  $("isi").innerHTML = `<h2>Input Harian</h2>
+    <div class="card elev">
+      ${selectCabang}
+      <label for="tgl">Tanggal</label><input id="tgl" type="date" value="${tglISO()}">
+      <label for="unit">Unit mobil cabang (opsional)</label>
+      <input id="unit" type="number" min="0" value="0" inputmode="numeric">
+      <small style="color:#616161;font-size:12px;">Harga Rp20.000/mobil → Owner Rp12.000, pekerja Rp8.000 dibagi ke yang dicentang.</small>
     </div>
-    <button type="button" class="btn-logout" id="btn-logout">Keluar</button>
-  </header>
+    <div id="orang"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" class="garis" id="tambah">+ Tambah Freelance</button>
+    </div>
+    <button id="simpan">Simpan laporan</button>`;
 
-  <!-- TAB NAV -->
-  <nav class="tab-nav" id="tab-nav"></nav>
+  const blok = (u, porsi, fl) => `<div class="card org" data-id="${esc(u.user_id || "")}" data-porsi="${porsi}">
+    ${fl ? `<label>Freelance</label><select class="nama"><option value="">-- Daftarkan Nama Baru --</option>${free.map(f=>`<option value="${esc(f.user_id)}">${esc(f.nama)}</option>`).join("")}</select><input class="baru" placeholder="Nama baru">`
+      : `<b>${esc(u.nama)}</b> ${porsi === "NORMAL" ? "" : `<span class="badge orange">${porsi.replace("_"," ")}</span>`}`}
+    <div style="margin-top:6px;">${`<label><input type="checkbox" class="hadir" checked> Hadir</label>`}</div>
+    <div class="tiga">
+      <div><label>Motor</label><input type="number" class="motor" inputmode="numeric" value="0"></div>
+      <div><label>Tips (Rp)</label><input type="number" class="tips" inputmode="numeric" value="0"></div>
+      <div><label>Kasbon (Rp)</label><input type="number" class="kasbon" inputmode="numeric" value="0"></div>
+    </div>
+    <div style="margin-top:6px;">
+      <label><input type="checkbox" class="ikut"> Ikut nyuci mobil</label>
+      ${fl ? `<label><input type="checkbox" class="penuh"> Kerja penuh (buka–tutup) — berhak bonus</label>` : ""}
+    </div>
+    <div style="font-size:12px;color:#616161;margin-top:6px;">
+      Wifi: ${porsi === "MUTASI_ASAL" ? "Rp 0 (dipotong di cabang tujuan)" : "Rp 1.000 (wajib)"}
+    </div>
+  </div>`;
 
-  <!-- TAB CONTENT -->
-  <main>
-    <div id="tab-dashboard" class="tab-content"></div>
-    <div id="tab-input" class="tab-content"></div>
-    <div id="tab-riwayat" class="tab-content"></div>
-    <div id="tab-gaji" class="tab-content"></div>
-    <div id="tab-mutasi" class="tab-content"></div>
-    <div id="tab-pengeluaran" class="tab-content"></div>
-    <div id="tab-manajemen" class="tab-content"></div>
-    <div id="tab-log" class="tab-content"></div>
-  </main>
+  function gambarOrang() {
+    const tgl = $("tgl").value;
+    const cid = adminOwner ? ($("pilihCabang") ? $("pilihCabang").value : cidAktif) : U.cabang_id;
+    const aktif = (u) => mutasi.find((m) => m.user_id === u.user_id && m.status === "AKTIF" &&
+      normalisasiTanggal(m.tanggal_mulai) <= tgl &&
+      (!m.tanggal_selesai || normalisasiTanggal(m.tanggal_selesai) >= tgl));
+    const list = users.filter((u) => (u.role === "KARYAWAN" || u.role === "KEPALA_TOKO") && String(u.aktif).toUpperCase() !== "FALSE");
+    $("orang").innerHTML = list.map((u) => {
+      const m = aktif(u);
+      if (m && String(m.cabang_tujuan_id) === String(cid)) return blok(u, "MUTASI_TUJUAN");
+      if (String(u.cabang_id) !== String(cid)) return "";
+      return blok(u, m ? "MUTASI_ASAL" : "NORMAL");
+    }).join("") || `<div class="kosong">Belum ada karyawan di cabang ini.</div>`;
+  }
+  gambarOrang();
+  $("tgl").onchange = gambarOrang;
+  if ($("pilihCabang")) $("pilihCabang").onchange = gambarOrang;
 
-  <!-- Container modal & toast global -->
-  <div id="modal-root"></div>
-  <div id="toast-root"></div>
+  $("tambah").onclick = () => {
+    $("orang").insertAdjacentHTML("beforeend", blok({}, "NORMAL", true));
+  };
 
-  <!-- Script berurutan -->
-  <script src="js/config.js"></script>
-  <script src="js/core.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/wa.js"></script>
-  <script src="js/dashboard.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/riwayat.js"></script>
-  <script src="js/gaji.js"></script>
-  <script src="js/mutasi.js"></script>
-  <script src="js/freelance.js"></script>
-  <script src="js/pengeluaran.js"></script>
-  <script src="js/manajemen.js"></script>
-  <script src="js/log.js"></script>
-
-  <script>
-    (function () {
-      "use strict";
-
-      // ---------- Login wajib ----------
-      const user = Auth.requireLogin();
-      if (!user) return;
-
-      // ---------- Definisi tab per role ----------
-      const TABS_BY_ROLE = {
-        OWNER: [
-          { id: "dashboard", label: "📊 Dashboard" },
-          { id: "riwayat", label: "📅 Riwayat" },
-          { id: "gaji", label: "💰 Gaji" },
-          { id: "manajemen", label: "🏢 Manajemen" },
-          { id: "mutasi", label: "🔄 Mutasi" },
-          { id: "pengeluaran", label: "💸 Pengeluaran" },
-          { id: "log", label: "📋 Log" }
-        ],
-        ADMIN: [
-          { id: "dashboard", label: "📊 Dashboard" },
-          { id: "riwayat", label: "📅 Riwayat" },
-          { id: "gaji", label: "💰 Gaji" },
-          { id: "manajemen", label: "🏢 Manajemen" },
-          { id: "mutasi", label: "🔄 Mutasi" },
-          { id: "pengeluaran", label: "💸 Pengeluaran" },
-          { id: "log", label: "📋 Log" }
-        ],
-        KEPALA_TOKO: [
-          { id: "dashboard", label: "📊 Dashboard" },
-          { id: "input", label: "📝 Input Harian" },
-          { id: "riwayat", label: "📅 Riwayat" },
-          { id: "mutasi", label: "🔄 Mutasi" }
-        ],
-        KARYAWAN: [
-          { id: "dashboard", label: "📊 Dashboard" },
-          { id: "riwayat", label: "📅 Riwayat" },
-          { id: "mutasi", label: "🔄 Mutasi" }
-        ]
+  $("simpan").onclick = async () => {
+    const tanggal_iso = $("tgl").value;
+    const unit = num($("unit").value);
+    const cabang_id = adminOwner ? ($("pilihCabang") ? $("pilihCabang").value : cidAktif) : U.cabang_id;
+    const data = [...document.querySelectorAll(".org")].map((el) => {
+      const q = (s) => el.querySelector(s);
+      const namaBaru = q(".nama") && !q(".nama").value ? q(".baru").value.trim() : "";
+      return {
+        nama: namaBaru,
+        user_id: q(".nama") ? (q(".nama").value || (namaBaru && "FREELANCE:" + namaBaru)) : el.dataset.id,
+        mutasi_porsi: el.dataset.porsi,
+        motor_dicuci: num(q(".motor").value),
+        tips: num(q(".tips").value),
+        kasbon: num(q(".kasbon").value),
+        hadir: q(".hadir").checked,
+        mobil_mode: q(".ikut").checked ? "IKUT" : "",
+        catatan: q(".penuh") && q(".penuh").checked ? "Kerja penuh (buka–tutup)" : ""
       };
-
-      const role = String(user.role || "").toUpperCase();
-      const tabs = TABS_BY_ROLE[role] || TABS_BY_ROLE.KARYAWAN;
-
-      // ---------- Render header ----------
-      function renderHeader() {
-        const elRole = document.getElementById("app-role-label");
-        const elNama = document.getElementById("hdr-nama");
-        const elRoleCabang = document.getElementById("hdr-role-cabang");
-
-        const roleLabel = (APP_CONFIG.ROLE_LABELS && APP_CONFIG.ROLE_LABELS[role]) || role;
-        elRole.textContent = roleLabel;
-        elNama.textContent = user.nama || "-";
-
-        let cabangTxt = "";
-        if (user.cabang_id) {
-          const namaCab = Core.getCabangName(user.cabang_id);
-          cabangTxt = namaCab && namaCab !== "-" ? namaCab : `Cabang ${user.cabang_id}`;
+    }).filter((d) => d.user_id);
+    if (!tanggal_iso) return info("Pilih tanggal.", "error");
+    if (!unit && !data.some((d) => d.motor_dicuci || d.tips || d.kasbon)) return info("Semua isian masih 0.", "error");
+    if (data.some((d) => d.kasbon > KASBON_MAKS)) return info("Kasbon maksimal Rp 20.000.", "error");
+    if (unit && !data.some((d) => d.mobil_mode)) return info("Centang siapa yang ikut nyuci mobil.", "error");
+    $("simpan").disabled = true;
+    const gagal = [];
+    let masuk = 0;
+    for (const { nama, ...d } of data) {
+      try {
+        if (nama && !free.some((f) => f.user_id === d.user_id)) {
+          await api("insert", { sheet: "users", row: { user_id: d.user_id, nama, role: "FREELANCE", aktif: true } });
+          free.push({ user_id: d.user_id, nama });
         }
-        elRoleCabang.textContent = user.jabatan
-          ? `${user.jabatan}${cabangTxt ? " • " + cabangTxt : ""}`
-          : (cabangTxt || roleLabel);
-      }
+        await api("insert", { sheet: "laporan_harian", row: {
+          ...d, tanggal: tanggal_iso, tanggal_iso, cabang_id,
+          wifi: d.mutasi_porsi === "MUTASI_ASAL" ? 0 : WIFI_HARIAN,
+          unit_mobil: unit, bonus: 0, porsi_mobil: 0, tembus_target: false
+        }});
+        masuk++;
+      } catch (e) { gagal.push(d.user_id + ": " + e.message); }
+    }
+    try {
+      if (masuk) await sinkron(cabang_id, tanggal_iso, undefined, "INPUT");
+      info(masuk + " laporan tersimpan." + (gagal.length ? " Gagal: " + gagal.join("; ") : ""), gagal.length ? "warning" : "sukses");
+      gambarOrang();
+    } catch (e) {
+      info("Tersimpan, tetapi hitung bonus gagal: " + e.message, "warning");
+    }
+    $("simpan").disabled = false;
+  };
+};
 
-      // ---------- Render tab nav ----------
-      function renderTabNav() {
-        const nav = document.getElementById("tab-nav");
-        nav.innerHTML = tabs.map((t) =>
-          `<button type="button" class="tab-btn" data-tab="${t.id}">${t.label}</button>`
-        ).join("");
+// ─────────────────────────────────────────────
+// TAB: RIWAYAT
+// ─────────────────────────────────────────────
+VIEW.Riwayat = async () => {
+  const [lap, users, cabang] = await Promise.all([baca("laporan_harian"), baca("users"), baca("cabang")]);
+  const namaUser = (id) => {
+    const u = users.find((x) => x.user_id === id);
+    if (u) return u.nama;
+    return String(id || "").replace("FREELANCE:", "");
+  };
+  const namaCabang = (id) => (cabang.find((x) => String(x.id) === String(id)) || {}).nama || "-";
+  const admin = U.role === "OWNER" || U.role === "ADMIN";
+  const bisaEdit = admin || U.role === "KEPALA_TOKO";
 
-        nav.querySelectorAll(".tab-btn").forEach((btn) => {
-          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
-        });
-      }
+  $("isi").innerHTML = `<h2>Riwayat</h2>
+    <div class="card elev">
+      <label for="bulan">Bulan</label><input id="bulan" type="month" value="${tglISO().slice(0,7)}">
+      ${admin ? `<label for="fCabang">Filter Cabang</label><select id="fCabang"><option value="">Semua Cabang</option>${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>` : ""}
+    </div>
+    <div id="daftar"></div>`;
 
-      // ---------- Switch tab + lazy init ----------
-      const _sudahInit = {};
-      function switchTab(tabId) {
-        // Sembunyikan semua tab content
-        document.querySelectorAll(".tab-content").forEach((el) => el.classList.remove("active"));
-        const target = document.getElementById("tab-" + tabId);
-        if (target) target.classList.add("active");
+  function gambar() {
+    const bln = $("bulan").value;
+    const fc = admin && $("fCabang") ? $("fCabang").value : "";
+    const rows = lap.filter((r) => pilihTanggal(r).startsWith(bln))
+      .filter((r) => !fc || String(r.cabang_id) === String(fc))
+      .sort((a,b) => pilihTanggal(b).localeCompare(pilihTanggal(a)));
+    $("daftar").innerHTML = rows.map((r) => {
+      const freelance = String(r.user_id).indexOf("FREELANCE:") === 0;
+      const badgeF = freelance ? `<span class="badge yellow">FREELANCE</span>` : "";
+      const badgeM = r.mutasi_porsi && r.mutasi_porsi !== "NORMAL" ? `<span class="badge orange">${r.mutasi_porsi.replace("_"," ")}</span>` : "";
+      const badgeT = benar(r.tembus_target) ? `<span class="badge gold">TEMBUS TARGET</span>` : "";
+      return `<div class="card">
+        <b>${esc(namaUser(r.user_id))}</b> ${badgeF} ${badgeM} ${badgeT}
+        <div class="baris"><span>Tanggal</span><b>${esc(fmtIndo(pilihTanggal(r)))}</b></div>
+        <div class="baris"><span>Cabang</span><b>${esc(namaCabang(r.cabang_id))}</b></div>
+        <div class="baris"><span>Motor</span><b>${num(r.motor_dicuci)}</b></div>
+        <div class="baris"><span>Tips</span><b>${rp(r.tips)}</b></div>
+        <div class="baris"><span>Bonus</span><b>${rp(r.bonus)}</b></div>
+        <div class="baris"><span>Kasbon</span><b>${rp(r.kasbon)}</b></div>
+        <div class="baris"><span>Wifi</span><b>${rp(r.wifi)}</b></div>
+        <div class="baris"><span>Porsi Mobil</span><b>${rp(r.porsi_mobil)}</b></div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+          ${bisaEdit ? `<button class="garis kecil" data-edit="${esc(r.id)}">Edit</button>` : ""}
+          ${admin ? `<button class="bahaya kecil" data-hapus="${esc(r.id)}">Hapus</button>` : ""}
+        </div>
+      </div>`;
+    }).join("") || `<div class="kosong">Belum ada laporan di bulan ini.</div>`;
+  }
+  gambar();
+  $("bulan").onchange = gambar;
+  if ($("fCabang")) $("fCabang").onchange = gambar;
 
-        // Aktifkan tombol tab
-        document.querySelectorAll(".tab-btn").forEach((b) => {
-          b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
-        });
-
-        // Lazy init modul
-        if (!_sudahInit[tabId]) {
-          _sudahInit[tabId] = true;
-          initModulTab(tabId);
+  $("daftar").onclick = async (e) => {
+    const { edit, hapus } = e.target.dataset;
+    const r = lap.find((x) => String(x.id) === (edit || hapus));
+    if (!r) return;
+    const beres = async (unit, aksi) => {
+      await sinkron(r.cabang_id, pilihTanggal(r), unit, aksi);
+      tutupModal();
+      info("Perubahan tersimpan.", "sukses");
+      buka("Riwayat");
+    };
+    if (hapus) {
+      bukaModal(`<h3>Hapus laporan?</h3><p>Yakin hapus laporan ${esc(namaUser(r.user_id))} tanggal ${esc(fmtIndo(pilihTanggal(r)))}?</p>
+        <div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
+    } else {
+      bukaModal(`<h3>Edit ${esc(namaUser(r.user_id))}</h3>
+        <label>Motor</label><input type="number" id="eMotor" value="${num(r.motor_dicuci)}">
+        <label>Tips (Rp)</label><input type="number" id="eTips" value="${num(r.tips)}">
+        <label>Kasbon (Rp)</label><input type="number" id="eKasbon" value="${num(r.kasbon)}">
+        <label>Unit mobil cabang</label><input type="number" id="eUnit" value="${num(r.unit_mobil)}">
+        <label><input type="checkbox" id="eHadir" ${benar(r.hadir)?"checked":""}> Hadir</label>
+        <label><input type="checkbox" id="eIkut" ${r.mobil_mode === "IKUT"?"checked":""}> Ikut nyuci mobil</label>
+        <label>Catatan (mis. Kerja penuh (buka–tutup))</label><input id="eCatatan" value="${esc(r.catatan || "")}">
+        <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
+    }
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      $("ya").disabled = true;
+      try {
+        if (hapus) {
+          await api("delete", { sheet: "laporan_harian", id: r.id });
+          await beres(undefined, "HAPUS");
+        } else {
+          await api("update", { sheet: "laporan_harian", id: r.id, row: {
+            motor_dicuci: num($("eMotor").value),
+            tips: num($("eTips").value),
+            kasbon: num($("eKasbon").value),
+            hadir: $("eHadir").checked,
+            mobil_mode: $("eIkut").checked ? "IKUT" : "",
+            catatan: $("eCatatan").value.trim()
+          }});
+          await beres(num($("eUnit").value), "EDIT");
         }
-      }
+      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  };
+};
 
-      function initModulTab(tabId) {
+// ─────────────────────────────────────────────
+// TAB: GAJI (Owner/Admin)
+// ─────────────────────────────────────────────
+VIEW.Gaji = async () => {
+  const [ru, users] = await Promise.all([baca("rekap_user_harian"), baca("users")]);
+  $("isi").innerHTML = `<h2>Gaji</h2>
+    <div class="card elev">
+      <label for="bulan">Bulan</label><input id="bulan" type="month" value="${tglISO().slice(0,7)}">
+      <label for="fTgl">Tanggal (opsional)</label><input id="fTgl" type="date">
+    </div>
+    <div id="daftar"></div>`;
+
+  function gambar() {
+    const bln = $("bulan").value;
+    const tgl = $("fTgl").value;
+    const rows = ru.filter((r) => {
+      const t = pilihTanggal(r);
+      return tgl ? t === tgl : t.startsWith(bln);
+    });
+    const grup = {};
+    rows.forEach((r) => { (grup[r.user_id] = grup[r.user_id] || []).push(r); });
+    $("daftar").innerHTML = Object.values(grup).map((a) => {
+      const nama = a[0].nama_user || a[0].user_id;
+      return `<div class="card elev">
+        <b style="font-size:16px;color:#B71C1C;">${esc(nama)}</b>
+        <div class="grid2" style="margin-top:8px;">
+          <div class="stat"><div class="lbl">Motor</div><div class="val">${total(a,"motor_dicuci")}</div></div>
+          <div class="stat"><div class="lbl">Porsi Mobil</div><div class="val">${rp(total(a,"porsi_mobil"))}</div></div>
+        </div>
+        <div class="grid2" style="margin-top:8px;">
+          <div class="stat"><div class="lbl">Tips</div><div class="val">${rp(total(a,"tips"))}</div></div>
+          <div class="stat"><div class="lbl">Bonus</div><div class="val">${rp(total(a,"bonus"))}</div></div>
+        </div>
+        <div class="grid2" style="margin-top:8px;">
+          <div class="stat"><div class="lbl">Kasbon</div><div class="val">${rp(total(a,"kasbon"))}</div></div>
+          <div class="stat"><div class="lbl">Wifi</div><div class="val">${rp(total(a,"wifi"))}</div></div>
+        </div>
+        <div class="stat" style="margin-top:8px;"><div class="lbl">Total Gaji</div><div class="val red">${rp(total(a,"total_gaji"))}</div></div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="garis kecil" data-slip="${esc(a[0].user_id)}">Lihat Slip</button>
+          <button class="bahaya kecil" data-reset="${esc(a[0].user_id)}">Reset Gaji</button>
+        </div>
+      </div>`;
+    }).join("") || `<div class="kosong">Belum ada data gaji di periode ini.</div>`;
+  }
+  gambar();
+  $("bulan").onchange = gambar;
+  $("fTgl").onchange = gambar;
+
+  $("daftar").onclick = async (e) => {
+    const { slip, reset } = e.target.dataset;
+    if (slip) {
+      const rows = ru.filter((r) => r.user_id === slip).sort((a,b) => pilihTanggal(a).localeCompare(pilihTanggal(b)));
+      const a = rows.filter((r) => pilihTanggal(r).startsWith($("bulan").value));
+      bukaModal(`<h3>Slip Gaji — ${esc(a[0]?.nama_user || slip)}</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Tanggal</th><th>Cabang</th><th>Motor</th><th>Mobil</th><th>Tips</th><th>Porsi Mobil</th><th>Bonus</th><th>Kasbon</th><th>Wifi</th><th>Total</th></tr></thead>
+          <tbody>${a.map((r)=>`<tr><td>${fmtIndo(pilihTanggal(r))}</td><td>${esc(r.cabang_id)}</td><td>${num(r.motor_dicuci)}</td><td>${num(r.unit_mobil)}</td><td>${rp(r.tips)}</td><td>${rp(r.porsi_mobil)}</td><td>${rp(r.bonus)}</td><td>${rp(r.kasbon)}</td><td>${rp(r.wifi)}</td><td><b>${rp(r.total_gaji)}</b></td></tr>`).join("") || '<tr><td colspan="10" style="text-align:center;">Belum ada data.</td></tr>'}</tbody>
+        </table></div>
+        <div class="footer-nav"><button class="garis" id="batal">Tutup</button></div>`);
+      $("batal").onclick = tutupModal;
+    } else if (reset) {
+      const target = users.find((u) => u.user_id === reset);
+      bukaModal(`<h3>Reset Gaji</h3><p>Yakin reset gaji untuk <b>${esc(target ? target.nama : reset)}</b>? Hitungan gaji setelah tanggal reset akan dimulai dari 0.</p>
+        <div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Reset</button></div>`);
+      $("batal").onclick = tutupModal;
+      $("ya").onclick = async () => {
+        $("ya").disabled = true;
         try {
-          switch (tabId) {
-            case "dashboard":
-              if (window.Dashboard && Dashboard.initDashboard) Dashboard.initDashboard(user);
-              break;
-            case "input":
-              if (window.Input && Input.initInput) Input.initInput(user);
-              break;
-            case "riwayat":
-              if (window.Riwayat && Riwayat.initRiwayat) Riwayat.initRiwayat(user);
-              break;
-            case "gaji":
-              if (window.Gaji && Gaji.initGaji) Gaji.initGaji(user);
-              break;
-            case "mutasi":
-              if (window.Mutasi && Mutasi.initMutasi) Mutasi.initMutasi(user);
-              break;
-            case "pengeluaran":
-              if (window.Pengeluaran && Pengeluaran.initPengeluaran) Pengeluaran.initPengeluaran(user);
-              break;
-            case "manajemen":
-              if (window.Manajemen && Manajemen.initManajemen) Manajemen.initManajemen(user);
-              break;
-            case "log":
-              if (window.Log && Log.initLog) Log.initLog(user);
-              break;
+          await api("insert", { sheet: "log_aktivitas", row: { aksi: "RESET_GAJI", detail: "Reset gaji untuk " + (target ? target.nama : reset) + " (" + reset + ")", status_warna: "KUNING", is_anomali: false } });
+          tutupModal();
+          info("Gaji berhasil di-reset.", "sukses");
+        } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+      };
+    }
+  };
+};
+
+// ─────────────────────────────────────────────
+// TAB: MANAJEMEN (Owner/Admin)
+// ─────────────────────────────────────────────
+VIEW.Manajemen = async () => {
+  const [cabang, users] = await Promise.all([baca("cabang"), baca("users")]);
+  const free = users.filter((u) => String(u.role).toUpperCase() === "FREELANCE" && String(u.aktif).toUpperCase() !== "FALSE");
+  const namaCab = (id) => (cabang.find(c=>String(c.id)===String(id))||{}).nama || "-";
+
+  $("isi").innerHTML = `<h2>Manajemen</h2>
+    <div class="card elev">
+      <h3>Cabang</h3>
+      <div id="listCabang"></div>
+      <button class="kecil" id="tambahCabang" style="margin-top:8px;">+ Tambah Cabang</button>
+    </div>
+    <div class="card elev">
+      <h3>User</h3>
+      <div id="listUser"></div>
+      <button class="kecil" id="tambahUser" style="margin-top:8px;">+ Tambah User</button>
+    </div>
+    <div class="card elev">
+      <h3>Freelance</h3>
+      <div id="listFree"></div>
+      <div class="fl-row" style="margin-top:8px;">
+        <input id="flNama" placeholder="Nama freelance baru">
+        <button class="kecil" id="tambahFree">+ Tambah</button>
+      </div>
+    </div>`;
+
+  const gambarCabang = () => {
+    $("listCabang").innerHTML = cabang.map((c) => `<div class="file-item">
+      <b>${esc(c.nama)}</b>
+      <small>Target: ${num(c.target_harian)} motor/hari • Bonus KT: ${rp(c.bonus_kepala_toko)} • Karyawan: ${rp(c.bonus_karyawan)}</small>
+      <div style="margin-top:6px;display:flex;gap:6px;">
+        <button class="garis kecil" data-edit-cab="${esc(c.id)}">Edit</button>
+        <button class="bahaya kecil" data-hapus-cab="${esc(c.id)}">Hapus</button>
+      </div>
+    </div>`).join("") || `<div class="kosong">Belum ada cabang</div>`;
+  };
+  const gambarUser = () => {
+    $("listUser").innerHTML = users.map((u) => `<div class="file-item">
+      <b>${esc(u.nama)}</b> <span class="badge">${esc(u.role)}</span>${String(u.aktif).toUpperCase()==="FALSE" ? ' <span class="badge red">Nonaktif</span>' : ''}
+      <small>ID: <code>${esc(u.user_id)}</code>${u.jabatan?' • Jabatan: '+esc(u.jabatan):''}${u.cabang_id?' • Cabang: '+esc(namaCab(u.cabang_id)):''}</small>
+      <div style="margin-top:6px;display:flex;gap:6px;">
+        <button class="garis kecil" data-edit-user="${esc(u.id)}">Edit</button>
+        <button class="bahaya kecil" data-hapus-user="${esc(u.id)}">Hapus</button>
+      </div>
+    </div>`).join("") || `<div class="kosong">Belum ada user</div>`;
+  };
+  const gambarFree = () => {
+    $("listFree").innerHTML = free.map((f) => `<div class="file-item">
+      <b>${esc(f.nama)}</b>
+      <small>ID: ${esc(f.user_id)}</small>
+      <div style="margin-top:6px;"><button class="bahaya kecil" data-hapus-free="${esc(f.id)}">Nonaktifkan</button></div>
+    </div>`).join("") || `<div class="kosong">Belum ada freelance</div>`;
+  };
+  gambarCabang(); gambarUser(); gambarFree();
+
+  $("tambahCabang").onclick = () => bukaFormCabang(null);
+  $("tambahUser").onclick = () => bukaFormUser(null);
+  $("tambahFree").onclick = async () => {
+    const nama = $("flNama").value.trim();
+    if (!nama) return info("Nama freelance wajib diisi.", "error");
+    try {
+      await api("insert", { sheet: "users", row: { user_id: "FREELANCE:" + nama, nama, role: "FREELANCE", cabang_id: "", jabatan: "FREELANCE", aktif: true } });
+      $("flNama").value = "";
+      info("Freelance ditambahkan.", "sukses");
+      buka("Manajemen");
+    } catch (err) { info(err.message, "error"); }
+  };
+
+  $("listCabang").onclick = (e) => {
+    const id = e.target.dataset.editCab || e.target.dataset.hapusCab;
+    if (!id) return;
+    const c = cabang.find((x) => String(x.id) === String(id));
+    if (e.target.dataset.editCab) bukaFormCabang(c);
+    else if (e.target.dataset.hapusCab) {
+      bukaModal(`<h3>Hapus Cabang</h3><p>Yakin hapus cabang ${esc(c.nama)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
+      $("batal").onclick = tutupModal;
+      $("ya").onclick = async () => {
+        $("ya").disabled = true;
+        try { await api("delete", { sheet: "cabang", id }); tutupModal(); info("Cabang dihapus.", "sukses"); buka("Manajemen"); }
+        catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+      };
+    }
+  };
+  $("listUser").onclick = (e) => {
+    const id = e.target.dataset.editUser || e.target.dataset.hapusUser;
+    if (!id) return;
+    const u = users.find((x) => String(x.id) === String(id));
+    if (e.target.dataset.editUser) bukaFormUser(u);
+    else if (e.target.dataset.hapusUser) {
+      bukaModal(`<h3>Nonaktifkan User</h3><p>Yakin nonaktifkan ${esc(u.nama)} (${esc(u.user_id)})? Laporan lama tetap utuh.</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Nonaktifkan</button></div>`);
+      $("batal").onclick = tutupModal;
+      $("ya").onclick = async () => {
+        $("ya").disabled = true;
+        try { await api("update", { sheet: "users", id: u.id, row: { aktif: false } }); tutupModal(); info("User dinonaktifkan.", "sukses"); buka("Manajemen"); }
+        catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+      };
+    }
+  };
+  $("listFree").onclick = async (e) => {
+    const id = e.target.dataset.hapusFree;
+    if (!id) return;
+    const f = free.find((x) => String(x.id) === String(id));
+    bukaModal(`<h3>Nonaktifkan Freelance</h3><p>Yakin nonaktifkan ${esc(f.nama)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Nonaktifkan</button></div>`);
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      $("ya").disabled = true;
+      try { await api("update", { sheet: "users", id: f.id, row: { aktif: false } }); tutupModal(); info("Freelance dinonaktifkan.", "sukses"); buka("Manajemen"); }
+      catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  };
+
+  function bukaFormCabang(c) {
+    const isEdit = !!c;
+    bukaModal(`<h3>${isEdit ? "Edit" : "Tambah"} Cabang</h3>
+      <label>Nama</label><input id="cNama" value="${esc(c?.nama || "")}">
+      <label>Target Harian (motor)</label><input id="cTarget" type="number" value="${num(c?.target_harian)}">
+      <label>Bonus KT (Rp)</label><input id="cBkt" type="number" value="${num(c?.bonus_kepala_toko) || 10000}">
+      <label>Bonus Karyawan (Rp)</label><input id="cBk" type="number" value="${num(c?.bonus_karyawan) || 5000}">
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      const row = { nama: $("cNama").value.trim(), target_harian: num($("cTarget").value), bonus_kepala_toko: num($("cBkt").value), bonus_karyawan: num($("cBk").value) };
+      if (!row.nama) return info("Nama wajib diisi.", "error");
+      $("ya").disabled = true;
+      try {
+        if (isEdit) await api("update", { sheet: "cabang", id: c.id, row });
+        else await api("insert", { sheet: "cabang", row: { ...row, id: "C" + Date.now() } });
+        tutupModal(); info("Cabang tersimpan.", "sukses"); buka("Manajemen");
+      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  }
+  function bukaFormUser(u) {
+    const isEdit = !!u;
+    bukaModal(`<h3>${isEdit ? "Edit" : "Tambah"} User</h3>
+      <label>Nama</label><input id="uNama" value="${esc(u?.nama || "")}">
+      <label>ID</label><input id="uId" value="${esc(u?.user_id || "")}">
+      <label>Password ${isEdit ? "(biarkan kosong jika tidak diubah)" : ""}</label>
+      <div class="pw-wrap"><input id="uPw" type="password" value=""><button class="pw-eye" type="button" id="uEye">👁</button></div>
+      <label>Role</label><select id="uRole">
+        ${["OWNER","ADMIN","KEPALA_TOKO","KARYAWAN"].map(r=>`<option value="${r}" ${u?.role===r?"selected":""}>${r}</option>`).join("")}
+      </select>
+      <label>Cabang</label><select id="uCabang"><option value="">-- Tidak ada --</option>${cabang.map(c=>`<option value="${esc(c.id)}" ${String(u?.cabang_id)===String(c.id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
+      <label>Jabatan</label><select id="uJabatan"><option value="">--</option><option value="KEPALA_TOKO" ${u?.jabatan==="KEPALA_TOKO"?"selected":""}>KEPALA TOKO</option><option value="KARYAWAN" ${u?.jabatan==="KARYAWAN"?"selected":""}>KARYAWAN</option></select>
+      <label><input type="checkbox" id="uAktif" ${String(u?.aktif).toUpperCase()!=="FALSE"?"checked":""}> Aktif</label>
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
+    $("uEye").onclick = () => { $("uPw").type = $("uPw").type === "password" ? "text" : "password"; };
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      const row = {
+        nama: $("uNama").value.trim(),
+        user_id: $("uId").value.trim(),
+        role: $("uRole").value,
+        cabang_id: $("uCabang").value,
+        jabatan: $("uJabatan").value,
+        aktif: $("uAktif").checked
+      };
+      const pw = $("uPw").value;
+      if (!row.nama || !row.user_id) return info("Nama & ID wajib diisi.", "error");
+      if (!isEdit && !pw) return info("Password wajib untuk user baru.", "error");
+      if (pw) row.password = pw;
+      $("ya").disabled = true;
+      try {
+        if (isEdit) await api("update", { sheet: "users", id: u.id, row });
+        else await api("insert", { sheet: "users", row: { ...row, id: "U" + Date.now() } });
+        tutupModal(); info("User tersimpan.", "sukses"); buka("Manajemen");
+      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  }
+};
+
+// ─────────────────────────────────────────────
+// TAB: MUTASI (semua role; aksi per role)
+// ─────────────────────────────────────────────
+VIEW.Mutasi = async () => {
+  const [mutasi, users, cabang] = await Promise.all([baca("mutasi"), baca("users"), baca("cabang")]);
+  const namaUser = (id) => (users.find((u)=>u.user_id===id)||{}).nama || id || "-";
+  const namaCab = (id) => (cabang.find((c)=>String(c.id)===String(id))||{}).nama || "-";
+  const admin = U.role === "OWNER" || U.role === "ADMIN";
+  const kt = U.role === "KEPALA_TOKO";
+  const bisaAjukan = admin || kt;
+
+  $("isi").innerHTML = `<h2>Mutasi</h2>
+    <div class="card elev">
+      <div style="font-size:13px;color:#616161;">Mutasi karyawan antar cabang. Diajukan KT asal, diterima KT tujuan. Menetap → auto pindah cabang.</div>
+      ${bisaAjukan ? `<button id="tambahMutasi" style="margin-top:10px;">+ Ajukan Mutasi</button>` : ""}
+      <div class="dua" style="margin-top:10px;">
+        <div><label for="fStatus">Status</label><select id="fStatus"><option value="">Semua</option><option value="MENUNGGU">Menunggu</option><option value="AKTIF">Aktif</option><option value="SELESAI">Selesai</option><option value="BATAL">Batal</option></select></div>
+        <div><label for="fBulan">Bulan</label><input id="fBulan" type="month" value="${tglISO().slice(0,7)}"></div>
+      </div>
+    </div>
+    <div id="daftar"></div>`;
+
+  function gambar() {
+    const st = $("fStatus").value;
+    const bln = $("fBulan").value;
+    const list = mutasi.filter((m) => {
+      const t = normalisasiTanggal(m.tanggal_ajuan) || normalisasiTanggal(m.tanggal_mulai);
+      if (st && String(m.status).toUpperCase() !== st) return false;
+      if (bln && !t.startsWith(bln)) return false;
+      return true;
+    }).sort((a,b) => (normalisasiTanggal(b.tanggal_ajuan)||"").localeCompare(normalisasiTanggal(a.tanggal_ajuan)||""));
+    $("daftar").innerHTML = list.map((m) => {
+      const asal = namaCab(m.cabang_asal_id), tujuan = namaCab(m.cabang_tujuan_id);
+      const status = String(m.status).toUpperCase();
+      const badge = status === "MENUNGGU" ? "yellow" : status === "AKTIF" ? "gold" : status === "SELESAI" ? "green" : "red";
+      const btnTerima = (admin || (kt && String(m.cabang_tujuan_id)===String(U.cabang_id))) && status === "MENUNGGU";
+      const btnSelesai = (admin || (kt && String(m.cabang_asal_id)===String(U.cabang_id))) && status === "AKTIF";
+      const btnBatal = admin && (status === "MENUNGGU" || status === "AKTIF");
+      return `<div class="card">
+        <div class="baris"><b>${esc(namaUser(m.user_id))}</b><span class="badge ${badge}">${status}</span></div>
+        <div class="baris"><span>Asal → Tujuan</span><b>${esc(asal)} → ${esc(tujuan)}</b></div>
+        <div class="baris"><span>Jenis</span><b>${esc(m.jenis)}</b></div>
+        <div class="baris"><span>Mulai</span><b>${fmtIndo(normalisasiTanggal(m.tanggal_mulai))}</b></div>
+        ${m.tanggal_selesai?`<div class="baris"><span>Selesai</span><b>${fmtIndo(normalisasiTanggal(m.tanggal_selesai))}</b></div>`:""}
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+          ${btnTerima ? `<button class="kecil" data-terima="${esc(m.id)}">Terima</button>` : ""}
+          ${btnSelesai ? `<button class="kecil" data-selesai="${esc(m.id)}">Selesaikan</button>` : ""}
+          ${btnBatal ? `<button class="bahaya kecil" data-batal="${esc(m.id)}">Batalkan</button>` : ""}
+        </div>
+      </div>`;
+    }).join("") || `<div class="kosong">Belum ada mutasi</div>`;
+  }
+  gambar();
+  $("fStatus").onchange = gambar;
+  $("fBulan").onchange = gambar;
+
+  if ($("tambahMutasi")) $("tambahMutasi").onclick = () => {
+    const kandidat = users.filter((u) => (u.role === "KARYAWAN" || u.role === "KEPALA_TOKO") && String(u.aktif).toUpperCase() !== "FALSE" &&
+      (admin ? true : String(u.cabang_id) === String(U.cabang_id)));
+    bukaModal(`<h3>Ajukan Mutasi</h3>
+      <label>Karyawan</label><select id="mUser">${kandidat.map(u=>`<option value="${esc(u.user_id)}">${esc(u.nama)} (${esc(u.role)})</option>`).join("")}</select>
+      <label>Cabang Tujuan</label><select id="mTujuan">${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select>
+      <label>Jenis</label><select id="mJenis"><option value="SEMENTARA">Sementara</option><option value="MENETAP">Menetap</option></select>
+      <label>Tanggal Mulai</label><input id="mMulai" type="date" value="${tglISO()}">
+      <label>Tanggal Selesai (wajib jika Sementara)</label><input id="mSelesai" type="date">
+      <label>Catatan</label><textarea id="mCatatan" rows="2"></textarea>
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Ajukan</button></div>`);
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      const uid = $("mUser").value;
+      const target = users.find((u) => u.user_id === uid);
+      const tujuan = $("mTujuan").value;
+      if (!target) return info("Karyawan tidak valid.", "error");
+      if (String(target.cabang_id) === String(tujuan)) return info("Tujuan tidak boleh sama dengan asal.", "error");
+      const jenis = $("mJenis").value;
+      const mulai = $("mMulai").value;
+      const selesai = $("mSelesai").value;
+      if (jenis === "SEMENTARA" && !selesai) return info("Tanggal selesai wajib untuk sementara.", "error");
+      $("ya").disabled = true;
+      try {
+        await api("insert", { sheet: "mutasi", row: {
+          user_id: uid, cabang_asal_id: target.cabang_id, cabang_tujuan_id: tujuan,
+          jenis, tanggal_mulai: mulai, tanggal_selesai: selesai, catatan: $("mCatatan").value.trim()
+        }});
+        tutupModal(); info("Mutasi diajukan.", "sukses"); buka("Mutasi");
+      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  };
+
+  $("daftar").onclick = async (e) => {
+    const { terima, selesai, batal } = e.target.dataset;
+    if (!terima && !selesai && !batal) return;
+    const id = terima || selesai || batal;
+    const m = mutasi.find((x) => String(x.id) === String(id));
+    if (!m) return;
+    const aksi = terima ? "Terima" : selesai ? "Selesaikan" : "Batalkan";
+    bukaModal(`<h3>${aksi} Mutasi</h3><p>${aksi} mutasi ${esc(namaUser(m.user_id))}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">${aksi}</button></div>`);
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      $("ya").disabled = true;
+      try {
+        const row = {};
+        if (terima) {
+          row.status = "AKTIF";
+          row.diterima_oleh = U.user_id;
+          if (String(m.jenis).toUpperCase() === "MENETAP") {
+            const mulai = normalisasiTanggal(m.tanggal_mulai);
+            if (mulai && tglISO() >= mulai) {
+              await api("update", { sheet: "users", id: (users.find(u=>u.user_id===m.user_id)||{}).id, row: { cabang_id: m.cabang_tujuan_id } });
+              row.status = "SELESAI";
+            }
           }
-        } catch (err) {
-          console.error("Init tab " + tabId + " gagal:", err);
-          const el = document.getElementById("tab-" + tabId);
-          if (el) el.innerHTML = `<div class="empty-state">Gagal memuat tab: ${Core.escapeHtml(err.message || err)}</div>`;
+        } else if (selesai) {
+          row.status = "SELESAI";
+          if (String(m.jenis).toUpperCase() === "MENETAP") {
+            await api("update", { sheet: "users", id: (users.find(u=>u.user_id===m.user_id)||{}).id, row: { cabang_id: m.cabang_tujuan_id } });
+          }
+        } else if (batal) {
+          row.status = "BATAL";
         }
-      }
+        await api("update", { sheet: "mutasi", id: m.id, row });
+        tutupModal(); info("Mutasi " + aksi.toLowerCase() + ".", "sukses"); buka("Mutasi");
+      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  };
+};
 
-      // ---------- Tombol logout ----------
-      document.getElementById("btn-logout").addEventListener("click", async () => {
-        const ok = await Core.showConfirm("Yakin keluar dari aplikasi?", "Keluar");
-        if (!ok) return;
-        Auth.stopIdleTimer();
-        Auth.logoutManual();
-      });
+// ─────────────────────────────────────────────
+// TAB: PENGELUARAN (Owner/Admin)
+// ─────────────────────────────────────────────
+VIEW.Pengeluaran = async () => {
+  const [data, cabang] = await Promise.all([baca("pengeluaran"), baca("cabang")]);
+  const namaCab = (id) => (cabang.find((c)=>String(c.id)===String(id))||{}).nama || "-";
+  const hari = tglISO(), bulan = hari.slice(0,7);
+  const totalHari = total(data.filter((r)=>pilihTanggal(r)===hari), "total");
+  const totalBulan = total(data.filter((r)=>pilihTanggal(r).startsWith(bulan)), "total");
 
-      // ---------- Init ----------
-      function initApp() {
-        // Pastikan cache cabang/users dimuat untuk header (nama cabang)
-        Promise.all([Core.getCabang(true), Core.getUsers(true)])
-          .catch(() => {})
-          .finally(() => {
-            renderHeader();
-            renderTabNav();
+  $("isi").innerHTML = `<h2>Pengeluaran</h2>
+    <div class="card elev">
+      <div class="grid2">
+        <div class="stat"><div class="lbl">Harian</div><div class="val">${rp(totalHari)}</div></div>
+        <div class="stat"><div class="lbl">Bulanan</div><div class="val">${rp(totalBulan)}</div></div>
+      </div>
+      <div style="margin-top:10px;font-size:13px;color:#616161;">Total per cabang bulan ini:</div>
+      <div id="perCab"></div>
+    </div>
+    <div class="card elev">
+      <div class="dua">
+        <div><label for="fTgl">Tanggal</label><input id="fTgl" type="date" value="${hari}"></div>
+        <div><label for="fCab">Cabang</label><select id="fCab"><option value="">Semua Cabang</option>${cabang.map(c=>`<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join("")}</select></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="kecil garis" id="btnHariIni">Hari Ini</button>
+        <button class="kecil garis" id="btnKemarin">Kemarin</button>
+      </div>
+      <div style="margin-top:8px;"><button class="kecil" id="tambah">+ Tambah Pengeluaran</button></div>
+    </div>
+    <div id="daftar"></div>`;
 
-            // Tab default: Dashboard
-            switchTab("dashboard");
+  const perCab = {};
+  data.filter((r)=>pilihTanggal(r).startsWith(bulan)).forEach((r)=>{ const k=String(r.cabang_id||"?"); perCab[k]=(perCab[k]||0)+num(r.total); });
+  $("perCab").innerHTML = cabang.map((c)=>`<div class="baris"><span>${esc(c.nama)}</span><b>${rp(perCab[String(c.id)]||0)}</b></div>`).join("");
 
-            // WA floating
-            if (window.WA && WA.initWA) WA.initWA(user);
+  function gambar() {
+    const tgl = $("fTgl").value;
+    const fc = $("fCab").value;
+    const rows = data.filter((r)=>pilihTanggal(r)===tgl).filter((r)=>!fc||String(r.cabang_id)===String(fc));
+    $("daftar").innerHTML = rows.map((r)=>`<div class="card">
+      <b>${esc(r.kategori)}${r.nama_item? ' — '+esc(r.nama_item):''}</b>
+      <div class="baris"><span>Tanggal</span><b>${fmtIndo(pilihTanggal(r))}</b></div>
+      <div class="baris"><span>Cabang</span><b>${esc(namaCab(r.cabang_id))}</b></div>
+      <div class="baris"><span>Jumlah</span><b>${num(r.jumlah)} ${esc(r.satuan||"")} × ${rp(r.harga_satuan)} = ${rp(r.total)}</b></div>
+      ${r.keterangan?`<div style="font-size:13px;color:#616161;margin-top:4px;">${esc(r.keterangan)}</div>`:""}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="garis kecil" data-edit="${esc(r.id)}">Edit</button>
+        <button class="bahaya kecil" data-hapus="${esc(r.id)}">Hapus</button>
+      </div>
+    </div>`).join("") || `<div class="kosong">Belum ada pengeluaran tanggal ini.</div>`;
+  }
+  gambar();
+  $("fTgl").onchange = gambar; $("fCab").onchange = gambar;
+  $("btnHariIni").onclick = () => { $("fTgl").value = tglISO(); gambar(); };
+  $("btnKemarin").onclick = () => { $("fTgl").value = tglKemarin(); gambar(); };
+  $("tambah").onclick = () => bukaFormPengeluaran(null);
 
-            // Idle timer
-            Auth.startIdleTimer(user);
-          });
-      }
+  $("daftar").onclick = async (e) => {
+    const { edit, hapus } = e.target.dataset;
+    const r = data.find((x)=>String(x.id)===(edit||hapus));
+    if (!r) return;
+    if (edit) bukaFormPengeluaran(r);
+    else if (hapus) {
+      bukaModal(`<h3>Hapus Pengeluaran</h3><p>Yakin hapus ${esc(r.kategori)} ${rp(r.total)}?</p><div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Hapus</button></div>`);
+      $("batal").onclick = tutupModal;
+      $("ya").onclick = async () => {
+        $("ya").disabled = true;
+        try { await api("delete", { sheet: "pengeluaran", id: r.id }); tutupModal(); info("Pengeluaran dihapus.", "sukses"); buka("Pengeluaran"); }
+        catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+      };
+    }
+  };
 
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initApp);
-      } else {
-        initApp();
-      }
-    })();
-  </script>
+  function bukaFormPengeluaran(r) {
+    const isEdit = !!r;
+    bukaModal(`<h3>${isEdit ? "Edit" : "Tambah"} Pengeluaran</h3>
+      <label>Cabang</label><select id="pCab">${cabang.map(c=>`<option value="${esc(c.id)}" ${String(r?.cabang_id)===String(c.id)?"selected":""}>${esc(c.nama)}</option>`).join("")}</select>
+      <label>Tanggal</label><input id="pTgl" type="date" value="${r ? pilihTanggal(r) : tglISO()}">
+      <label>Kategori</label><select id="pKat">${KATEGORI_PENGELUARAN.map(k=>`<option value="${k}" ${r?.kategori===k?"selected":""}>${k}</option>`).join("")}</select>
+      <div id="pNamaWrap"><label>Nama Item</label><input id="pNama" value="${esc(r?.nama_item || "")}"></div>
+      <div class="dua"><div><label>Jumlah</label><input id="pJml" type="number" value="${num(r?.jumlah)}"></div>
+      <div><label>Satuan</label><select id="pSat">${SATUAN_PENGELUARAN.map(s=>`<option value="${s}" ${r?.satuan===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
+      <label>Harga Satuan (Rp)</label><input id="pHrg" type="number" value="${num(r?.harga_satuan)}">
+      <label>Total</label><div id="pTotal" style="font-size:18px;font-weight:700;color:#B71C1C;">Rp 0</div>
+      <label>Keterangan</label><input id="pKet" value="${esc(r?.keterangan || "")}">
+      <div class="footer-nav"><button class="garis" id="batal">Batal</button><button id="ya">Simpan</button></div>`);
+    const cekKat = () => $("pNamaWrap").style.display = $("pKat").value === "Lainnya" ? "block" : "none";
+    const hitTotal = () => $("pTotal").textContent = rp(num($("pJml").value) * num($("pHrg").value));
+    $("pKat").onchange = cekKat; $("pJml").oninput = hitTotal; $("pHrg").oninput = hitTotal;
+    cekKat(); hitTotal();
+    $("batal").onclick = tutupModal;
+    $("ya").onclick = async () => {
+      const row = {
+        cabang_id: $("pCab").value, tanggal: $("pTgl").value, tanggal_iso: $("pTgl").value,
+        kategori: $("pKat").value, nama_item: $("pKat").value === "Lainnya" ? $("pNama").value.trim() : $("pKat").value,
+        jumlah: num($("pJml").value), satuan: $("pSat").value, harga_satuan: num($("pHrg").value),
+        total: num($("pJml").value) * num($("pHrg").value), keterangan: $("pKet").value.trim()
+      };
+      if (!row.cabang_id || !row.tanggal || !row.kategori) return info("Lengkapi data.", "error");
+      if (row.kategori === "Lainnya" && !row.nama_item) return info("Nama item wajib diisi.", "error");
+      if (row.jumlah <= 0 || row.harga_satuan < 0) return info("Jumlah & harga tidak valid.", "error");
+      $("ya").disabled = true;
+      try {
+        if (isEdit) await api("update", { sheet: "pengeluaran", id: r.id, row });
+        else await api("insert", { sheet: "pengeluaran", row: { ...row, id: "P" + Date.now() } });
+        tutupModal(); info("Pengeluaran tersimpan.", "sukses"); buka("Pengeluaran");
+      } catch (err) { info(err.message, "error"); $("ya").disabled = false; }
+    };
+  }
+};
+
+// ─────────────────────────────────────────────
+// TAB: LOG (Owner/Admin)
+// ─────────────────────────────────────────────
+VIEW.Log = async () => {
+  const [log, users] = await Promise.all([baca("log_aktivitas"), baca("users")]);
+  const namaUser = (id) => (users.find((u)=>u.user_id===id)||{}).nama || id || "-";
+
+  $("isi").innerHTML = `<h2>Log Aktivitas</h2>
+    <div class="card elev">
+      <label for="fTgl">Tanggal</label><input id="fTgl" type="date" value="${tglISO()}">
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="kecil garis" id="btnHariIni">Hari Ini</button>
+        <button class="kecil garis" id="btnKemarin">Kemarin</button>
+      </div>
+    </div>
+    <div id="daftar"></div>`;
+
+  function gambar() {
+    const tgl = $("fTgl").value;
+    const rows = log.filter((r)=>normalisasiTanggal(r.tanggal_iso || r.timestamp)===tgl)
+      .sort((a,b)=>new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    $("daftar").innerHTML = rows.map((r)=>{
+      const w = String(r.status_warna || "HIJAU").toUpperCase();
+      const cls = w === "MERAH" ? "red" : w === "KUNING" ? "yellow" : "green";
+      return `<div class="card" style="border-left:4px solid ${w==="MERAH"?"#B71C1C":w==="KUNING"?"#C9A227":"#2E7D32"};">
+        <div class="baris"><b>${esc(namaUser(r.user_id))}</b><span class="badge ${cls}">${esc(r.aksi || "-")}</span></div>
+        <div style="font-size:13px;color:#616161;">${esc(waktuLokal(r.timestamp))}</div>
+        <div style="margin-top:6px;">${esc(r.detail || "-")}</div>
+      </div>`;
+    }).join("") || `<div class="kosong">Belum ada aktivitas tanggal ini.</div>`;
+  }
+  gambar();
+  $("fTgl").onchange = gambar;
+  $("btnHariIni").onclick = () => { $("fTgl").value = tglISO(); gambar(); };
+  $("btnKemarin").onclick = () => { $("fTgl").value = tglKemarin(); gambar(); };
+};
+
+// ─────────────────────────────────────────────
+// MODAL WA PENGADUAN + FLOATING
+// ─────────────────────────────────────────────
+function bukaFormWA() {
+  bukaModal(`<h3>Ajukan Pertanyaan / Laporan ke Owner</h3>
+    <p style="font-size:13px;color:#616161;">Isi form agar Owner bisa bantu dengan cepat & tepat.</p>
+    <label>Kategori</label>
+    <select id="waKat">
+      <option value="">-- Pilih --</option>
+      <option>Kendala Slip Gaji</option><option>Aplikasi Error</option><option>Data Tidak Sesuai</option><option>Akses / Login</option><option>Lainnya</option>
+    </select>
+    <label>Detail Kendala (min 10 karakter)</label>
+    <textarea id="waDet" rows="3" maxlength="1000"></textarea>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#616161;"><span id="waErr" style="color:#B71C1C;display:none;">Detail minimal 10 karakter.</span><span id="waCnt">0/1000</span></div>
+    <label>Info otomatis</label>
+    <div class="card" style="background:#FAFAFA;font-size:13px;line-height:1.6;">
+      <div><b>Nama:</b> ${esc(U.nama)}</div>
+      <div><b>ID:</b> ${esc(U.user_id)}</div>
+      <div><b>Role:</b> ${esc(U.role)}</div>
+      <div><b>Waktu:</b> ${esc(waktuLokal(new Date().toISOString()))}</div>
+      <div><b>Tab aktif:</b> <span id="waTab">${esc(document.querySelector("nav button.aktif")?.textContent || "-")}</span></div>
+      <div><b>Perangkat:</b> ${esc(navigator.platform || "-")}</div>
+    </div>
+    <div class="footer-nav">
+      <button class="garis" id="waBatal">Batal</button>
+      <button id="waKirim" disabled>Kirim ke WhatsApp Owner</button>
+    </div>`);
+  const selKat = $("waKat"), txt = $("waDet"), btn = $("waKirim"), err = $("waErr"), cnt = $("waCnt");
+  const cek = () => { btn.disabled = !(selKat.value && txt.value.trim().length >= 10); err.style.display = txt.value.trim().length >= 10 ? "none" : (txt.value.length ? "block" : "none"); };
+  selKat.onchange = cek; txt.oninput = () => { cnt.textContent = txt.value.length + "/1000"; cek(); };
+  $("waBatal").onclick = tutupModal;
+  btn.onclick = () => {
+    const pesan = [
+      "Halo Owner, saya ingin melaporkan kendala:",
+      "Kategori : " + selKat.value,
+      "Detail   : " + txt.value.trim(),
+      "Nama     : " + U.nama,
+      "ID       : " + U.user_id,
+      "Role     : " + U.role,
+      "Waktu    : " + waktuLokal(new Date().toISOString()),
+      "Tab      : " + (document.querySelector("nav button.aktif")?.textContent || "-"),
+      "Perangkat: " + (navigator.platform || "-"),
+      "Mohon dibantu. Terima kasih."
+    ].join("\n");
+    bukaModal(`<h3>Preview Pesan</h3>
+      <textarea class="modal-preview" id="waPrev" readonly></textarea>
+      <div class="footer-nav">
+        <button class="garis" id="waKembali">Kembali</button>
+        <button class="garis" id="waSalin">Salin Pesan</button>
+        <button id="waBuka">Buka WhatsApp</button>
+      </div>`);
+    $("waPrev").value = pesan;
+    $("waKembali").onclick = bukaFormWA;
+    $("waSalin").onclick = () => { navigator.clipboard.writeText(pesan).then(()=>info("Pesan disalin.", "sukses")).catch(()=>info("Gagal menyalin.", "error")); };
+    $("waBuka").onclick = () => { window.open("https://wa.me/" + WA_OWNER + "?text=" + encodeURIComponent(pesan), "_blank"); tutupModal(); };
+  };
+}
+$("btnWA").onclick = bukaFormWA;
+
+// ─────────────────────────────────────────────
+// NAVIGASI TAB
+// ─────────────────────────────────────────────
+async function buka(nama) {
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("aktif", b.textContent === nama));
+  const lama = $("isi"), baru = lama.cloneNode(false);
+  baru.innerHTML = '<div class="memuat">Memuat...</div>';
+  lama.replaceWith(baru);
+  try {
+    const html = await VIEW[nama]();
+    if (html && baru.isConnected) baru.innerHTML = html;
+  } catch (e) {
+    if (baru.isConnected) baru.innerHTML = `<div class="kosong">Gagal memuat: ${esc(e.message)}</div>`;
+    console.error(e);
+  }
+}
+
+// ─────────────────────────────────────────────
+// IDLE TIMEOUT & LOGOUT
+// ─────────────────────────────────────────────
+let aktifTime = Date.now(), idleModalDitutup = true, peringatanDitampilkan = false;
+const batasMs = (IDLE_MENIT[U.role] || 30) * 60 * 1000;
+
+function tampilkanPeringatan(sisaDetik) {
+  if ($("idleWarn")) return;
+  const div = document.createElement("div");
+  div.id = "idleWarn";
+  div.className = "latar";
+  div.style.zIndex = "70";
+  div.innerHTML = `<div class="card" style="text-align:center;max-width:340px;">
+    <h3>Sesi Hampir Berakhir</h3>
+    <p>Sesi berakhir dalam <b>${sisaDetik} detik</b>. Klik untuk tetap aktif.</p>
+    <button id="idleLanjut" style="width:100%;margin-top:10px;">Lanjut Aktif</button>
+  </div>`;
+  document.body.appendChild(div);
+  $("idleLanjut").onclick = () => { aktifTime = Date.now(); peringatanDitampilkan = false; div.remove(); };
+}
+function cekIdle() {
+  if (!$("latar").hidden || $("idleWarn")) return;
+  const sisa = batasMs - (Date.now() - aktifTime);
+  if (sisa <= 0) { clearInterval(jamIdle); keluar("idle"); }
+  else if (sisa <= 60000 && !peringatanDitampilkan) { peringatanDitampilkan = true; tampilkanPeringatan(Math.ceil(sisa/1000)); }
+}
+["pointerdown","keydown","input","scroll"].forEach((ev)=>addEventListener(ev, () => { if (!$("idleWarn")) { aktifTime = Date.now(); peringatanDitampilkan = false; } }, { passive: true }));
+const jamIdle = setInterval(cekIdle, 1000);
+
+async function keluar(reason) {
+  try { await api("logout", {}); } catch(e){ console.warn(e); }
+  pergi(reason);
+}
+$("keluar").onclick = async () => {
+  bukaModal(`<h3>Keluar</h3><p>Yakin keluar dari aplikasi?</p>
+    <div class="footer-nav"><button class="garis" id="batal">Batal</button><button class="bahaya" id="ya">Keluar</button></div>`);
+  $("batal").onclick = tutupModal;
+  $("ya").onclick = () => keluar();
+};
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+$("siapa").textContent = U.nama + " (" + String(U.role).replace("_"," ") + ")";
+$("nav").innerHTML = TAB[U.role].map((t) => `<button>${t}</button>`).join("");
+$("nav").onclick = (e) => { if (e.target.tagName === "BUTTON") buka(e.target.textContent); };
+buka("Dashboard");
+</script>
 </body>
 </html>

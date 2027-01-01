@@ -85,8 +85,6 @@ progress{width:100%;height:14px;accent-color:#B71C1C;border-radius:10px;overflow
 .pw-wrap{position:relative}
 .pw-wrap input{padding-right:52px}
 .pw-eye{position:absolute;right:2px;top:2px;width:44px;height:40px;border:0;background:none;color:#616161;font-size:18px;cursor:pointer}
-.pref-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-@media(max-width:480px){.pref-row{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -117,7 +115,7 @@ progress{width:100%;height:14px;accent-color:#B71C1C;border-radius:10px;overflow
 // ─────────────────────────────────────────────
 // KONFIGURASI
 // ─────────────────────────────────────────────
-const GAS_URL = "https://script.google.com/macros/s/AKfycbx5z_u8CPlt7IJH6S1OWqxmgyJFCc-6GXSaPltIdg-6t8RGmoUJQKncyVroB3Y9Zdey/exec";
+const GAS_URL = "GANTI_DENGAN_URL_EXEC";
 const WA_OWNER = "6281525742110";
 const IDLE_MENIT = { OWNER: 15, ADMIN: 30, KEPALA_TOKO: 30, KARYAWAN: 15 };
 const BONUS_KT_DEFAULT = 10000;
@@ -159,7 +157,6 @@ function pergi(reason) {
   location.replace("index.html" + (reason ? "?reason=" + reason : ""));
 }
 
-// Cache per sheet: 15 detik. Invalidasi saat insert/update/delete.
 const _cache = new Map();
 const CACHE_TTL = 15000;
 function cacheGet(sheet, filter) {
@@ -281,6 +278,31 @@ if (!U || !ambil("token") || ambil("iklanSelesai") !== "true" || !TAB[U.role] ||
 }
 
 // ─────────────────────────────────────────────
+// HITUNG BATAS KASBON URGENT (periode 30/15 hari)
+// ─────────────────────────────────────────────
+async function hitungBatasKasbon(userId) {
+  try {
+    const users = await baca("users");
+    const user = users.find((u) => String(u.user_id) === String(userId));
+    if (!user) return KASBON_MAKS;
+    const peran = String(user.role || "").toUpperCase();
+    const hariPeriode = PERIODE_GAJI_HARI[peran] || 15;
+    const semua = await baca("rekap_user_harian");
+    const hariIni = new Date();
+    const batas = new Date(hariIni.getTime() - (hariPeriode - 1) * 86400000);
+    const isoBatas = tglISO(batas);
+    const totalGaji = semua
+      .filter((r) => String(r.user_id) === String(userId))
+      .filter((r) => pilihTanggal(r) >= isoBatas && pilihTanggal(r) <= tglISO(hariIni))
+      .reduce((s, r) => s + num(r.total_gaji), 0);
+    return Math.max(KASBON_MAKS, totalGaji - KASBON_SISA_MIN);
+  } catch (e) {
+    console.warn("hitungBatasKasbon gagal:", e);
+    return KASBON_MAKS;
+  }
+}
+
+// ─────────────────────────────────────────────
 // SINKRON BONUS + PORSI MOBIL + REKAP
 // ─────────────────────────────────────────────
 async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
@@ -328,30 +350,6 @@ async function sinkron(cabang_id, tanggal_iso, unitBaru, aksi) {
     api("insert", { sheet: "log_aktivitas", row: { aksi, detail: "Cabang " + cabang_id + ", " + tanggal_iso, status_warna: aksi === "HAPUS" ? "red" : aksi === "EDIT" ? "yellow" : "green", is_anomali: false } }).catch((e) => console.warn(e))
   ]);
   cacheBust();
-}
-async function hitungBatasKasbon(userId) {
-  // Ambil semua rekap_user_harian 30 hari terakhir, hitung total gaji bersih
-  // sesuai periode role (KT 30 hari, Karyawan 15 hari), lalu batas kasbon =
-  // max(20.000, total gaji bersih - 30.000).
-  try {
-    const users = await baca("users");
-    const user = users.find((u) => String(u.user_id) === String(userId));
-    if (!user) return KASBON_MAKS;
-    const peran = String(user.role || "").toUpperCase();
-    const hariPeriode = PERIODE_GAJI_HARI[peran] || 15;
-    const semua = await baca("rekap_user_harian");
-    const hariIni = new Date();
-    const batas = new Date(hariIni.getTime() - (hariPeriode - 1) * 86400000);
-    const isoBatas = tglISO(batas);
-    const totalGaji = semua
-      .filter((r) => String(r.user_id) === String(userId))
-      .filter((r) => pilihTanggal(r) >= isoBatas && pilihTanggal(r) <= tglISO(hariIni))
-      .reduce((s, r) => s + num(r.total_gaji), 0);
-    return Math.max(KASBON_MAKS, totalGaji - KASBON_SISA_MIN);
-  } catch (e) {
-    console.warn("hitungBatasKasbon gagal:", e);
-    return KASBON_MAKS;
-  }
 }
 
 // ─────────────────────────────────────────────
@@ -551,14 +549,14 @@ VIEW.Input = async () => {
     }).filter((d) => d.user_id);
     if (!tanggal_iso) return info("Pilih tanggal.", "error");
     if (!unit && !data.some((d) => d.motor_dicuci || d.tips || d.kasbon)) return info("Semua isian masih 0.", "error");
-    // Validasi kasbon: normal 20.000, urgent = total gaji bersih periode - 30.000
-for (const d of data) {
-  if (d.kasbon <= KASBON_MAKS) continue; // ≤ 20.000 → selalu boleh
-  const batas = await hitungBatasKasbon(d.user_id);
-  if (d.kasbon > batas) {
-    return info("Kasbon " + (d.nama || d.user_id) + " melebihi batas (" + rp(batas) + ").", "error");
-  }
-}
+    // Validasi kasbon: normal 20.000; urgent = total gaji bersih periode - 30.000
+    for (const d of data) {
+      if (d.kasbon <= KASBON_MAKS) continue;
+      const batas = await hitungBatasKasbon(d.user_id);
+      if (d.kasbon > batas) {
+        return info("Kasbon " + (d.nama || d.user_id) + " melebihi batas (" + rp(batas) + ").", "error");
+      }
+    }
     if (unit && !data.some((d) => d.mobil_mode)) return info("Centang siapa yang ikut nyuci mobil.", "error");
     $("simpan").disabled = true;
     const gagal = [];
@@ -697,6 +695,8 @@ VIEW.Riwayat = async () => {
         }
       } catch (err) { info("⚠️ " + err.message, "error"); $("ya").disabled = false; }
     };
+  };
+};
 
 // ─────────────────────────────────────────────
 // TAB: GAJI
@@ -1302,7 +1302,6 @@ async function buka(namaTab) {
   if (!VIEW[key]) return;
   _sedangPindah = true;
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("aktif", b.textContent === namaTab));
-  // Render cepat: pakai isi lama sambil menunggu data (tidak blank).
   const lama = $("isi");
   const baru = document.createElement("main");
   baru.id = "isi";
